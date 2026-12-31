@@ -1,7 +1,7 @@
 /* GitHub 저장: 여러 파일을 커밋 하나로 · 다른 기기와 겹치면 최신을 다시 읽고 다시 · 강제로 덮지 않음
    잠근 파일만 받음 (data/ 와 사진 저장소에 안 잠긴 것을 주면 멈춤) */
-import { OWNER, REPO } from './config.js?v=7';
-import { b64, sealed } from './lock.js?v=7';
+import { OWNER, REPO } from './config.js?v=8';
+import { b64, sealed } from './lock.js?v=8';
 const API = 'https://api.github.com/repos/' + OWNER + '/', RAW = 'https://raw.githubusercontent.com/' + OWNER + '/', wait = ms => new Promise(r => setTimeout(r, ms));
 let token = ''; const line = {};
 export const setToken = t => { token = t || ''; }, hasToken = () => !!token;
