@@ -1,7 +1,7 @@
 /* GitHub 저장: 여러 파일을 커밋 하나로 · 다른 기기와 겹치면 최신을 다시 읽고 다시 · 강제로 덮지 않음
    잠근 파일만 받음 (data/ 와 사진 저장소에 안 잠긴 것을 주면 멈춤) */
-import { OWNER, REPO } from './config.js?v=18';
-import { b64, sealed } from './lock.js?v=18';
+import { OWNER, REPO } from './config.js?v=20';
+import { b64, unb64, sealed } from './lock.js?v=20';
 const API = 'https://api.github.com/repos/' + OWNER + '/', RAW = 'https://raw.githubusercontent.com/' + OWNER + '/', wait = ms => new Promise(r => setTimeout(r, ms));
 let token = ''; const line = {};
 export const setToken = t => { token = t || ''; }, hasToken = () => !!token;
@@ -14,8 +14,8 @@ async function net(url, o) {
 export async function api(repo, path, o) {
     o = o || {}; const t = o.token || token;
     for (let n = 0; ; n++) {
-        const r = await net(API + repo + path, { method: o.method || 'GET', body: o.body && JSON.stringify(o.body), headers: Object.assign({ Accept: o.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, t ? { Authorization: 'Bearer ' + t } : {}) });
-        if (r.ok) return o.raw ? gunzip(new Uint8Array(await r.arrayBuffer())) : r.status === 204 ? null : r.json();
+        const r = await net(API + repo + path, { method: o.method || 'GET', body: o.body && JSON.stringify(o.body), headers: Object.assign({ Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, t ? { Authorization: 'Bearer ' + t } : {}) });
+        if (r.ok) return r.status === 204 ? null : r.json();
         if (r.status === 404 && o.miss) return null;
         const msg = await r.json().then(j => j.message || '', () => '');
         if ((r.status === 429 || r.status === 403 && /rate limit/i.test(msg)) && n < 4) { const s = +r.headers.get('retry-after') || 20 * (n + 1); if (o.busy) o.busy(s); await wait(s * 1000); continue; }
@@ -23,7 +23,14 @@ export async function api(repo, path, o) {
     }
 }
 const enc = p => p.split('/').map(encodeURIComponent).join('/');
-export const read = (repo, path, ref) => api(repo, '/contents/' + enc(path) + '?ref=' + (ref || 'main') + '&t=' + Date.now(), { raw: 1, miss: 1 });
+// GitHub 의 contents 는 잠긴 짧은 파일을 옛 글자 파일로 잘못 보고 내용을 바꿔서 줄 때가 있음 → 지문(sha)이 맞을 때만 쓰고, 아니면 바이트 그대로 주는 blobs 에서 받음
+const same = async (b, sha) => { const h = new TextEncoder().encode('blob ' + b.length + '\0'), x = new Uint8Array(h.length + b.length); x.set(h); x.set(b, h.length); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', x))].map(v => v.toString(16).padStart(2, '0')).join('') === sha; };
+export async function read(repo, path, ref) {
+    const j = await api(repo, '/contents/' + enc(path) + '?ref=' + (ref || 'main') + '&t=' + Date.now(), { miss: 1 }); if (!j) return null;
+    let b = j.encoding === 'base64' && unb64(j.content.replace(/\s/g, '')); if (b && await same(b, j.sha)) return b;
+    b = unb64((await api(repo, '/git/blobs/' + j.sha)).content.replace(/\s/g, '')); if (await same(b, j.sha)) return b;
+    throw Object.assign(new Error('파일이 깨져서 왔어요. 잠시 뒤에 다시 해 주세요.'), { net: 1 });
+}
 // 토큰 없이 읽기: 사이트 → 원본 주소 · 없으면 null
 const gunzip = async b => b[0] === 0x1f && b[1] === 0x8b ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : b;   // 아이폰: 압축된 채로 넘겨줄 때가 있음
 export async function pub(repo, path, keep) {

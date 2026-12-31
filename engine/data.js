@@ -8,15 +8,15 @@
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=18';
-import * as L from './lock.js?v=18';
-import * as R from './repo.js?v=18';
-import { PACK } from '../skin/pack.js?v=18';
+import { REPO } from './config.js?v=20';
+import * as L from './lock.js?v=20';
+import * as R from './repo.js?v=20';
+import { PACK } from '../skin/pack.js?v=20';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const at = (own, f) => 'data/' + (own ? 'b/' : 'a/') + f, clone = v => JSON.parse(JSON.stringify(v));
 export const owner = () => !!S.b, canWrite = () => !!S.b && R.hasToken();
-const get = async p => { if (!R.hasToken()) return R.pub(REPO, p); const b = await R.read(REPO, p); return b && p.startsWith('data/') && !L.sealed(b) ? R.pub(REPO, p) : b; };   // 깨져서 온 것이면 다른 길로
+const get = p => !R.hasToken() ? R.pub(REPO, p) : R.read(REPO, p).catch(e => { if (e.status === 401 || e.deny) throw e; return R.pub(REPO, p).catch(() => { throw e; }); });   // GitHub 이 이상한 답을 주면 다른 길로
 
 /* ---------- 열기 ---------- */
 export async function config() { const b = await get('site.json'); return S.cfg = b ? JSON.parse(new TextDecoder().decode(b)) : null; }
@@ -105,7 +105,7 @@ async function raw(fn, busy) {
     let A, B, ps;
     const c = await R.commit(REPO, async read => {
         const [a, b] = await Promise.all([must(read, at(0, 'index')), must(read, at(1, 'index'))]), files = {};
-        try { A = await L.openJson(S.a, a); } catch (e) { throw Object.assign(new Error('다른 기기에서 설정이 바뀌었어요. 새로고침해 주세요.'), { stay: 1 }); }
+        try { A = await L.openJson(S.a, a); } catch (e) { throw e.name === 'OperationError' ? Object.assign(new Error('다른 기기에서 설정이 바뀌었어요. 새로고침해 주세요.'), { stay: 1 }) : e; }
         B = await L.openJson(S.b, b); const was = [JSON.stringify(A), JSON.stringify(B)];
         await fn(A, B, files, read); ps = Object.keys(files);
         for (const f in NEWPIC) B.pics[f] = NEWPIC[f];

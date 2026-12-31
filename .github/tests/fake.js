@@ -9,11 +9,13 @@ const repo = (r, size) => { const c = id(); G[r] = { size: size || 0, blobs: {},
 const now = r => G[r].trees[G[r].commits[G[r].head].tree], blob = (r, p) => { const s = now(r)[p]; return s ? G[r].blobs[s] : null; };
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 let bad = 0; const ok = (c, t) => { console.log((c ? '  ok  ' : ' FAIL ') + t); if (!c) bad++; };
+const SHA = b => b.sha1 || (b.sha1 = crypto.createHash('sha1').update('blob ' + b.length + '\0').update(b).digest('hex'));
 function gh(q, u) {
     const J = (s, b) => ({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) }), m = /^\/repos\/[^/]+\/([^/]+)(.*)$/.exec(u.pathname), r = m[1], g = G[r], p = m[2], au = q.headers().authorization, w = q.method() !== 'GET', d = w ? q.postDataJSON() : 0;
     if (au && au !== 'Bearer ' + TK) return J(401, {}); if (!g) return J(404, {}); if (w && (!au || r === F.noNew)) return J(403, { message: 'Resource not accessible by personal access token' });
     if (p === '') return J(200, { size: g.size });
-    if (p.startsWith('/contents/')) { const s = g.trees[(g.commits[u.searchParams.get('ref')] || g.commits[g.head]).tree][decodeURIComponent(p.slice(10))]; return s ? { status: 200, headers: { 'access-control-allow-origin': '*' }, body: g.blobs[s] } : J(404, {}); }
+    if (p.startsWith('/contents/')) { const s = g.trees[(g.commits[u.searchParams.get('ref')] || g.commits[g.head]).tree][decodeURIComponent(p.slice(10))]; if (!s) return J(404, {}); let b = g.blobs[s]; if (b.length < 4000 && b.subarray(0, 4).toString() === 'WENC') b = Buffer.from(Buffer.from(b.subarray(0, b.length & ~1)).swap16().toString('utf16le')); if (/raw/.test(q.headers().accept)) return { status: 200, headers: { 'access-control-allow-origin': '*' }, body: b }; return J(200, b.length > 1e6 ? { sha: SHA(g.blobs[s]), content: '', encoding: 'none' } : { sha: SHA(g.blobs[s]), content: b.toString('base64').replace(/.{60}/g, '$&\n'), encoding: 'base64' }); }   // 진짜 GitHub 처럼: 짧은 잠긴 파일은 글자로 잘못 알고 내용을 바꿔서 줌
+    if (p.startsWith('/git/blobs/')) { const b = Object.values(g.blobs).find(x => SHA(x) === p.slice(11)); return b ? J(200, { content: b.toString('base64').replace(/.{60}/g, '$&\n'), encoding: 'base64' }) : J(404, {}); }
     if (p === '/git/ref/heads/main') return J(200, { object: { sha: g.head } }); if (p.startsWith('/git/commits/')) return J(200, { tree: { sha: g.commits[p.slice(13)].tree } });
     if (p === '/git/blobs') { const s = id(); g.blobs[s] = Buffer.from(d.content, d.encoding === 'base64' ? 'base64' : 'utf8'); return J(201, { sha: s }); }
     if (p === '/git/trees') { const s = id(), t = { ...g.trees[d.base_tree] }; for (const x of d.tree) x.sha ? t[x.path] = x.sha : delete t[x.path]; g.trees[s] = t; return J(201, { sha: s }); }
