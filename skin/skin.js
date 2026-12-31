@@ -117,7 +117,7 @@ ${r('음악', `노래 ${(db.site.songs || []).length}곡`, 'bgm', '고치기')}$
 ${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>
 ${tr.length ? `<div class="h th"><h2>Trash</h2><span>${tr.length}</span></div><div class="sheet g">${tr.map(x => `<div class="r"><span class="tr"><b>${esc(x.p.title || (x.p.ph ? '사진' : '제목 없음'))}</b> <span class="d">${dayS(x.p.date)}</span></span><span class="tb2"><button type="button" class="btn" data-m="back" data-id="${esc(x.p.id)}"${off}>되살리기</button><button type="button" class="btn" data-m="gone" data-id="${esc(x.p.id)}"${off}>지우기</button></span></div>`).join('')}</div><p class="hint">30일이 지나면 저절로 지워져요.</p>` : ''}</div>`;
     },
-    lock: () => `<div class="lock"><p class="line">${lineHtml()}</p><form id="lf"><input id="lp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password"><button type="submit" aria-label="들어가기">${ic('go')}</button></form></div>`
+    lock: () => `<div class="lock"><p class="line">${lineHtml()}</p><form id="lf"><input id="lp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password"><button type="submit" aria-label="들어가기">${ic('go')}</button></form><p style="display:flex;gap:22px;margin-top:-16px;padding-left:22px;font-size:12.5px"><button type="button" data-see="lp" style="min-height:40px">글자 보기</button><button type="button" data-lost style="min-height:40px">비밀번호를 잊었어요</button></p></div>`
 };
 const drawCats = () => { const x = $('#bs'); if (!x) return; const off = db.write ? '' : ' disabled'; x.innerHTML = dr.boards.map((b, i) => `<div class="${b.off ? 'off' : ''}"><input value="${esc(b.name)}" data-i="${i}" aria-label="메뉴 이름"${off}><span><button type="button" data-up="${i}"${off}>위로</button><button type="button" data-mo="${i}"${off}>더 보기</button></span></div>${(b.sub || []).map((s, j) => `<div class="s"><input value="${esc(s.name)}" data-i="${i}" data-j="${j}" aria-label="하위 이름"${off}><span><button type="button" data-up="${i}" data-j="${j}"${off}>위로</button><button type="button" data-rm="${i}" data-j="${j}"${off}>지우기</button></span></div>`).join('')}`).join('') + `<button type="button" class="btn" data-add${off}>메뉴 더하기</button>`; };
 
@@ -281,12 +281,14 @@ dlg.onkeydown = e => { if (!bigL.length || !$('.cap', dlg)) return; if (e.key ==
 
 /* ── 로그인 · 로그아웃 · 잠깐 잠그기 ── */
 const shake = i => { i.select(); if (!calm) i.parentElement.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' }); };
-const wrong = e => /^(OperationError|InvalidCharacterError|DataError)$/.test(e.name) ? '비밀번호가 맞지 않아요' : e.message;
-const entered = t => { if (dlg.open) dlg.close(); sync(); draw(route()); say(t); };
-function login() {
-    let rec = false; bigL = []; dlg.innerHTML = `<button class="x" type="button" data-b="x" aria-label="닫기">${ic('x')}</button><form class="login g"><h2>Login</h2><div><input id="kp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password" aria-describedby="km"><button type="submit" aria-label="로그인">${ic('go')}</button></div><p id="km" role="status"></p><button type="button" class="rk">비밀번호를 잊었어요</button></form>`;
+const wrong = e => /^(OperationError|InvalidCharacterError|DataError)$/.test(e.name) ? '비밀번호가 맞지 않아요. 글자 보기로 확인해 보세요' : e.message;
+const entered = t => { if (dlg.open) dlg.close(); sync(); if (location.hash === '#lock') { location.hash = 'home'; return say(t); } draw(route()); say(t); };
+// 넣은 글자 보기 (자동 채우기가 다른 비밀번호를 넣는 일이 있어서)
+document.addEventListener('click', e => { const b = e.target.closest('[data-see]'), i = b && document.getElementById(b.dataset.see); if (i) { const y = i.type === 'password'; i.type = y ? 'text' : 'password'; b.textContent = y ? '글자 숨기기' : '글자 보기'; i.focus(); } if (e.target.closest('[data-lost]')) login(1); });
+function login(lost) {
+    let rec = false; bigL = []; dlg.innerHTML = `<button class="x" type="button" data-b="x" aria-label="닫기">${ic('x')}</button><form class="login g"><h2>Login</h2><div><input id="kp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password" aria-describedby="km"><button type="submit" aria-label="로그인">${ic('go')}</button></div><p id="km" role="status"></p><button type="button" class="rk" data-see="kp" style="margin-right:18px">글자 보기</button><button type="button" class="rk" id="rk">비밀번호를 잊었어요</button></form>`;
     if (!dlg.open) dlg.showModal(); const i = $('#kp'), f = $('.login', dlg); i.focus();
-    $('.rk', f).onclick = e => { rec = !rec; i.value = ''; i.placeholder = rec ? '복구 키' : '비밀번호'; e.target.textContent = rec ? '비밀번호로 열기' : '비밀번호를 잊었어요'; i.focus(); };
+    const rk = $('#rk', f); rk.onclick = () => { rec = !rec; i.value = ''; i.placeholder = rec ? '복구 키' : '비밀번호'; rk.textContent = rec ? '비밀번호로 열기' : '비밀번호를 잊었어요'; i.focus(); }; if (lost === 1) rk.click();
     f.onsubmit = async e => { e.preventDefault(); if (f._w || !i.value) return; f._w = 1; $('#km').textContent = '여는 중이에요'; try { await X.D.login(i.value, rec); if (X.D.canWrite()) return entered('로그인했어요'); tokenStep(f); } catch (er) { $('#km').textContent = rec && er.name ? '복구 키가 맞지 않아요' : wrong(er); shake(i); } f._w = 0; };
 }
 function tokenStep(f) {   // 새 기기에서만
