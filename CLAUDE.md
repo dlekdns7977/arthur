@@ -10,5 +10,5 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - 글에서 온 것은 `esc()` 로. 새 화면 코드에 `onclick` 같은 속성은 안 돌아감.
 - `guest/` · `guest` 브랜치는 다른 작업자 것.
 - `.js` `.css` 를 고치면 `python3 .github/ver.py` 한 번 (모든 `?v=` 를 같은 숫자로 +1 · `skin.py` 는 알아서 함).
-- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
+- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
 - 강제 push 금지. 자세한 안내서는 사용자에게 받을 것.

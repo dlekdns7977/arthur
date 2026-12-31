@@ -231,10 +231,11 @@ export function mount(el, raw, o) {
     function hug(fn) {   // 고른 줄들을 통째로 한 덩어리 원문으로 감싸기 (접기)
         const s = sel(); if (!s || s.flat) return null; const B = blocks(), Q = B.slice(B.indexOf(s.a), B.indexOf(s.b) + 1), l = many(fn(Q.map(lineOf).join('\n'))); if (timer) rec(); Q[0].before(...l); Q.forEach(b => b.remove()); fix(1); l.forEach(x => o.paint(x)); rec(); return l;
     }
-    function insert(t, at) {   // 원문 덩어리 넣기: 빈 줄이면 그 자리, 아니면 다음 줄에 (앞뒤 빈 줄 맞춤) · at = 넣은 뒤 골라 둘 글자
-        const s = sel(), b = s ? s.b : blocks()[blocks().length - 1], l = many(t, whoAt(b)); if (timer) rec();
+    function insert(t, at, still) {   // 원문 덩어리 넣기: 빈 줄이면 그 자리, 아니면 다음 줄에 (앞뒤 빈 줄 맞춤) · at = 넣은 뒤 골라 둘 글자 · still = 커서를 안 옮김 (키보드가 안 뜨게)
+        const s = sel() || still && last && last.b.isConnected && last, b = s ? s.b : blocks()[blocks().length - 1], l = many(t, whoAt(b)); if (timer) rec();
         if (b && blank(b)) { const pv = b.previousElementSibling; b.replaceWith(...l); if (pv && !blank(pv)) l[0].before(mk('', '', '')); } else if (b) { b.after(...l); l[0].before(mk('', '', '')); } else el.append(...l);
         const e = l[l.length - 1]; if (e.nextElementSibling && !blank(e.nextElementSibling)) e.after(mk('', '', '')); fix(1); l.forEach(x => o.paint(x));
+        if (still) { const x = e.nextElementSibling || e, y = x !== e && blank(x.nextElementSibling) ? x.nextElementSibling : x; getSelection().removeAllRanges(); last = { a: y, b: y, i: 0, j: 0 }; rec(); return l; }
         const q = at && l.find(x => !isA(x) && txt(x).includes(at)), n = l.filter(x => !isA(x)).pop(); el.focus({ preventScroll: true });
         if (q) { const i = txt(q).indexOf(at); caret(q, i, q, i + at.length); } else if (n && !isA(e)) caret(n, txt(n).length); else if (e.nextElementSibling) { const x = e.nextElementSibling; caret(blank(x.nextElementSibling) ? x.nextElementSibling : x, 0); }
         e.scrollIntoView({ block: 'nearest' }); rec(); return l;

@@ -8,10 +8,10 @@
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=21';
-import * as L from './lock.js?v=21';
-import * as R from './repo.js?v=21';
-import { PACK } from '../skin/pack.js?v=21';
+import { REPO } from './config.js?v=23';
+import * as L from './lock.js?v=23';
+import * as R from './repo.js?v=23';
+import { PACK } from '../skin/pack.js?v=23';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const at = (own, f) => 'data/' + (own ? 'b/' : 'a/') + f, clone = v => JSON.parse(JSON.stringify(v));
@@ -171,7 +171,17 @@ export async function publish(e, text, board, busy) {
     BODY.set(f, Promise.resolve(body)); return id;
 }
 // 사진 갤러리: 한 장 = 한 줄 (본문 없음) · 이름 고치기
-export const addPhotos = (l, board, sub, date) => change((A, B) => { for (const x of l) A.posts.push(tidy({ id: L.name().slice(0, 12), n: ++B.seq, board, sub, title: '', date, img: x.ref, w: x.w, h: x.h, ph: 1 })); });
+// 사진 갤러리에 올리기: o { board, sub, date, title, summary, tags, hidden, pile(하나로 묶기), cover(표지 번호), nb(새 메뉴) }
+export async function photos(files, o, step) {
+    const size = []; for (const f of files) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('사진을 읽지 못했어요'); }); size.push([b.width, b.height]); if (b.close) b.close(); }
+    const refs = await upload(files, step), al = o.pile && files.length > 1 ? L.name().slice(0, 12) : '';
+    await change((A, B) => { if (o.nb && !B.boards.some(b => b.id === o.nb.id)) B.boards.push(o.nb); for (let i = refs.length; i--;) (o.hidden ? B : A).posts.push(tidy({ id: L.name().slice(0, 12), n: ++B.seq, board: o.board, sub: o.sub, title: o.title || '', summary: o.summary, tags: (o.tags || []).slice(), date: o.date, img: refs[i], w: size[i][0], h: size[i][1], ph: 1, al, al1: al && i === (o.cover || 0) ? 1 : '', hidden: o.hidden ? 1 : '' })); });
+}
+// 이 사진이 들어간 글 (표지 먼저, 그다음 본문을 하나씩 열어 봄)
+export async function where(ref) {
+    const id = (REF.exec(ref) || [])[2], l = db().posts, hit = new Set(l.filter(p => (p.img || '').includes(id))), q = l.filter(p => p.f && !hit.has(p));
+    const look = async () => { while (q.length) { const p = q.shift(), o = await body(p).catch(() => null); if (o && JSON.stringify(o).includes(id)) hit.add(p); } }; await Promise.all([look(), look(), look(), look(), look(), look()]); return l.filter(p => hit.has(p));
+}
 // 예시 글 · 메뉴 (smp 표시) 한꺼번에 넣기 · 지우기
 export const samples = (boards, l, step) => change(async (A, B, files) => {
     for (const b of boards) { const x = B.boards.find(y => y.id === b.id); if (!x) { B.boards.push(b); continue; } if (b.sub) x.sub = (x.sub || []).concat(b.sub.filter(y => !(x.sub || []).some(z => z.id === y.id)).map(y => ({ ...y, smp: 1 }))); }   // 있던 메뉴에는 없는 하위만 더함

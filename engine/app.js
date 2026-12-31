@@ -1,12 +1,13 @@
 /* 시작 · 본문과 사진 그리기 · 글쓰기 열기 (화면은 전부 skin/skin.js) */
-import * as D from './data.js?v=21';
-import * as K from '../skin/skin.js?v=21';
+import * as D from './data.js?v=23';
+import * as K from '../skin/skin.js?v=23';
+import { press } from '../skin/kit.js?v=23';
 const app = document.getElementById('app'), $ = (s, r) => (r || document).querySelector(s);
 const RES = ['home', 'login', 'lock', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'all'];   // 카테고리 주소로 못 쓰는 이름
 let ui = null;
 export const toast = t => ui ? ui.say(t) : UI.say(t);
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=21');
+const own = () => import('./owner.js?v=23');
 export const parts = () => location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
 export const okBoard = s => /^[a-z][a-z0-9_-]{0,20}$/.test(s) && !RES.includes(s);
 
@@ -22,7 +23,7 @@ async function fill(x) {
 }
 function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립트는 안 돎 · 바깥 사진은 안 불러옴)
     const f = document.createElement('iframe'), cs = getComputedStyle(box); f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); f.scrolling = 'no';
-    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=21', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>${src}`;
+    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=23', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>${src}`;
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
@@ -37,12 +38,12 @@ export function mount(box, text, o) {
 
 /* ---------- 글쓰기 ---------- */
 const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('글쓰기를 불러오지 못했어요')); document.head.append(s); });
-const flat = bs => bs.filter(b => b.k !== 'gal').flatMap(b => [{ id: b.id, name: b.name }, ...(b.sub || []).map(s => ({ id: b.id + '/' + s.id, name: b.name + ' › ' + s.name }))]);   // 글쓰기 창에서는 하위도 한 줄로
+const flat = (bs, gal) => bs.filter(b => (b.k === 'gal') === !!gal).flatMap(b => [{ id: b.id, name: b.name }, ...(b.sub || []).map(s => ({ id: b.id + '/' + s.id, name: b.name + ' › ' + s.name }))]);   // 글쓰기 창에서는 하위도 한 줄로
 const words = (text, o) => { const x = document.createElement('div'); x.innerHTML = o.html ? new DOMParser().parseFromString(text, 'text/html').body.textContent.replace(/[&<]/g, '') : Txt.render(text, { chars: o.chars }).html; x.querySelectorAll('.tx-html, style').forEach(y => y.remove()); x.querySelectorAll('p, div').forEach(y => y.append(' ')); return x.textContent.trim().replace(/\s+/g, ' ').slice(0, 110); };
 export async function write(id) {
     if (window.Editor && Editor.isOpen()) return; const d = view(), p = id && d.posts.find(x => x.id === id); let o = null; const at = location.hash;
     try {
-        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=21', import.meta.url).href; await Promise.all([load(new URL('write.js?v=21', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
+        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=23', import.meta.url).href; await Promise.all([load(new URL('write.js?v=23', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
         if (id && !p) throw new Error('글을 찾지 못했어요'); if (p) o = await D.body(p);
     } catch (e) { await UI.say(e.message); location.hash = p ? K.href(p).slice(1) : ''; return; }
     if (location.hash !== at || Editor.isOpen()) return;
@@ -58,6 +59,13 @@ export async function write(id) {
             const [b, s] = e.board.split('/'), im = !e.img && /pic:\d+\/[0-9a-f]{20}\/[\w-]{43}/.exec(text);
             return D.publish(Object.assign({}, e, { board: b, sub: s || '', x: e.summary ? '' : words(text, e) }, im ? { img: im[0], ai: 1 } : {}), text, nb || first, busy);
         },
+        press, places: () => { const l = flat(d.boards, 1); return l.length ? l.map(b => [b.id, b.name]) : [['gallery', 'Gallery (새로 만들기)']]; },
+        gallery: async (files, o, step) => {
+            const [b, s] = o.at.split('/'), has = d.boards.find(x => x.id === b && x.k === 'gal'), id = has ? b : d.boards.some(x => x.id === b) ? 'photos' : b;
+            await D.photos(files, { ...o, board: id, sub: s || '', nb: has ? null : { id, name: 'Gallery', k: 'gal' } }, step); return '#' + id + (s ? '/' + s : '');
+        },
+        where: async r => (await D.where(r)).map(x => { const b = d.boards.find(y => y.id === x.board); return [K.href(x), (x.title || (x.ph ? '제목 없는 사진' : '제목 없음')) + (b ? ' · ' + b.name : '')]; }),
+        leave: (h, t) => { ui.sync(); if (location.hash === h) ui.go(); else location.hash = h.slice(1); if (t) ui.say(t); },
         back: i => { const t = i && D.db().posts.find(x => x.id === i), h = t ? K.href(t).slice(1) : ui.last(); ui.sync(); if (location.hash.slice(1) === h) ui.go(); else location.hash = h; }
     });
 }

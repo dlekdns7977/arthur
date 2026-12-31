@@ -83,9 +83,9 @@
                 e.stopPropagation();
                 if (e.type === 'pointerdown') downAt = e.target;
                 if (e.type === 'touchmove' && !e.target.closest('.cv-askc') && e.cancelable) e.preventDefault();
-                if (e.type !== 'click') return;
+                if (e.type !== 'click' || !downAt && e.detail) return;   // 꾹 눌러서 뜬 창: 그 손을 떼는 것은 누른 게 아님
                 var c = e.target.closest('[data-ch]');
-                if (c) done(c.dataset.ch); else if (e.target.closest('.no')) done(null); else if (e.target.closest('.ok')) done(val()); else if (e.target === w && (!downAt || downAt === w) && !o.must) done(null);   // 글자 긁다가 밖에서 놓은 건 닫기 아님
+                if (c) done(c.dataset.ch); else if (e.target.closest('.no')) done(null); else if (e.target.closest('.ok')) done(val()); else if (e.target === w && downAt === w && !o.must) done(null);   // 글자 긁다가 밖에서 놓은 건 닫기 아님
             };
             var key = function (e) {
                 e.stopPropagation();

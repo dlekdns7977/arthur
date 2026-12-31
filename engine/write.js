@@ -60,7 +60,7 @@
         W.innerHTML =
             '<button type="button" class="wr-x" data-a="close" aria-label="닫기">' + ic('x') + '</button>' +
             '<div class="wr-in">' +
-            '<nav class="wr-tabs"><button type="button" class="on" data-tab="write">' + (old ? '글 수정' : '새 글') + '</button><button type="button" data-tab="gal">올린 사진</button></nav>' +
+            '<nav class="wr-tabs"><button type="button" class="on" data-tab="write">' + (old ? '글 수정' : '새 글') + '</button>' + (old ? '' : '<button type="button" data-tab="up">갤러리</button>') + '<button type="button" data-tab="gal">올린 사진</button></nav>' +
             '<div class="wr-pane" data-pane="write">' +
                 '<input class="wr-title" placeholder="이름" value="' + esc(p.title || '') + '" autocomplete="off">' +
                 '<input class="wr-sum" placeholder="한 줄 소개 (선택) — 목록에 보여요" value="' + esc(p.summary || '') + '" autocomplete="off">' +
@@ -99,9 +99,10 @@
                 '</div>' +
                 '<div class="wr-body"><textarea class="wr-ta" spellcheck="false" placeholder="불러오는 중…"></textarea><div class="wr-rich" hidden></div><div class="wr-prev" hidden></div></div>' +
             '</div>' +
-            '<div class="wr-pane" data-pane="gal" hidden><div class="wr-galtop"><span>저장소에 올린 사진 · 누르면 글에 넣어요</span><button type="button" data-a="galup">' + ic('plus') + '<span>올리기</span></button></div><div class="wr-gal"></div></div>' +
+            (old ? '' : '<div class="wr-pane" data-pane="up" hidden><div class="wr-gp"></div><input class="gp-t" placeholder="제목 (선택)" autocomplete="off"><input class="gp-s" placeholder="글 (선택)" autocomplete="off"><div class="gp-set"></div></div>') +
+            '<div class="wr-pane" data-pane="gal" hidden><div class="wr-galtop"><span>누르면 글에 들어가요 · 꾹 누르면 그 글로 가요</span><button type="button" data-a="galup">' + ic('plus') + '<span>올리기</span></button></div><div class="wr-gal"></div></div>' +
             '</div>' +
-            '<div class="wr-bar"><span class="wr-state"><i></i><b>저장 전</b></span><span class="wr-cnt"></span><button type="button" class="wr-cancel" data-a="close">' + (old ? '수정 취소' : '취소') + '</button><button type="button" class="wr-pub" data-a="pub">발행</button></div>' +
+            '<div class="wr-bar"><i class="wr-pg"></i><span class="wr-upst"></span><span class="wr-state"><i></i><b>저장 전</b></span><span class="wr-cnt"></span><button type="button" class="wr-cancel" data-a="close">' + (old ? '수정 취소' : '취소') + '</button><button type="button" class="wr-pub" data-a="pub">발행</button></div>' +
             '<div class="wr-pop" hidden></div>';
         document.body.appendChild(W);
         document.documentElement.classList.add('wr-open');
@@ -144,6 +145,8 @@
             var l = Object.keys(n).filter(function (t) { return S.tags.indexOf(t) < 0 && t.toLowerCase().indexOf(q) > -1; }).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 10);
             bx.hidden = !l.length; bx.innerHTML = l.map(function (t) { return '<button type="button" data-a="tagadd" data-t="' + esc(t) + '">#' + esc(t) + '</button>'; }).join('');
         }
+        W.addEventListener('input', function (e) { var t = e.target.classList; if (t.contains('gp-at')) GO.at = e.target.value; if (t.contains('gp-d')) GO.date = e.target.value; if (t.contains('gp-g')) GO.tags = e.target.value; if (e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); });   // 갤러리 칸은 쓰던 글과 따로
+        ['focusin', 'focusout', 'change', 'keydown'].forEach(function (n) { W.addEventListener(n, function (e) { if (e.target.closest && e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); }); });
         W.addEventListener('focusin', function (e) { if (e.target.classList.contains('wr-tagin')) tagHint(); });
         W.addEventListener('pointerdown', function (e) { if (e.target.closest('.wr-tagsg')) e.preventDefault(); });
         W.addEventListener('mousedown', function (e) { if (e.target.closest('.wr-tagsg')) e.preventDefault(); });
@@ -209,9 +212,10 @@
         function closePop() { $('.wr-pop').hidden = true; }
         var lastColor = COLORS[0];
         function pickFiles(accept, multi, cb) { var inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept; inp.multiple = !!multi; inp.onchange = function () { cb([].slice.call(inp.files)); }; inp.click(); }
+        function gauge(f) { if (!W) return; var b = $('.wr-pg'); b.classList.toggle('on', f >= 0); if (f >= 0) b.style.setProperty('--p', f); }   // 아래 줄 위 막대 (0~1)
         async function upload(files) {
             state('사진 올리는 중…', 'busy');
-            var out = await C.upload(files, function (i, n) { state('사진 정리해서 올리는 중… (' + i + '/' + n + ')', 'busy'); });
+            var out; try { out = await C.upload(files, function (i, n, f) { state('사진 올리는 중 ' + i + '/' + n, 'busy'); gauge(f); }); } finally { gauge(); }
             state('사진 올렸어요', 'dirty');
             return out;
         }
@@ -229,7 +233,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=21'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=23'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;
@@ -260,10 +264,65 @@
             g.innerHTML = l.length ? l.map(function (f) { return '<button type="button" class="wr-gi" data-a="galpick" data-p="' + esc(f) + '" data-bg="' + esc(f) + '"></button>'; }).join('') : '<p class="wr-mute">아직 올린 사진이 없어요</p>';
             fill(g);
         }
-        function tab(t) {
+        var TAB = 'write', YS = {}, CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function pane(t) { return $('[data-pane="' + t + '"]'); }
+        function fade(el, a, b, ms) { if (CALM) return Promise.resolve(); var m = el.animate([{ opacity: a }, { opacity: b }], { duration: ms, easing: 'ease', fill: 'forwards' }); return m.finished.catch(function () {}).then(function () { if (b) m.cancel(); return m; }); }
+        async function tab(t, ready) {   // 스르르 바뀜 · 보던 자리 기억 · ready = 보이기 바로 전에 할 일
+            if (t === TAB) return; var me = W, was = pane(TAB), to = pane(t); YS[TAB] = W.scrollTop; TAB = t;
             $$('.wr-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
-            $$('.wr-pane').forEach(function (x) { x.hidden = x.getAttribute('data-pane') !== t; });
-            if (t === 'gal') gallery();
+            if (document.activeElement && was.contains(document.activeElement)) document.activeElement.blur();
+            if (t === 'gal') gallery(); if (t === 'up') galSet();
+            var m = await fade(was, 1, 0, 130); if (W !== me || TAB !== t) { if (m) m.cancel(); return; }
+            $$('.wr-pane').forEach(function (x) { x.hidden = x !== to; }); if (m) m.cancel();
+            W.classList.toggle('up', t === 'up'); $('.wr-pub').textContent = t === 'up' ? '올리기' : '발행'; if (t === 'write') grow();
+            W.scrollTop = YS[t] || 0; if (ready) ready(); await fade(to, 0, 1, 300);
+        }
+        async function pickPic(ref, b) {   // 올린 사진 → 글에: 키보드 없이 넣고, 사진이 다 그려진 다음 그 자리를 보여 줌
+            if (W.classList.contains('pk')) return; var me = W; W.classList.add('pk'); b.classList.add('pick');
+            try {
+                var md = '![](' + ref + ')', el = null;
+                if (E) { el = E.insert(md, '', 1)[0]; var im = el && el.querySelector('img'); for (var i = 0; i < 12 && im && !(im.complete && im.naturalWidth); i++) await new Promise(function (ok) { setTimeout(ok, 50); }); }
+                else { var x = sel(), pre = !x.a || x.v[x.a - 1] === '\n' ? '' : '\n\n'; ta.setRangeText(pre + md + '\n', x.a, x.b, 'end'); changed(); }
+                if (W !== me) return;
+                await tab('write', function () { if (!el) return; var r = el.getBoundingClientRect(), h = window.innerHeight; W.scrollTop += r.top - Math.max(70, (h - r.height) / 2 - 20); el.classList.add('wr-new'); setTimeout(function () { el.classList.remove('wr-new'); }, 1300); });
+            } finally { me.classList.remove('pk'); b.classList.remove('pick'); }
+        }
+        async function goPost(ref, b) {   // 올린 사진 꾹 → 그 사진이 들어간 글로 (쓰던 글은 임시 저장)
+            if (W.classList.contains('pk')) return; var me = W, wt = st.querySelector('b').textContent, wc = st.className; W.classList.add('pk'); b.classList.add('pick'); state('어느 글인지 찾는 중…', 'busy'); var l = [];
+            try { l = await C.where(ref); } finally { me.classList.remove('pk'); b.classList.remove('pick'); st.className = wc; st.querySelector('b').textContent = wt; } if (W !== me) return;
+            if (!l.length) return UI.say('이 사진이 들어간 글이 없어요.');
+            var to = await UI.ask({ title: '어느 글로 갈까요?', msg: dirty ? '쓰던 글은 이 기기에 임시 저장해 둘게요.' : '', choices: l }); if (to && W === me) leave(to, dirty ? '쓰던 글은 임시 저장했어요' : '');
+        }
+        async function leave(h, msg) {   // 쓰던 것을 임시 저장하고 다른 화면으로
+            var me = W; sync(); if (dirty) { clearTimeout(draftT); await saveDraft(); } if (W !== me) return; dirty = false; GP.forEach(function (x) { URL.revokeObjectURL(x.u); });
+            shutLive(); W.remove(); W = null; document.documentElement.classList.remove('wr-open'); window.removeEventListener('beforeunload', guard); C.leave(h, msg);
+        }
+        if (C.press) C.press(W, '.wr-gi', function (b) { goPost(b.getAttribute('data-p'), b).catch(function (er) { UI.say(er.message); }); });
+
+        /* ---------- 갤러리에 올리기 ---------- */
+        var GP = [], GO = { cover: 0, pile: false, hidden: false, date: C.today(), tags: '', at: '' };
+        function galPics() {
+            $('.wr-gp').innerHTML = GP.map(function (x, i) { return '<div class="gp' + (GO.pile && GP.length > 1 && i === GO.cover ? ' on' : '') + '" data-i="' + i + '"><button type="button" data-a="gcov" aria-label="' + (i + 1) + '번째 사진"><img alt="" src="' + x.u + '"></button><button type="button" class="gp-x" data-a="gdel" aria-label="빼기">' + ic('x') + '</button></div>'; }).join('') +
+                '<button type="button" class="gp-add' + (GP.length ? '' : ' big') + '" data-a="gadd">' + ic('plus') + '<span>' + (GP.length ? '더' : '사진 고르기') + '</span></button>';
+            $('.wr-upst').textContent = GP.length ? '사진 ' + GP.length + '장' : '';
+            var r = $('.gp-pile'); if (r) r.hidden = GP.length < 2;
+        }
+        function galSet() {
+            var pl = C.places(); if (!pl.some(function (x) { return x[0] === GO.at; })) GO.at = pl[0][0];
+            var seg = function (k, on, a, b) { return '<div class="wr-seg"><button type="button" data-a="' + k + '0"' + (on ? '' : ' class="on"') + '>' + a + '</button><button type="button" data-a="' + k + '1"' + (on ? ' class="on"' : '') + '>' + b + '</button></div>'; };
+            $('.gp-set').innerHTML = '<div class="wr-sr"><label>어디</label><div class="wr-where"><select class="gp-at">' + pl.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === GO.at ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select><input type="date" class="gp-d" value="' + esc(GO.date) + '"></div></div>' +
+                '<div class="wr-sr"><label>누가</label>' + seg('ghid', GO.hidden, '공개', '비공개') + '</div>' +
+                '<div class="wr-sr gp-pile"><label>묶기</label>' + seg('gpil', GO.pile, '한 장씩', '하나로 묶기') + (GO.pile ? '<small>위에서 누른 사진이 표지가 돼요</small>' : '') + '</div>' +
+                '<div class="wr-sr"><label>태그</label><div class="wr-tags"><input class="wr-tagin gp-g" placeholder="태그 (선택) · 쉼표로 나눠요" autocomplete="off" value="' + esc(GO.tags) + '"></div></div>';
+            galPics();
+        }
+        function galAdd(fs) { fs.forEach(function (f) { GP.push({ f: f, u: URL.createObjectURL(f) }); }); galPics(); }
+        async function galSend() {
+            if (saving) return; if (!GP.length) return run('gadd'); saving = true; W.classList.add('busy'); var n = GP.length, me = W, say = function (t) { if (W === me) $('.wr-upst').textContent = t; };
+            try {
+                var h = await C.gallery(GP.map(function (x) { return x.f; }), { at: GO.at, date: GO.date || C.today(), hidden: GO.hidden, pile: GO.pile && n > 1, cover: GO.cover, title: $('.gp-t').value.trim(), summary: $('.gp-s').value.trim(), tags: GO.tags.split(',').map(function (t) { return t.trim().replace(/^#/, ''); }).filter(Boolean) }, function (i, m, f) { say('올리는 중 ' + i + '/' + m); gauge(f); });
+                saving = false; if (W === me) await leave(h, '사진 ' + n + '장을 올렸어요');
+            } catch (er) { console.error('[gallery]', er); saving = false; if (W !== me) return; gauge(); W.classList.remove('busy'); galPics(); UI.say('올리지 못했어요.\n' + er.message); }
         }
 
         /* ---------- 닫기 · 발행 ---------- */
@@ -306,7 +365,10 @@
             var x;
             b = b || $('.wr-live');
             if (a === 'close') return close();
-            if (a === 'pub') return publish();
+            if (a === 'pub') return TAB === 'up' ? galSend() : publish();
+            if (a === 'gadd') return pickFiles('image/*', true, galAdd);
+            if (a === 'gdel' || a === 'gcov') { var gi = +b.closest('.gp').getAttribute('data-i'); if (a === 'gcov') { if (GO.pile) GO.cover = gi; } else { URL.revokeObjectURL(GP[gi].u); GP.splice(gi, 1); if (GO.cover > gi || GO.cover >= GP.length) GO.cover = Math.max(0, GO.cover - 1); } return galPics(); }
+            if (/^g(hid|pil)[01]$/.test(a)) { GO[a.slice(0, 4) === 'ghid' ? 'hidden' : 'pile'] = a.slice(-1) === '1'; return galSet(); }
             if (a === 'set') { var sp = $('.wr-set'); sp.hidden = !sp.hidden; b.classList.toggle('on', !sp.hidden); if (!sp.hidden) setPanel(); return; }
             // 발행 설정
             if (a === 'pub0' || a === 'pub1') { S.hidden = a === 'pub1'; setPanel(); line(); return changed(); }
@@ -390,12 +452,12 @@
                 '<p><code>"대사"</code> 따옴표 대사 · <code>[이름: 내용]</code> 메시지 (] 까지 여러 줄)</p><p><code>**굵게**</code> <code>&lt;i&gt;기울임&lt;/i&gt;</code> <code>++밑줄++</code> <code>~~취소~~</code> <code>==형광==</code></p>' +
                 '<p><code># 소제목</code> <code>---</code> <code>&gt; 상자</code> <code>- 목록</code> <code>@@ 가운데</code> <code>@@&gt; 오른쪽</code></p><p><code>+++ 제목</code> … <code>+++</code> 접기 · <code>![설명](사진)</code> · <code>♪ 제목 | 주소</code></p><p><code>```</code> 사이는 HTML (그대로 그려짐)</p></div>', function () {});
             if (a === 'galup') return pickFiles('image/*', true, function (fs) { upload(fs).then(gallery).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
-            if (a === 'galpick') { tab('write'); if (!E) ta.focus(); return block('![](' + b.getAttribute('data-p') + ')'); }
+            if (a === 'galpick') return pickPic(b.getAttribute('data-p'), b);
         }
         W.addEventListener('mousedown', function (e) { if (E && e.target.closest('.wr-tb button, .wr-pop button')) e.preventDefault(); });   // 툴바를 눌러도 고른 글이 안 풀리게
         // 사진 붙여넣기 · 끌어다 놓기
         function photos(l) { return Array.prototype.filter.call(l || [], function (f) { return /^image\//.test(f.type); }); }
-        function drop(e, fs) { if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); upload(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }
+        function drop(e, fs) { if (fs.length && TAB === 'up') { e.preventDefault(); return galAdd(fs); } if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); upload(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }
         W.addEventListener('paste', function (e) { var d = e.clipboardData; if (d && !d.getData('text/plain')) drop(e, photos(d.files)); });
         W.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1) e.preventDefault(); });
         W.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); drop(e, photos(e.dataTransfer.files)); } });
@@ -447,7 +509,7 @@
             var body = '', me = W;
             if (old) { try { body = await C.loadText(old); } catch (e) { shutLive(); W.remove(); W = null; document.documentElement.classList.remove('wr-open'); window.removeEventListener('beforeunload', guard); UI.say('본문을 불러오지 못해서 고치기를 열지 않았어요.\n' + e.message); return C.back(old.id); } }
             var dr = await C.draft.get(draftKey).catch(function () { return null; });
-            if (dr && dr.b != null && dr.b !== body && await UI.yes('이 기기에 임시 저장된 글이 있어요 (' + new Date(dr.at).toLocaleString() + ').\n이어서 쓸까요?', { must: 1, ok: '이어 쓰기', no: '새로 쓰기' })) {
+            if (dr && dr.b != null && (dr.b !== body || (dr.t || '') !== $('.wr-title').value || (dr.s || '') !== $('.wr-sum').value) && await UI.yes('이 기기에 임시 저장된 글이 있어요 (' + new Date(dr.at).toLocaleString() + ').\n이어서 쓸까요?', { must: 1, ok: '이어 쓰기', no: '새로 쓰기' })) {
                 body = dr.b; $('.wr-title').value = dr.t || ''; $('.wr-sum').value = dr.s || ''; if (dr.S) Object.assign(S, dr.S); line(); W.classList.toggle('html', S.html); dirty = true; state('임시 저장한 글 불러옴', 'draft');
             } else if (dr) C.draft.del(draftKey);
             if (W !== me) return;   // 그 사이 닫음
