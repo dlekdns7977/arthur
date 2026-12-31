@@ -17,7 +17,7 @@
 @keyframes cvAskOut { to { opacity: 0; } }
 @keyframes cvAskPop { from { opacity: 0; transform: scale(.94) translateY(6px); } }
 @keyframes cvAskDrop { to { transform: scale(.97); } }
-.cv-askc { width: min(320px, 100%); word-break: keep-all; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; padding: 15px 14px 11px; border-radius: 18px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+.cv-askc { width: min(320px, 100%); word-break: keep-all; max-height: calc(100vh - 40px); overflow: hidden auto; box-sizing: border-box; padding: 15px 14px 11px; border-radius: 18px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
     box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 14px 40px rgba(0,0,0,.18); color: #111; font-size: 13px; text-align: left; animation: cvAskPop .26s cubic-bezier(.22,1,.36,1); }
 .cv-askc > b { display: block; font-size: 13.5px; line-height: 1.45; margin: 0 2px 6px; overflow-wrap: anywhere; }
 .cv-askc > p { margin: 0 2px 12px; white-space: pre-line; line-height: 1.5; color: #3a3a3c; font-size: 12.5px; overflow-wrap: anywhere; }
