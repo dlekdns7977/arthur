@@ -240,7 +240,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=25'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=26'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;

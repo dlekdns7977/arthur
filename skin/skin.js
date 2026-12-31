@@ -1,13 +1,13 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=25';
-import { tools } from './post.js?v=25';
-import { setting, SEED } from './set.js?v=25';
-import { music } from './bgm.js?v=25';
-import { picker } from './pick.js?v=25';
-import { prof2 } from './sample.js?v=25';
-import { face } from '../engine/card.js?v=25';
+import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=26';
+import { tools } from './post.js?v=26';
+import { setting, SEED } from './set.js?v=26';
+import { music } from './bgm.js?v=26';
+import { picker } from './pick.js?v=26';
+import { prof2 } from './sample.js?v=26';
+import { face } from '../engine/card.js?v=26';
 export { esc };
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
@@ -58,7 +58,7 @@ const drawMenu = () => {
         const a = `<a class="row st" ${st()} href="#${c.id === 'home' ? '' : esc(c.id)}" data-id="${esc(c.id)}"${c.sub ? ` aria-expanded="${opened.has(c.id)}"` : ''}><span>${mix(c.n)}</span></a>`;
         return c.sub ? `<div class="pair ${opened.has(c.id) ? 'open' : 'shut'}">${a}<div class="fold"><div>${[{ id: c.id, n: 'All' }, ...c.sub].map((s, j) => `<a class="row sub" style="--j:${j}" href="#${esc(s.id)}" data-id="${esc(s.id)}"><span>${mix(s.n)}</span></a>`).join('')}</div></div></div>` : a;
     }).join('') + `<div class="ft"><div class="own st" ${st()}><button type="button" data-key aria-label="${db.owner ? '로그아웃' : '로그인'}">${ic(db.owner ? 'out' : 'key')}</button>${db.owner ? '<span class="ol">' + (db.write ? '<a href="#write">Write</a><button type="button" data-design>Design</button>' : '') + (db.posts.some(p => (p.mk || []).some(m => /^hl:/.test(m.k))) ? '<a href="#marks">Marks</a>' : '') + '<a href="#manage">Setting</a><button type="button" data-lock>Lock</button></span>' : ''}</div></div>
-<div class="qk">${nt || db.write ? `<a href="#notice" data-id="notice"><span>${mix(nt ? nt.n : 'Notice')}</span></a>` : ''}<form class="find"><input id="q" type="text" enterkeyhint="search" aria-label="글 찾기" placeholder="Search" autocomplete="off"></form>${db.posts.some(p => p.tags && p.tags.length) ? '<a href="#tag" data-id="tag">Tags</a>' : ''}<a href="#tag/♥" data-id="tag/♥">Hearts</a><a href="#guest" data-id="guest">Guestbook</a></div>`;
+<div class="qk">${nt || db.write ? `<a href="#notice" data-id="notice"><span>${mix(nt ? nt.n : 'Notice')}</span></a>` : ''}<form class="find"><input id="q" type="text" enterkeyhint="search" aria-label="글 찾기" placeholder="Search" autocomplete="off"></form>${db.posts.some(p => p.tags && p.tags.length && !isH(p)) ? '<a href="#tag" data-id="tag">Tags</a>' : ''}<a href="#tag/♥" data-id="tag/♥">Hearts</a><a href="#guest" data-id="guest">Guestbook</a></div>`;
     $('#q').value = qv; mark(now.menu);
 };
 const mark = id => $$('.row,.qk a', menu).forEach(r => { const y = r.dataset.id === id; r.classList.toggle('on', y); y ? r.setAttribute('aria-current', 'page') : r.removeAttribute('aria-current'); });
@@ -110,8 +110,8 @@ const listOf = (c, h) => `<div class="h${c.k === 'htm' ? ' hh0' + (db.write ? ''
 const found = (name, l, extra) => { const [s, m] = cut(l); return `<div class="h"><h1>${name}</h1><span>${extra ? esc(extra) + ' · ' : ''}${l.length}</span></div><div class="fnd">${l.length ? L.web(s) + m : empty('찾는 글이 없어요.')}</div>`; };
 const both = (name, l, extra, none) => { const a = l.filter(p => !p.ph), g = l.filter(p => p.ph), [s, m] = cut(a); return `<div class="h"><h1>${name}</h1><span>${extra}${l.length}</span></div><div class="fnd">${a.length ? L.web(s) + m : ''}${g.length ? `<div class="hg">${G.wall(g)}</div>` : ''}${l.length ? '' : empty(none)}</div>`; };
 const hearts = () => both('Hearts', db.posts.filter(p => p.hr), '', db.write ? '아직 하트가 없어요.<br>글이나 사진을 꾹 눌러 하트를 달아 보세요.' : '아직 하트가 없어요.');
-const tagged = t => db.posts.filter(p => (p.tags || []).includes(t));
-const tags = () => { const n = new Map(); for (const p of db.posts) for (const t of p.tags || []) n.set(t, (n.get(t) || 0) + 1); return `<div class="h"><h1>Tags</h1><span>${n.size}</span></div>${n.size ? `<div class="tgs">${[...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([t, c]) => `<a href="#tag/${encodeURIComponent(t)}">${esc(t)}<i>${c}</i></a>`).join('')}</div>` : empty('아직 태그가 없어요.')}`; };
+const tagged = t => db.posts.filter(p => !isH(p) && (p.tags || []).includes(t));
+const tags = () => { const n = new Map(); for (const p of db.posts) if (!isH(p)) for (const t of p.tags || []) n.set(t, (n.get(t) || 0) + 1); return `<div class="h"><h1>Tags</h1><span>${n.size}</span></div>${n.size ? `<div class="tgs">${[...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([t, c]) => `<a href="#tag/${encodeURIComponent(t)}">${esc(t)}<i>${c}</i></a>`).join('')}</div>` : empty('아직 태그가 없어요.')}`; };
 const noNotice = () => `<div class="h"><h1>Notice</h1></div>${empty('아직 공지가 없어요.')}<p class="seed"><button type="button" class="btn" data-ntc>공지 메뉴 만들기</button></p>`;
 const seedBtn = () => db.write && !db.boards.length ? `<p class="seed">메뉴가 아직 비어 있어요. <button type="button" class="btn" data-seed>Notice · Profile · Log · Story · Gallery 만들기</button></p>` : '';
 const profBtn = () => db.write && db.boards.length && PK.prof && !db.boards.some(b => b.k === 'htm') ? '<p class="seed">소개 두 개를 Profile 메뉴로 넣어요. <button type="button" class="btn" data-prof>Profile 넣기</button></p>' : '';
@@ -123,9 +123,9 @@ ${D.recent && six.length ? `<section data-s="recent"><div class="h"><h2>Recent</
 ${D.gallery && gl ? `<section data-s="gallery"><div class="h"><h2>${mix(gl[0].n)}</h2><a href="#${esc(gl[0].id)}">전체 보기</a></div><div class="strip">${gl[1].map(ph).join('')}</div></section>` : ''}`;
     },
     post: p => {
-        if (isH(p)) return `<article class="post hp"><header><a class="back" href="#${esc(cid(p))}" aria-label="${esc(cname(p))} 목록으로">${ic('l')}<span class="e">${mix(cname(p))}</span></a><div class="pb0"><h1>${mix(p.title)}</h1><span class="tags">${(p.tags || []).map(t => `<a href="#tag/${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}${pv(p)}</span>${post.bar(p)}</div></header><div id="body" data-bare></div></article>`;
+        if (isH(p)) return `<article class="post hp"><header><a class="back" href="#${esc(cid(p))}" aria-label="${esc(cname(p))} 목록으로">${ic('l')}<span class="e">${mix(cname(p))}</span></a><h1 class="vh">${esc(p.title)}</h1><div class="pb0">${p.hidden || p.at ? `<span class="d">${pv(p)}</span>` : ''}${post.bar(p)}</div></header><div id="body" data-bare></div></article>`;
         const l = words().filter(q => q.board === p.board).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.n - a.n), i = l.indexOf(p), n = l[i - 1], o = l[i + 1];
-        return `<article class="post"><header><a class="back" href="#${esc(cid(p))}" aria-label="${esc(cname(p))} 목록으로">${ic('l')}<span class="e">${mix(cname(p))}</span></a><h1>${esc(p.title)}</h1><div class="pb0">${post.bar(p)}<span class="d">${pv(p)} ${dayL(p.date)}</span></div></header>
+        return `<article class="post"><header><a class="back" href="#${esc(cid(p))}" aria-label="${esc(cname(p))} 목록으로">${ic('l')}<span class="e">${mix(cname(p))}</span></a><h1>${esc(p.title)}</h1><div class="pb0"><span class="d">${pv(p)} ${dayL(p.date)}</span>${post.bar(p)}</div></header>
 ${p.img && !p.ai ? `<div class="lead">${pic(p, 'data-full')}</div>` : ''}<div class="tx" id="body"></div>
 <div class="end">${symOf(p)}${p.tags ? `<div class="tags">${p.tags.map(t => `<a href="#tag/${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}</div>
 <div class="near">${o ? `<a class="g" href="${esc(href(o))}"><span class="meta">이전 글</span><b>${esc(o.title)}</b></a>` : '<i></i>'}${n ? `<a class="g" href="${esc(href(n))}"><span class="meta">다음 글</span><b>${esc(n.title)}</b></a>` : '<i></i>'}</div></article>`;
