@@ -1,0 +1,13 @@
+/* 임시 모양 (디자인 정하기 전) */
+:root { --bg: #fff; --fg: #222; --sub: #888; --line: #e8e8e8; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.7 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+#app { max-width: 720px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px 90px; }
+a { color: inherit; text-decoration: none; } h1, h2, p { margin: 0; }
+.top { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding-bottom: 14px; border-bottom: 1px solid var(--line); } .top nav { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--sub); } .top .on { color: var(--fg); } .logo { font-weight: 700; }
+.hero { padding: 44px 0 30px; } .hero h1 { font-size: 24px; } .hero p, .none, .post header p, small { color: var(--sub); } .ttl { font-size: 17px; padding: 26px 0 12px; }
+.row { display: flex; gap: 14px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); } .row .pic { flex: none; width: 62px; height: 62px; border-radius: 6px; } .tx1 { min-width: 0; } .tx1 b, .tx1 span, .tx1 small { display: block; } .tx1 span { color: #666; font-size: 13px; }
+.mk { font-style: normal; margin-right: 6px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; }
+.find input { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; font: inherit; }
+.more { display: block; margin: 18px auto; } .post header { padding: 32px 0 24px; } .post h1 { font-size: 21px; line-height: 1.4; } .tags { padding-top: 26px; color: var(--sub); } .acts { padding-top: 22px; display: flex; gap: 8px; }
+.pn { display: flex; justify-content: space-between; gap: 16px; margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--sub); }
+.own { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 6px; } .own a, button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; cursor: pointer; }
