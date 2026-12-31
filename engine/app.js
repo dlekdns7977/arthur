@@ -26,7 +26,7 @@ function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립�
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
-        d.querySelectorAll('img').forEach(i => { const r = i.getAttribute('src') || ''; if (r.startsWith('pic:')) D.pic(r).then(u => { i.src = u; }, () => {}); }); d.addEventListener('load', fit, true); d.addEventListener('toggle', fit, true); d.fonts.ready.then(fit); new ResizeObserver(() => { if (f.clientWidth !== f._w) { f._w = f.clientWidth; fit(); } }).observe(f);
+        d.querySelectorAll('img').forEach(i => { const r = i.getAttribute('src') || ''; if (r.startsWith('pic:')) D.pic(r).then(u => { i.src = u; }, () => {}); }); d.addEventListener('load', fit, true); d.addEventListener('toggle', fit, true); d.fonts.ready.then(fit); if (box.id === 'body') box.dispatchEvent(new Event('framed')); new ResizeObserver(() => { if (f.clientWidth !== f._w) { f._w = f.clientWidth; fit(); } }).observe(f);
     };
     return f;
 }

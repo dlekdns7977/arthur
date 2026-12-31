@@ -1,0 +1,72 @@
+/* 음악: 떠 있는 재생기 (카드 → 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 설정, 주인만)
+   노래 = site.songs [{ t, by, f }] · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off } · 이 기기 = ar_bgm { on, form, x, y, rep, pl } */
+import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, pad, FLICK } from './kit.js?v=7';
+export function music(H) {
+const D = H.X.D, FORMS = ['card', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
+let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, listOn = false, sig = '';
+const E = document.createElement('section'); E.id = 'bgm'; E.setAttribute('aria-label', '음악'); E.hidden = true; document.body.append(E);
+const site = () => (H.db() || {}).site || {}, own = () => H.db() && H.db().write, all = () => site().songs || [], lists = () => site().lists || [], save = () => keep('bgm', S), list = () => { const l = lists().find(x => x.id === S.pl); return l ? l.s.map(f => all().find(x => x.f === f)).filter(Boolean) : all(); }, cur = () => all().find(x => x.f === song) || list()[0];
+const mmss = s => (s / 60 | 0) + ':' + pad(s % 60 | 0), form = () => S.form || (site().bgm || {}).form || 'line';
+const hush = () => { if (quiet) return quiet; const n = 800, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128); return quiet = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };   // 아이폰: 누른 순간에 소리를 켜 둬야 받은 뒤에 틀 수 있음
+async function play(s) {
+    if (!s) return; const me = ++turn; playing = true; song = s.f;
+    if (au._f === s.f) { au.play().catch(() => { playing = false; draw(); }); return draw(); }
+    au._f = ''; au.src = hush(); au.play().catch(() => {}); draw(); media(s);
+    try { const u = await D.pic(s.f); if (me !== turn) return; au.src = u; au._f = s.f; await au.play(); } catch (e) { if (me !== turn) return; playing = false; au._f = ''; H.say(e.name === 'NotAllowedError' ? '한 번 더 눌러 주세요' : '노래를 틀지 못했어요'); draw(); }
+}
+const stop = () => { turn++; playing = false; au.pause(); draw(); };
+const step = (d, auto) => { const l = list(), i = l.findIndex(x => x.f === (cur() || {}).f); if (!l.length) return; if (auto && S.rep === 'one') { au.currentTime = 0; au._f = song; return play(cur()); } if (S.rep === 'mix' && l.length > 1) { let k; do k = Math.random() * l.length | 0; while (k === i); return play(l[k]); } play(l[(i + d + l.length) % l.length]); };
+const media = s => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.t, artist: s.by || H.title() }); navigator.mediaSession.setActionHandler('nexttrack', () => step(1)); navigator.mediaSession.setActionHandler('previoustrack', () => step(-1)); navigator.mediaSession.setActionHandler('play', () => play(cur())); navigator.mediaSession.setActionHandler('pause', stop); } catch (e) {} };
+au.onended = () => { if (au._f) step(1, 1); }; au.onpause = () => { if (playing && au._f && !au.ended) { playing = false; draw(); } }; au.ontimeupdate = () => { if (!E.hidden && form() === 'card') prog(); };
+const prog = () => { const r = $('input[type=range]', E); if (!r) return; const l = au._f && isFinite(au.duration) ? au.duration : 0, s = l ? au.currentTime : 0; if (!r.matches(':active')) r.value = l ? s / l * 1000 : 0; r.style.setProperty('--p', r.value / 10 + '%'); const t = $$('.tm span', E); t[0].textContent = mmss(s); t[1].textContent = l ? mmss(l) : ''; };
+const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>', pp = () => ib('p', playing ? 'stop' : 'play', playing ? '멈추기' : '듣기'), REP = { '': ['loop', '차례로 반복'], one: ['one', '한 곡 반복'], mix: ['mixs', '섞어 듣기'] };
+const rows = () => `${lists().length ? `<div class="chips">${[{ id: '', n: '전체' }, ...lists()].map(x => `<button type="button" data-pl="${esc(x.id)}" aria-pressed="${(S.pl || '') === x.id}">${esc(x.n)}</button>`).join('')}</div>` : ''}<div class="bl">${list().map(x => `<button type="button" data-s="${esc(x.f)}" class="${cur() && x.f === cur().f ? 'on' : ''}"><span>${esc(x.t)}</span>${x.by ? `<i>${esc(x.by)}</i>` : ''}</button>`).join('')}</div>`;
+function draw() {
+    const s = cur(), f = form(), has = all().length; bb.hidden = !(own() || has && !(site().bgm || {}).off); bb.classList.toggle('play', playing); bb.setAttribute('aria-expanded', !!S.on); E.hidden = !S.on || bb.hidden || !has; E.className = 'g f-' + f + (playing ? ' play' : ''); if (E.hidden) return; const r = REP[S.rep || ''];
+    const g = JSON.stringify([f, s && s.f, s && s.t, playing, S.rep, S.pl, listOn, all().length, lists()]); if (g === sig) return; sig = g;
+    E.innerHTML = f === 'dot' ? eq + ic('note') : f === 'line' ? `${eq}${ic('note')}<b class="bt">${esc(s.t)}</b>${pp()}${ib('n', 'next', '다음 노래')}` : `<div class="bh"><div><b class="bt">${esc(s.t)}</b>${s.by ? `<span class="d">${esc(s.by)}</span>` : ''}</div>${ib('off', 'x', '음악 끄기')}</div><input type="range" min="0" max="1000" value="0" aria-label="듣는 자리"><div class="tm"><span>0:00</span><span></span></div><div class="bc">${ib('rep', r[0], r[1])}${ib('b', 'prev', '앞 노래')}${pp()}${ib('n', 'next', '다음 노래')}${ib('list', 'list', '노래 목록', ` aria-expanded="${listOn}"`)}</div>${listOn ? rows() : ''}`; if (f === 'card') prog();
+}
+const place = () => { const x = S.x == null ? 16 : S.x, y = S.y == null ? -20 : S.y; E.style.left = x >= 0 ? x + 'px' : 'auto'; E.style.right = x < 0 ? -x + 'px' : 'auto'; E.style.top = y >= 0 ? y + 'px' : 'auto'; E.style.bottom = y < 0 ? `max(${-y}px,env(safe-area-inset-bottom))` : 'auto'; };
+const shape = f => { const a = E.getBoundingClientRect(); S.form = f; save(); draw(); place(); const b = E.getBoundingClientRect(); if (!calm) E.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: FLICK }); };
+bb.onclick = () => { if (!all().length) return own() && open(); if (!S.on) { S.on = 1; if (form() === 'dot') S.form = 'line'; save(); draw(); place(); if (!calm) E.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: FLICK }); return play(cur()); } if (!playing) return play(cur()); shape(form() === 'dot' ? 'card' : 'dot'); };
+
+/* 끌기 · 톡 · 두 번 톡 · 꾹 */
+let m = null, tapT = 0; press(E, '#bgm', () => { m = null; if (own()) open(); }, e => !e.target.closest('input,.bl')); press(bb.parentElement, '#bb', () => { if (own()) open(); });
+E.addEventListener('pointerdown', e => { if (e.button || e.target.closest('input,.bl,.chips')) return; const r = E.getBoundingClientRect(); m = { x: e.clientX, y: e.clientY, r, id: e.pointerId, b: !!e.target.closest('button') }; });
+E.addEventListener('pointermove', e => { if (!m) return; const dx = e.clientX - m.x, dy = e.clientY - m.y; if (!m.go) { if (Math.hypot(dx, dy) < 7) return; m.go = 1; E.setPointerCapture(m.id); } E.style.transform = `translate(${dx}px,${dy}px)`; });
+const up = e => { const q = m; m = null; if (!q) return; if (q.go) { const w = innerWidth, h = innerHeight, l = Math.max(8, Math.min(w - q.r.width - 8, q.r.left + e.clientX - q.x)), t = Math.max(8, Math.min(h - q.r.height - 8, q.r.top + e.clientY - q.y)); E.style.transform = ''; S.x = l + q.r.width / 2 < w / 2 ? l : -(w - l - q.r.width); S.y = t + q.r.height / 2 < h / 2 ? t : -(h - t - q.r.height); save(); place(); E._drag = Date.now(); return; } if (q.b || e.type === 'pointercancel' || Date.now() - (E._drag || 0) < 60) return; if (tapT) { clearTimeout(tapT); tapT = 0; return shape('dot'); } tapT = setTimeout(() => { tapT = 0; if (!H.pans()) shape(FORMS[(FORMS.indexOf(form()) + 1) % 3]); }, form() === 'dot' ? 0 : 230); };
+E.addEventListener('pointerup', up); E.addEventListener('pointercancel', up); E.addEventListener('click', e => { if (Date.now() - (E._drag || 0) < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
+E.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const { a, s, pl } = b.dataset;
+    if (s) return play(all().find(x => x.f === s)); if (pl != null) { S.pl = pl; save(); return draw(); } if (a === 'p') return playing ? stop() : play(cur()); if (a === 'n') return step(1); if (a === 'b') { if (au.currentTime > 3) return void (au.currentTime = 0); return step(-1); }
+    if (a === 'off') { S.on = 0; save(); return stop(); } if (a === 'list') { listOn = !listOn; return draw(); } if (a === 'rep') { S.rep = { '': 'one', one: 'mix', mix: '' }[S.rep || '']; save(); draw(); H.say(REP[S.rep][1]); }
+});
+E.addEventListener('input', e => { if (e.target.type === 'range' && au._f && au.duration) { au.currentTime = e.target.value / 1000 * au.duration; prog(); } });
+
+/* 설정 (주인만) */
+const W = pan('mu', '음악 설정'); let pl = '';
+const run = fn => { try { D.quick(fn); H.sync(); sheet(); } catch (e) { H.oops(e); } };
+const sheet = () => {
+    const l = lists().find(x => x.id === pl), g = site().bgm || {}, ss = l ? l.s.map(f => all().find(x => x.f === f)).filter(Boolean) : all(), y = ($('.pb1', W.el) || {}).scrollTop || 0;
+    W.el.innerHTML = head('Music') + `<div class="pb1"><div class="ln"><span>처음 모양</span>${seg('form', [['card', '카드'], ['line', '줄'], ['dot', '동그라미']], g.form || 'line')}</div>${sw('off', '방문자에게 보이기', !g.off)}<div class="chips">${[{ id: '', n: '전체' }, ...lists()].map(x => `<button type="button" data-pl="${esc(x.id)}" aria-pressed="${pl === x.id}">${esc(x.n)}</button>`).join('')}<button type="button" data-a="nl" aria-label="목록 만들기">${ic('plus')}</button></div>${l ? `<div class="lk"><button type="button" data-a="ln">이름 고치기</button><button type="button" data-a="ls">노래 고르기</button><button type="button" data-a="ld">목록 지우기</button></div>` : ''}
+<div class="ol0" data-drag="song">${ss.map(x => `<div class="or" data-id="${esc(x.f)}"><button type="button" class="ib gp" aria-label="끌어서 옮기기">${ic('grip')}</button><b>${esc(x.t)}${x.by ? ` <span class="d">${esc(x.by)}</span>` : ''}</b><button type="button" class="ib" data-a="song" aria-label="${esc(x.t)} 고치기">${ic('dots')}</button></div>`).join('') || '<p class="hint">아직 노래가 없어요.</p>'}</div></div><footer><button type="button" class="btn" data-a="add">노래 넣기</button><button type="button" class="btn" data-close>끝</button></footer>`; $('.pb1', W.el).scrollTop = y;
+    drag($('.ol0', W.el), '.gp', ids => { try { D.quick((A, B) => { const o = pl && (B.site.lists || []).find(x => x.id === pl); if (o) o.s = ids; else B.site.songs.sort((a, b) => ids.indexOf(a.f) - ids.indexOf(b.f)); }); H.sync(); } catch (e) { H.oops(e); } });
+};
+const open = () => { pl = lists().some(x => x.id === S.pl) ? S.pl : ''; sheet(); W.open(); };
+W.el.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return; const { a, k, v, t } = b.dataset, o = lists().find(x => x.id === pl), L = (B, fn) => { const x = (B.site.lists || []).find(x => x.id === pl); if (x) fn(x, B); };
+    if (k === 'form') { S.form = v; save(); return run((A, B) => { B.site.bgm = { ...B.site.bgm, form: v }; }); } if (t) return run((A, B) => { const g = B.site.bgm = { ...B.site.bgm }; if (g.off) delete g.off; else g.off = 1; }); if (b.dataset.pl != null) { pl = b.dataset.pl; return sheet(); }
+    if (a === 'nl') { const r = await UI.ask({ title: '새 노래 목록', fields: [{ label: '이름' }], ok: '만들기' }), n = r && r[0].trim(); if (!n) return; const id = 'l' + Date.now().toString(36); pl = id; return run((A, B) => { (B.site.lists = B.site.lists || []).push({ id, n, s: [] }); }); }
+    if (a === 'ln') { const r = await UI.ask({ title: '목록 이름', fields: [{ value: o.n }], ok: '저장' }), n = r && r[0].trim(); if (n) run((A, B) => L(B, x => { x.n = n; })); return; }
+    if (a === 'ld') { if (!await UI.yes(`${o.n} 목록을 지울까요?\n노래는 그대로 있어요`, { danger: 1, ok: '지우기' })) return; const id = pl; pl = ''; return run((A, B) => { B.site.lists = B.site.lists.filter(x => x.id !== id); }); }
+    if (a === 'ls') { const el = $('.ol0', W.el); el.innerHTML = all().map(x => `<label class="or"><b>${esc(x.t)}</b><input type="checkbox" data-f="${esc(x.f)}"${o.s.includes(x.f) ? ' checked' : ''}></label>`).join(''); el.onchange = () => { const s = $$('input:checked', el).map(x => x.dataset.f); try { D.quick((A, B) => L(B, x => { x.s = [...x.s.filter(f => s.includes(f)), ...s.filter(f => !x.s.includes(f))]; }), 'ls'); H.sync(); } catch (er) { H.oops(er); } }; b.textContent = '다 골랐어요'; b.dataset.a = 'lz'; return; } if (a === 'lz') return sheet();
+    if (a === 'song') {
+        const f = b.closest('.or').dataset.id, s = all().find(x => x.f === f), c = await UI.ask({ title: s.t, choices: [['name', '제목 · 가수 고치기'], ['play', '듣기'], ...(pl ? [['out', '이 목록에서 빼기']] : []), ['del', '노래 지우기']] }); if (!c) return; if (c === 'play') { S.on = 1; save(); return play(s); }
+        if (c === 'name') { const r = await UI.ask({ title: '노래', fields: [{ label: '제목', value: s.t }, { label: '가수', value: s.by || '' }], ok: '저장' }); if (r && r[0].trim()) run((A, B) => { const x = B.site.songs.find(x => x.f === f); if (x) { x.t = r[0].trim(); if (r[1].trim()) x.by = r[1].trim(); else delete x.by; } }); return; }
+        if (c === 'out') return run((A, B) => L(B, x => { x.s = x.s.filter(y => y !== f); }));
+        if (c === 'del' && await UI.yes(`${s.t} 을(를) 지울까요?`, { danger: 1, ok: '지우기' })) { if (song === f) { stop(); au._f = ''; song = ''; } run((A, B) => { B.site.songs = B.site.songs.filter(x => x.f !== f); for (const x of B.site.lists || []) x.s = x.s.filter(y => y !== f); }); } return;
+    }
+    if (a === 'add') { const fs = await pickFile('audio/*,.mp3,.m4a', 1); if (!fs.length) return; try { const add = []; for (const f of fs) { H.say(`노래 올리는 중 ${add.length + 1}/${fs.length}`, 1); add.push({ t: f.name.replace(/\.\w+$/, '').slice(0, 80), f: await D.sound(f) }); } const id = pl; run((A, B) => { B.site.songs = (B.site.songs || []).concat(add); const x = id && (B.site.lists || []).find(x => x.id === id); if (x) x.s = x.s.concat(add.map(y => y.f)); }); H.say(`노래 ${add.length}곡을 넣었어요`); } catch (er) { H.oops(er); } }
+});
+place(); return { draw, open };
+}

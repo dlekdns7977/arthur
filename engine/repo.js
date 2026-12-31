@@ -36,7 +36,7 @@ export async function pub(repo, path, keep) {
     if (miss) return null; throw Object.assign(new Error('인터넷 연결을 확인해 주세요'), { net: 1 });
 }
 
-/* commit(저장소, build(읽기) → { 경로: 바이트 | null(지움) }) — 빈 것이면 아무것도 안 함 */
+/* commit(저장소, build(읽기) → { 경로: 바이트 | null(지움) }) → { parent, sha } — 빈 것이면 아무것도 안 함 */
 const again = e => e.net || e.status === 409 || e.status === 422 || e.status >= 500;
 export function commit(repo, build, busy) {
     const job = (line[repo] || Promise.resolve()).then(async () => {
@@ -52,7 +52,7 @@ export function commit(repo, build, busy) {
                 const c = (await api(repo, '/git/commits', { method: 'POST', body: { message: 'update', tree: t, parents: [head], author: who, committer: who }, busy })).sha;
                 try { await api(repo, '/git/refs/heads/main', { method: 'PATCH', body: { sha: c, force: false }, busy }); }
                 catch (e) { const now = e.net || e.status >= 500 ? await api(repo, '/git/ref/heads/main').catch(() => null) : null; if (!now || now.object.sha !== c) throw e; }   // 답만 못 받은 것
-                return;
+                return { parent: head, sha: c };
             } catch (e) { if (e.stay || !again(e) || n >= 4) throw e; await wait(600 * (n + 1) + Math.random() * 400); }
         }
     });
