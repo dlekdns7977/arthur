@@ -1,7 +1,7 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=20';
-import * as EX from './sample.js?v=20';
+import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=21';
+import * as EX from './sample.js?v=21';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -83,7 +83,7 @@ main.addEventListener('click', async e => {
         const m = x.dataset.m; if (m === 'bgm') return H.bgm(); if (m === 'design') { location.hash = ''; return setTimeout(H.design, 500); }
         if (m === 'exin' || m === 'exout') {
             const y = m === 'exin'; if (!y && !await UI.yes('예시를 전부 지울까요?\n예시 글을 고쳤어도 같이 지워져요. 직접 쓴 글은 그대로 있어요.', { danger: 1, ok: '지우기' })) return; x.disabled = true; H.say(y ? '예시를 넣는 중이에요' : '예시를 지우는 중이에요', 1);
-            try { if (y) await EX.put(H.X, H.PK, (i, n) => H.say(`사진 올리는 중 ${i}/${n}`, 1)); else await D.unsample(); H.sync(); paint(); H.say(y ? '예시를 넣었어요. 메뉴에서 둘러보세요' : '예시를 지웠어요'); } catch (er) { x.disabled = false; H.oops(er); } return;
+            try { if (y) await EX.put(H.X, H.PK, (t, f) => H.say(t, 1, 0, f)); else await D.unsample(); H.sync(); paint(); H.say(y ? '예시를 넣었어요. 메뉴에서 둘러보세요' : '예시를 지웠어요'); } catch (er) { x.disabled = false; H.oops(er); } return;
         }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;

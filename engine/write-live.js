@@ -1,6 +1,6 @@
 /* 글쓰기 '보면서 쓰기' (write.js 가 부름): 줄 편집 = note-edit.js · 여기 = 대사 · 나레이션 줄, 카드, 드래그 서식 바, 빈 줄 '/' 메뉴, 찾기 */
-import { mount } from './note-edit.js?v=20';
-import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=20';
+import { mount } from './note-edit.js?v=21';
+import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=21';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MSG = /^\s*\[[^:\]\n]{1,20}[:：]/, END = /\]\s*$/;
 

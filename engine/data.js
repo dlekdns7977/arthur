@@ -8,10 +8,10 @@
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=20';
-import * as L from './lock.js?v=20';
-import * as R from './repo.js?v=20';
-import { PACK } from '../skin/pack.js?v=20';
+import { REPO } from './config.js?v=21';
+import * as L from './lock.js?v=21';
+import * as R from './repo.js?v=21';
+import { PACK } from '../skin/pack.js?v=21';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const at = (own, f) => 'data/' + (own ? 'b/' : 'a/') + f, clone = v => JSON.parse(JSON.stringify(v));
@@ -101,7 +101,7 @@ export async function access(vpw, busy) {
 /* ---------- 고치기: 최신 목록을 읽고 → fn(A, B, 파일, 읽기) → 바뀐 것만 저장 ---------- */
 async function must(read, p) { const b = await read(p); if (!b) throw Object.assign(new Error('본문 파일을 찾지 못해서 멈췄어요'), { stay: 1 }); return b; }
 const derive = (A, B) => { A.site = clone(B.site); A.boards = clone(B.boards.filter(x => A.posts.some(p => p.board === x.id))); for (const x of A.boards) { if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); if (x.sub) x.sub = x.sub.filter(y => A.posts.some(p => p.board === x.id && p.sub === y.id)); } };   // 공개 글이 없는 카테고리는 방문자 목록에 이름도 안 넣음
-async function raw(fn, busy) {
+async function raw(fn, busy, step) {
     let A, B, ps;
     const c = await R.commit(REPO, async read => {
         const [a, b] = await Promise.all([must(read, at(0, 'index')), must(read, at(1, 'index'))]), files = {};
@@ -113,13 +113,13 @@ async function raw(fn, busy) {
         if (JSON.stringify(A) !== was[0]) files[at(0, 'index')] = await L.sealJson(S.a, A);
         if (JSON.stringify(B) !== was[1]) files[at(1, 'index')] = await L.sealJson(S.b, B);
         return files;
-    }, busy);
+    }, busy, step);
     S.A = A; S.B = B; base = [A, B]; for (const f in NEWPIC) if (B.pics[f]) delete NEWPIC[f];
     for (const q of Q) try { local(q); } catch (e) { console.warn(e); }   // 저장하는 사이에 고친 것
     return c && { ...c, files: ps };
 }
-export async function change(fn, busy, past) {   // past === 0 = 되돌리기에 안 남김
-    await flush(); const was = snap(), c = await raw(fn, busy); if (c && past !== 0) push({ a: was, b: snap(), ...c });
+export async function change(fn, busy, past, step) {   // past === 0 = 되돌리기에 안 남김
+    await flush(); const was = snap(), c = await raw(fn, busy, step); if (c && past !== 0) push({ a: was, b: snap(), ...c });
 }
 
 /* ---------- 화면 먼저, 저장은 뒤에서: quick(fn(A, B)) = 목록만 고치는 것 (본문 파일 없음) · 잠깐 모았다가 커밋 하나 · 'save' 이벤트 { t: wait 고침 · run 저장 중 · ok · fail } ---------- */
@@ -173,10 +173,10 @@ export async function publish(e, text, board, busy) {
 // 사진 갤러리: 한 장 = 한 줄 (본문 없음) · 이름 고치기
 export const addPhotos = (l, board, sub, date) => change((A, B) => { for (const x of l) A.posts.push(tidy({ id: L.name().slice(0, 12), n: ++B.seq, board, sub, title: '', date, img: x.ref, w: x.w, h: x.h, ph: 1 })); });
 // 예시 글 · 메뉴 (smp 표시) 한꺼번에 넣기 · 지우기
-export const samples = (boards, l) => change(async (A, B, files) => {
+export const samples = (boards, l, step) => change(async (A, B, files) => {
     for (const b of boards) { const x = B.boards.find(y => y.id === b.id); if (!x) { B.boards.push(b); continue; } if (b.sub) x.sub = (x.sub || []).concat(b.sub.filter(y => !(x.sub || []).some(z => z.id === y.id)).map(y => ({ ...y, smp: 1 }))); }   // 있던 메뉴에는 없는 하위만 더함
     for (const x of l) { const p = tidy({ id: L.name().slice(0, 12), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: 0 }); } A.posts.push(p); }
-});
+}, null, 1, step);
 export const unsample = () => change((A, B, files) => {
     const out = (l, own, f = x => x) => l.filter(x => { const p = f(x); if (!p.smp) return true; if (p.f) files[at(own, p.f)] = null; return false; });
     A.posts = out(A.posts, 0); B.posts = out(B.posts, 1); B.trash = out(B.trash, 1, x => x.p); const left = A.posts.concat(B.posts);   // 직접 쓴 글이 있는 메뉴는 남김
@@ -219,9 +219,9 @@ async function places() {
     if (!IMGS) { const l = []; for (let n = 1; ; n++) { const r = await R.api(REPO + '-img-' + n, '', { miss: 1 }); if (!r) break; l.push({ n, mb: r.size / 1024 }); } IMGS = l; }
     const ok = IMGS.filter(x => x.mb < FULL && !x.no).reverse(); if (!ok.length) throw new Error('사진을 넣을 저장소가 없어요. 글쓰기 토큰에 새 사진 저장소를 더해 주세요.'); return ok;
 }
-async function store(files) {   // { 경로: 잠근 바이트 } → 넣은 저장소
+async function store(files, step) {   // { 경로: 잠근 바이트 } → 넣은 저장소
     let done; for (const pl of await places()) {   // 새 저장소가 토큰에 아직 없으면 앞 저장소에 (900MB 전까지)
-        try { await R.commit(REPO + '-img-' + pl.n, async () => files); done = pl; break; }
+        try { await R.commit(REPO + '-img-' + pl.n, async () => files, null, step); done = pl; break; }
         catch (e) { if (!e.deny && e.status !== 404) throw e; pl.no = 1; }
     }
     if (!done) throw new Error('글쓰기 토큰에 사진 저장소 권한이 없어요');
@@ -233,15 +233,15 @@ export async function icon(f) {
     g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); g.drawImage(m, (m.width - z) / 2, (m.height - z) / 2, z, z, 0, 0, 512, 512); const b = new Uint8Array(await (await new Promise(ok => c.toBlob(ok, 'image/png'))).arrayBuffer());
     await R.commit(REPO, async () => ({ 'icon.png': b })); const v = Date.now(); quick((A, B) => { B.site.icon = v; }, 0); return URL.createObjectURL(new Blob([b], { type: 'image/png' }));
 }
-export async function sound(f) {
+export async function sound(f, step) {
     if (f.size > 40 * 1048576) throw new Error('40MB 보다 작은 노래만 올릴 수 있어요');
-    const raw = L.rand(32), id = L.name(), b = new Uint8Array(await f.arrayBuffer()), done = await store({ ['m/' + id + EXT]: await L.seal(await L.key(raw), b) });
+    const raw = L.rand(32), id = L.name(), b = new Uint8Array(await f.arrayBuffer()), done = await store({ ['m/' + id + EXT]: await L.seal(await L.key(raw), b) }, step);
     return 'snd:' + done.n + '/' + id + '/' + L.b64url(raw);
 }
-export async function upload(files, step) {
-    const out = [], put = []; let i = 0;
+export async function upload(files, step) {   // step(몇 번째, 모두, 0~1)
+    const out = [], put = [], n = files.length, tell = f => { if (step) step(Math.max(1, Math.ceil(f * n - 1e-6)), n, f); }; let i = 0;
     for (const f of files) {
-        if (step) step(++i, files.length);
+        tell(.3 * i++ / n);
         const sum = L.b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).slice(0, 24), had = NEWPIC[sum] || S.B.pics[sum] || put.find(x => x.sum === sum);
         if (had) { out.push(had); continue; }   // 같은 사진은 예전 것 그대로
         const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('사진을 읽지 못했어요'); });
@@ -249,7 +249,7 @@ export async function upload(files, step) {
         const x = { sum, id: L.name(), key: L.b64url(raw), big, p: await L.seal(k, big), t: await L.seal(k, small) }; put.push(x); out.push(x);
     }
     if (put.length) {
-        const o = {}; for (const x of put) { o['p/' + x.id + EXT] = x.p; o['t/' + x.id + EXT] = x.t; } const done = await store(o);
+        const o = {}; for (const x of put) { o['p/' + x.id + EXT] = x.p; o['t/' + x.id + EXT] = x.t; } const done = await store(o, f => tell(.3 + .7 * f));
         for (const x of put) { x.ref = 'pic:' + done.n + '/' + x.id + '/' + x.key; NEWPIC[x.sum] = x.ref; const u = Promise.resolve(url(x.big)); URLS.set(x.ref, u); URLS.set(x.ref + 't', u); }
     }
     return out.map(x => x.ref || x);

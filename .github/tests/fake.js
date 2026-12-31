@@ -4,7 +4,7 @@ const ROOT = path.join(__dirname, '../..'), O = 'dlekdns7977', SITE = `https://$
 const PACK = /'(\w+)'/.exec(fs.readFileSync(ROOT + '/skin/pack.js', 'utf8'))[1], SKIN = process.env.SKIN || path.join(ROOT, '../arthur-skin'); if (!fs.existsSync(SKIN + '/key')) { console.log('모양 원본 폴더가 필요해요 (SKIN=폴더)'); process.exit(1); }
 const SK = Buffer.from(fs.readFileSync(SKIN + '/key', 'utf8'), 'base64');
 const seal = (k, b) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv); return Buffer.concat([Buffer.from('WENC\x01'), iv, c.update(b), c.final(), c.getAuthTag()]); };
-const G = {}; let n = 0; const F = { clash: 0, noNew: 0, yt: [], still: 0 }; const id = () => (++n).toString(16).padStart(40, '0');
+const G = {}; let n = 0; const F = { clash: 0, noNew: 0, yt: [], still: 0, slow: 0 }; const id = () => (++n).toString(16).padStart(40, '0');
 const repo = (r, size) => { const c = id(); G[r] = { size: size || 0, blobs: {}, trees: { t0: {} }, commits: { [c]: { tree: 't0' } }, head: c, log: [] }; }; repo('arthur'); repo('arthur-img-1');
 const now = r => G[r].trees[G[r].commits[G[r].head].tree], blob = (r, p) => { const s = now(r)[p]; return s ? G[r].blobs[s] : null; };
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
@@ -32,7 +32,7 @@ let br; const errs = [], out = []; process.on('exit', c => { if (c) console.log(
     async function device(o) {
         br = br || await chromium.launch(); const c = await br.newContext({ viewport: { width: 390, height: 800 }, ...o }), pg = await c.newPage(); pg.setDefaultTimeout(8000);
         await c.route('**/*', rt => {
-            const q = rt.request(), u = new URL(q.url()); if (u.hostname === 'api.github.com') return q.method() === 'OPTIONS' ? rt.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } }) : rt.fulfill(gh(q, u));
+            const q = rt.request(), u = new URL(q.url()); if (u.hostname === 'api.github.com') return q.method() === 'OPTIONS' ? rt.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } }) : (async () => { if (F.slow && q.method() === 'POST' && u.pathname.endsWith('/git/blobs')) await new Promise(r => setTimeout(r, F.slow)); return rt.fulfill(gh(q, u)); })();
             const h = { 'access-control-allow-origin': '*' };
             if (u.hostname === O + '.github.io') { const [, r, ...f] = u.pathname.split('/'), p = f.join('/') || 'index.html', b = G[r] && blob(r, p); if (b) return rt.fulfill({ status: 200, body: r === 'arthur' ? b : zlib.gzipSync(b), headers: h });   /* 사진 저장소 · 모양 묶음 = 압축된 채로 (아이폰) */ if (r === 'arthur' && p.startsWith('data/skin/')) return rt.fulfill({ status: 200, body: zlib.gzipSync(fs.readFileSync(path.join(ROOT, p))) }); const file = path.join(ROOT, p); if (r === 'arthur' && fs.existsSync(file) && !p.startsWith('data/') && p !== 'site.json') return rt.fulfill({ status: 200, contentType: TYPE[path.extname(p)] || 'application/octet-stream', body: fs.readFileSync(file) }); return rt.fulfill({ status: 404, body: '' }); }
             if (u.hostname === 'www.youtube-nocookie.com') { F.yt.push(q.url()); return rt.fulfill({ contentType: 'text/html', body: TUBE.replace(/STILL/g, F.still) }); }

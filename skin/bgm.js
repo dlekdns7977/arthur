@@ -1,7 +1,7 @@
 /* 음악: 떠 있는 재생기 (목록 → 한 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 주인은 설정, 방문자는 노래 목록 + 끄기)
    노래 = site.songs [{ t, by, f }] (f = 올린 파일 · 유튜브는 'yt:영상번호' = yt.js) · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off, rep } · 이 기기 = ar_bgm { on, form, x, y, pl } · 유튜브 영상은 안 보이게 (소리만) */
-import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, FLICK } from './kit.js?v=20';
-import { isY, ids, tube, look } from './yt.js?v=20';
+import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, FLICK } from './kit.js?v=21';
+import { isY, ids, tube, look } from './yt.js?v=21';
 export function music(H) {
 const D = H.X.D, FORMS = ['list', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
 let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, sig = '';
@@ -81,7 +81,7 @@ W.el.addEventListener('click', async e => {
         const r = await UI.ask({ title: '유튜브 넣기', fields: [{ label: '주소', ph: 'https://youtu.be/…', hint: '재생목록 주소도 돼요. 여러 개면 띄어서 붙여 주세요', raw: 1 }], ok: '넣기' }); if (!r) return; const q = ids(r[0]); if (!q.v.length && !q.l.length) return H.say('유튜브 주소가 아니에요');
         try { H.say('제목을 읽는 중', 1); const g = await look(r[0], (n, m) => H.say(`제목을 읽는 중 ${n}/${m}`, 1)), had = new Set(all().map(x => x.f)), add = g.ok.map(x => ({ t: (x.t || '유튜브').slice(0, 120), ...(x.by ? { by: x.by } : {}), f: x.f })), fresh = add.filter(x => !had.has(x.f)); if (add.length) put(add); H.say(fresh.length ? `노래 ${fresh.length}곡을 넣었어요${g.no ? ` · 못 트는 ${g.no}개는 뺐어요` : ''}` : add.length ? '이미 있는 노래예요' : '여기서 틀 수 없는 영상이에요'); } catch (er) { H.oops(er); } return;
     }
-    if (a === 'add') { const fs = await pickFile('audio/*,.mp3,.m4a', 1); if (!fs.length) return; try { const add = []; for (const f of fs) { H.say(`노래 올리는 중 ${add.length + 1}/${fs.length}`, 1); add.push({ t: f.name.replace(/\.\w+$/, '').slice(0, 80), f: await D.sound(f) }); } put(add); H.say(`노래 ${add.length}곡을 넣었어요`); } catch (er) { H.oops(er); } }
+    if (a === 'add') { const fs = await pickFile('audio/*,.mp3,.m4a', 1); if (!fs.length) return; try { const add = []; for (const f of fs) { const up = p => H.say(`노래 올리는 중 ${add.length + 1}/${fs.length}`, 1, 0, (add.length + p) / fs.length); up(0); add.push({ t: f.name.replace(/\.\w+$/, '').slice(0, 80), f: await D.sound(f, up) }); } put(add); H.say(`노래 ${add.length}곡을 넣었어요`); } catch (er) { H.oops(er); } }
 });
 place(); return { draw, open };
 }

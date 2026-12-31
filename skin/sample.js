@@ -41,11 +41,11 @@ const CUT = [['win-w', .22, .05, .5, .9], ['win-w', .5, .1, .46, .55], ['daisy',
 export const has = db => db.boards.some(b => b.smp || (b.sub || []).some(s => s.smp)) || db.posts.some(p => p.smp);
 export async function put(X, PK, step) {
     const files = []; for (const [k, x, y, w, h] of CUT) { const m = new Image(); m.src = await X.D.artUrl(PK.img[k]); await m.decode(); const c = document.createElement('canvas'), W = m.naturalWidth, H = m.naturalHeight; c.width = W * w | 0; c.height = H * h | 0; c.getContext('2d').drawImage(m, W * x, H * y, W * w, H * h, 0, 0, c.width, c.height); files.push({ f: new File([await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9))], 's.jpg', { type: 'image/jpeg' }), w: c.width, h: c.height }); }
-    const pic = await X.D.upload(files.map(x => x.f), step), have = X.view().boards, boards = [], posts = []; let n = 0, g = 0;
+    const pic = await X.D.upload(files.map(x => x.f), (i, n, f) => step(`사진 올리는 중 ${i}/${n}`, f * .7)), have = X.view().boards, boards = [], posts = []; let n = 0, g = 0;
     // 같은 이름의 메뉴가 이미 있으면 그 안에 넣음 (글 메뉴 ↔ 사진 메뉴가 다르면 옆에 새로)
     const board = (id, name, st, gal) => { const x = have.find(b => b.id === id), i = x && !!x.k !== !!gal ? 'ex-' + id : id; let b = boards.find(y => y.id === i); if (!b) boards.push(b = { id: i, name, st, smp: 1, ...(gal ? { k: 'gal' } : {}), ...(id === 'notice' ? {} : { sub: [] }) }); return b; };
     const NAME = { notice: ['Notice', 'list'], log: ['Log', 'web'], story: ['Story', 'web'] }; for (const k of ['notice', 'log', 'story']) board(k, ...NAME[k]);
     for (const k in T) { const [bi, si, sn, l] = T[k], b = board(bi, ...NAME[bi]); if (si) b.sub.push({ id: si, name: sn, ...(bi === 'log' && k !== 'web' ? { st: k } : {}) }); l.forEach(([title, tags, i, b1], j) => { posts.push({ text: i >= 0 ? `![](${pic[i]})\n\n${b1}` : b1, p: { board: b.id, sub: si, title, tags, date: day(k === 'days' ? j * 17 : n++), img: i >= 0 ? pic[i] : '', ai: i >= 0 ? 1 : 0, x: X.words(b1, {}), smp: 1 } }); }); }
     for (const k in G) { const b = board('gallery', 'Gallery', 'wall', 1); b.sub.push({ id: k, name: G[k], ...(k === 'wall' ? {} : { st: k }) }); for (let j = 0; j < 3; j++) { const [title, i] = PIC[(g + j) % 12]; posts.push({ p: { board: b.id, sub: k, title, date: day(j), img: pic[i], w: files[i].w, h: files[i].h, ph: 1, smp: 1 } }); } g += 3; }
-    await X.D.samples(boards, posts);
+    await X.D.samples(boards, posts, f => step('글 넣는 중', .7 + f * .3));
 }

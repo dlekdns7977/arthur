@@ -1,11 +1,11 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=20';
-import { tools } from './post.js?v=20';
-import { setting, SEED } from './set.js?v=20';
-import { music } from './bgm.js?v=20';
-import { picker } from './pick.js?v=20';
+import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=21';
+import { tools } from './post.js?v=21';
+import { setting, SEED } from './set.js?v=21';
+import { music } from './bgm.js?v=21';
+import { picker } from './pick.js?v=21';
 export { esc };
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
@@ -24,10 +24,11 @@ const css = document.createElement('style'); css.id = 'skin'; css.textContent = 
 B.classList.add('opening');
 B.insertAdjacentHTML('beforeend', `<div id="view" aria-hidden="true"><i class="win"></i><i class="pale"></i><i class="ash"></i></div><canvas id="fall" aria-hidden="true"></canvas>
 <header id="top"><a class="name" href="#"></a><button id="bb" type="button" aria-label="음악" aria-expanded="false" hidden>${ic('note')}<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><button id="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="menu"><i></i><i></i></button></header>
-<nav id="menu" aria-label="메뉴"><div class="in"></div></nav><main id="main" tabindex="-1"></main><div id="dock" hidden></div><div id="say" role="status"><span></span><button type="button">되돌리기</button></div><dialog id="big"></dialog>`);
+<nav id="menu" aria-label="메뉴"><div class="in"></div></nav><main id="main" tabindex="-1"></main><div id="dock" hidden></div><div id="say" role="status"><span></span><button type="button">되돌리기</button><i></i></div><dialog id="big"></dialog>`);
 const main = $('#main'), menu = $('#menu'), dock = $('#dock'), view = $('#view'), dlg = $('#big');
 const sym = k => PK.sym[k] ? `<svg class="s" viewBox="0 0 48 48" aria-hidden="true">${PK.sym[k]}</svg>` : '', symOf = p => sym(SY[p.n % (SY.length || 1)]);
-let sayT; const say = (t, stay, un) => { const s = $('#say'); s.firstChild.textContent = t; s.classList.toggle('un', !!(un && X.D.canUndo())); s.classList.add('on'); clearTimeout(sayT); if (!stay) sayT = setTimeout(hush, un ? 4200 : 2600); }, hush = () => $('#say').classList.remove('on');
+let sayT; const say = (t, stay, un, bar) => { const s = $('#say'), y = bar >= 0; s.classList.toggle('bar', y); if (y) s.style.setProperty('--p', bar);   // bar = 0~1 얼마나 했는지
+    s.firstChild.textContent = t; s.classList.toggle('un', !!(un && X.D.canUndo())); s.classList.add('on'); clearTimeout(sayT); if (!stay) sayT = setTimeout(hush, un ? 4200 : 2600); }, hush = () => $('#say').classList.remove('on');
 $('#say button').onclick = () => undo();
 const oops = e => { $('#say').classList.remove('on'); console.warn(e); UI.say('하지 못했어요.\n' + e.message); };
 
@@ -256,7 +257,7 @@ async function upload() {
     const h = now.id, c = here(), fs = await pickFile('image/*', 1); if (!fs.length || !c) return;
     try {
         const size = []; for (const f of fs) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('사진을 읽지 못했어요'); }); size.push([b.width, b.height]); if (b.close) b.close(); }
-        const refs = await X.D.upload(fs, (i, n) => say(`사진 올리는 중 ${i}/${n}`, 1)); say('목록에 넣는 중이에요', 1);
+        const refs = await X.D.upload(fs, (i, n, f) => say(`사진 올리는 중 ${i}/${n}`, 1, 0, f)); say('목록에 넣는 중이에요', 1);
         await X.D.addPhotos(refs.map((ref, i) => ({ ref, w: size[i][0], h: size[i][1] })).reverse(), c.id, h.split('/')[1] || '', `${TODAY.getFullYear()}-${pad(TODAY.getMonth() + 1)}-${pad(TODAY.getDate())}`); sync(); say(`사진 ${fs.length}장을 올렸어요`, 0, 1); if (now.id === h) draw(route());
     } catch (e) { oops(e); }
 }
@@ -362,7 +363,7 @@ ds.addEventListener('click', async e => {
     if (k) { const x = own1(c, now.id) || c; ST[x.id] = k; x.st = k; } if (g) D.bg = g; if (l) D.glass = +l; if (p) D.pt = +p; if (t) D[t] = D[t] ? 0 : 1;
     if (d === 's') {
         b.disabled = true;
-        try { if (D.bg === 'my') { say('사진 올리는 중이에요', 1); const [r] = await X.D.upload([my[2]]); D.bg = r; bgK = r; } const look = { ...D }, st = { ...ST }; X.D.quick((A, B) => { B.site.look = look; for (const x of B.boards) { if (st[x.id]) x.st = st[x.id]; for (const s of x.sub || []) if (st[x.id + '/' + s.id]) s.st = st[x.id + '/' + s.id]; } }); DP.close(1); sync(); } catch (er) { oops(er); } b.disabled = false; return;
+        try { if (D.bg === 'my') { const [r] = await X.D.upload([my[2]], (i, n, f) => say('사진 올리는 중', 1, 0, f)); D.bg = r; bgK = r; } const look = { ...D }, st = { ...ST }; X.D.quick((A, B) => { B.site.look = look; for (const x of B.boards) { if (st[x.id]) x.st = st[x.id]; for (const s of x.sub || []) if (st[x.id + '/' + s.id]) s.st = st[x.id + '/' + s.id]; } }); DP.close(1); sync(); } catch (er) { oops(er); } b.disabled = false; return;
     }
     if (d === 'r') { D = { ...D0 }; ST = Object.fromEntries(cats.filter(x => x.k).map(x => [x.id, (SEED.find(y => y.id === x.id) || {}).st || (x.k === 'wall' ? 'wall' : 'web')])); restyle(); }
     again(k ? 'kind' : t || d === 'r' ? '' : 'look', t);
