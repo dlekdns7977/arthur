@@ -2,10 +2,10 @@
 import * as D from './data.js?v=1';
 import * as L from './lock.js?v=1';
 import { esc, day } from '../skin/skin.js?v=1';
-import { toast, show, go, okBoard, view } from './app.js?v=1';
-const app = document.getElementById('app'), $ = s => app.querySelector(s), MIN = 12;
+import { toast, show, go, okBoard, view } from './app.js?v=2';
+const app = document.getElementById('app'), $ = s => app.querySelector(s);
 const pw = (n, ph, cur) => `<input type="password" name="${n}" placeholder="${ph}" autocomplete="${cur ? 'current' : 'new'}-password">`, err = '<p class="err" role="alert"></p>';
-function bad(a, b, who) { if (a.length < MIN) return who + '는 ' + MIN + '자 이상으로 해 주세요'; if (a !== b) return '두 번 쓴 ' + who + '가 달라요'; if (new Set(a).size < 5 || /^(0123456789|1234567890|abcdefghij|qwertyuiop|password)/i.test(a)) return '너무 쉬운 ' + who + '예요'; return ''; }
+function bad(a, b, who) { return !a ? who + '를 넣어 주세요' : a !== b ? '두 번 쓴 ' + who + '가 달라요' : ''; }
 function form(html, fn) {
     app.innerHTML = `<form class="card">${html}</form>`; const f = $('form');
     f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), er = f.querySelector('.err'); b.disabled = true; er.textContent = ''; try { await fn(f.elements, er); } catch (x) { er.textContent = x.name === 'OperationError' || x.name === 'InvalidCharacterError' || x.name === 'DataError' ? '맞지 않아요' : x.message; } b.disabled = false; }; return f;
@@ -16,7 +16,7 @@ export function setup() {
     let token = '';
     form(`<h1>처음 만들기 1/3</h1><p>이 기기에서 글을 올릴 토큰을 넣어 주세요.</p>${TOKEN}${err}<button>다음</button>`, async f => { await D.useToken(f.tk.value); token = f.tk.value.trim(); two(); });
     function two() {
-        form(`<h1>처음 만들기 2/3</h1><input name="t" placeholder="블로그 이름" autocomplete="off">${pw('a', '주인 비밀번호 (' + MIN + '자 이상)')}${pw('b', '주인 비밀번호 한 번 더')}
+        form(`<h1>처음 만들기 2/3</h1><input name="t" placeholder="블로그 이름" autocomplete="off">${pw('a', '주인 비밀번호')}${pw('b', '주인 비밀번호 한 번 더')}
 <p>방문자는</p><label class="ck"><input type="radio" name="v" value="" checked> 누구나 공개 글을 볼 수 있어요</label><label class="ck"><input type="radio" name="v" value="1"> 비밀번호를 아는 사람만 볼 수 있어요</label><div id="vp" hidden>${pw('c', '방문자 비밀번호 (주인 것과 다르게)')}${pw('d', '방문자 비밀번호 한 번 더')}</div>${err}<button>다음</button>`, async f => {
             const v = f.v.value, x = bad(f.a.value, f.b.value, '주인 비밀번호') || v && (bad(f.c.value, f.d.value, '방문자 비밀번호') || (f.c.value === f.a.value ? '주인 비밀번호와 다르게 해 주세요' : '')); if (x) throw new Error(x);
             three(D.ready(), f.a.value, v ? f.c.value : '', f.t.value.trim());
@@ -50,7 +50,7 @@ export function manage(d) {
     const draw = () => { $('#bs').innerHTML = bs.map((b, i) => `<div class="ln"><input data-i="${i}" value="${esc(b.name)}" aria-label="카테고리 이름"><small>${esc(b.id)}</small><button data-m="up" data-i="${i}" aria-label="위로"${i ? '' : ' disabled'}>↑</button><button data-m="rm" data-i="${i}"${dis}>지우기</button></div>`).join(''); }; draw();
     $('#bs').oninput = e => { bs[+e.target.dataset.i].name = e.target.value; };
     const saveSite = () => D.change((A, B) => { B.site = { title: $('#t').value.trim(), sub: $('#s').value.trim() }; const keep = B.boards.filter(x => !bs.some(b => b.id === x.id) && (!d.boards.some(b => b.id === x.id) || A.posts.concat(B.posts).some(p => p.board === x.id))); B.boards = bs.map(b => ({ id: b.id, name: b.name.trim() || b.id })).concat(keep); });
-    const two = async (title, who) => { const r = await UI.ask({ title, fields: [{ label: '새 비밀번호 (' + MIN + '자 이상)', raw: 1, type: 'password' }, { label: '한 번 더', raw: 1, type: 'password' }], ok: '바꾸기' }); if (!r) return null; const x = bad(r[0], r[1], who); if (x) { UI.say(x); return null; } return r[0]; };
+    const two = async (title, who) => { const r = await UI.ask({ title, fields: [{ label: '새 비밀번호', raw: 1, type: 'password' }, { label: '한 번 더', raw: 1, type: 'password' }], ok: '바꾸기' }); if (!r) return null; const x = bad(r[0], r[1], who); if (x) { UI.say(x); return null; } return r[0]; };
     app.firstChild.onclick = async e => {
         const t = e.target.closest('[data-m]'); if (!t || t.disabled) return; const m = t.dataset.m, i = +t.dataset.i, id = t.dataset.id;
         if (m === 'up') { bs.splice(i - 1, 0, bs.splice(i, 1)[0]); return draw(); }

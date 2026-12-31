@@ -6,7 +6,7 @@ const RES = ['login', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'all'
 let more = 30, seq = 0, noteM;
 export const toast = async (t, o) => (await (noteM = noteM || import('./toast.js?v=1'))).toast(t, o);
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=1');
+const own = () => import('./owner.js?v=2');
 
 /* ---------- 사진 · 본문 ---------- */
 export function paint(box) {
