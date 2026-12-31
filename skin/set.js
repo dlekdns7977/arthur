@@ -1,7 +1,7 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=26';
-import * as EX from './sample.js?v=26';
+import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=30';
+import * as EX from './sample.js?v=30';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
 

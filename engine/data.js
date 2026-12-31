@@ -3,15 +3,15 @@
    data/a/index   방문자가 보는 것 { site: { title, sub }, boards, posts }             · data/a/<이름> 본문
    data/b/index   주인만 { site, boards(전부), posts(비공개 · 예약), seq, trash, pics } · data/b/<이름> 본문
    data/a/skin    모양 묶음 열쇠 (방문자 열쇠로 잠금) → data/skin/<이름> (.github/skin.py 가 만듦 · 지금 것 이름 = skin/pack.js)
-   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때) }
+   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo(Notice 의 Profile 탭을 고쳤으면 그 파일 이름) }
    board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) 없으면 글, st(목록 모양), off(메뉴에서 숨김), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, st(이 하위만 다른 목록 모양) }] }
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) · cd(HTML 메뉴: 목록 섬네일 = 글의 맨 윗부분 · card.js) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=26';
-import * as L from './lock.js?v=26';
-import * as R from './repo.js?v=26';
-import { PACK } from '../skin/pack.js?v=26';
+import { REPO } from './config.js?v=30';
+import * as L from './lock.js?v=30';
+import * as R from './repo.js?v=30';
+import { PACK } from '../skin/pack.js?v=30';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const at = (own, f) => 'data/' + (own ? 'b/' : 'a/') + f, clone = v => JSON.parse(JSON.stringify(v));
@@ -87,20 +87,21 @@ export async function recovery(pw) { let raw; try { raw = await L.unwrap(S.cfg.b
 // 방문자 비밀번호 켜기 · 바꾸기 · 끄기 = 방문자 열쇠를 새로 만들고 공개 글을 전부 다시 잠금
 export async function access(vpw, busy) {
     await flush();
-    const raw = L.rand(32), k = await L.key(raw), v = await visit(raw, vpw), c2 = await L.wrapKey(S.b, raw); let cfg, A;
+    const raw = L.rand(32), k = await L.key(raw), v = await visit(raw, vpw), c2 = await L.wrapKey(S.b, raw); let cfg, A, NB;
     await R.commit(REPO, async read => {
         cfg = JSON.parse(new TextDecoder().decode(await read('site.json'))); const old = await L.key(await L.unwrapKey(S.b, cfg.c)); A = await L.openJson(old, await read(at(0, 'index')));
         const files = {};
         const sk = await read(at(0, 'skin')); if (sk) files[at(0, 'skin')] = await L.seal(k, await L.open(old, sk));
         for (const p of A.posts) { if (!p.f) continue; const b = await L.open(old, await must(read, at(0, p.f))); files[at(0, p.f)] = null; p.f = L.name(); files[at(0, p.f)] = await L.seal(k, b); }
+        if (A.site.duo) { const b = await L.open(old, await must(read, at(0, A.site.duo))), B = await L.openJson(S.b, await must(read, at(1, 'index'))); files[at(0, A.site.duo)] = null; A.site.duo = B.site.duo = L.name(); files[at(0, A.site.duo)] = await L.seal(k, b); files[at(1, 'index')] = await L.sealJson(S.b, NB = B); }
         cfg.a = v; cfg.c = c2; files['site.json'] = cfgBytes(cfg); files[at(0, 'index')] = await L.sealJson(k, A); return files;
     }, busy);
-    raw.fill(0); S.cfg = cfg; S.a = k; S.A = A; base = [S.A, S.B]; PAST.length = NEXT.length = 0; BODY.clear();
+    raw.fill(0); S.cfg = cfg; S.a = k; S.A = A; if (NB) S.B = NB; base = [S.A, S.B]; PAST.length = NEXT.length = 0; BODY.clear();
 }
 
 /* ---------- 고치기: 최신 목록을 읽고 → fn(A, B, 파일, 읽기) → 바뀐 것만 저장 ---------- */
 async function must(read, p) { const b = await read(p); if (!b) throw Object.assign(new Error('본문 파일을 찾지 못해서 멈췄어요'), { stay: 1 }); return b; }
-const derive = (A, B) => { A.site = clone(B.site); A.boards = clone(B.boards.filter(x => A.posts.some(p => p.board === x.id))); for (const x of A.boards) { if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); if (x.sub) x.sub = x.sub.filter(y => A.posts.some(p => p.board === x.id && p.sub === y.id)); } };   // 공개 글이 없는 카테고리는 방문자 목록에 이름도 안 넣음
+const derive = (A, B) => { A.site = clone(B.site); A.boards = clone(B.boards.filter(x => x.id === 'notice' || A.posts.some(p => p.board === x.id))); for (const x of A.boards) { if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); if (x.sub) x.sub = x.sub.filter(y => A.posts.some(p => p.board === x.id && p.sub === y.id)); } };   // 공개 글이 없는 카테고리는 방문자 목록에 이름도 안 넣음
 async function raw(fn, busy, step) {
     let A, B, ps;
     const c = await R.commit(REPO, async read => {
@@ -192,6 +193,9 @@ export const unsample = () => change((A, B, files) => {
     A.posts = out(A.posts, 0); B.posts = out(B.posts, 1); B.trash = out(B.trash, 1, x => x.p); const left = A.posts.concat(B.posts);   // 직접 쓴 글이 있는 메뉴는 남김
     B.boards = B.boards.filter(b => { if (b.sub) { b.sub = b.sub.filter(y => { const keep = !(y.smp || b.smp) || left.some(p => p.board === b.id && p.sub === y.id); delete y.smp; return keep; }); if (!b.sub.length) delete b.sub; } if (!b.smp) return true; delete b.smp; return left.some(p => p.board === b.id); });
 });
+// Notice 의 Profile 탭: 고친 것이 있으면 그 파일 하나 (모두 봄) · saveDuo(fn(지금 것 또는 null) → 새것)
+export const duo = async () => { const b = await get(at(0, S.A.site.duo)); if (!b) throw new Error('아직 준비되지 않았어요. 1~2분 뒤에 다시 열어 주세요.'); return L.openJson(S.a, b); };
+export const saveDuo = fn => change(async (A, B, files, read) => { const o = B.site.duo, d = await fn(o ? await L.openJson(S.a, await must(read, at(0, o))) : null); if (o) files[at(0, o)] = null; B.site.duo = L.name(); files[at(0, B.site.duo)] = await L.sealJson(S.a, d); });
 // 여러 글 · 사진 한꺼번에: 목록 줄 고치기(빈 값 = 지움) · 지우기 · 공개 바꾸기
 export const patch = (ids, o, key) => quick((A, B) => { for (const p of A.posts.concat(B.posts)) if (ids.includes(p.id)) tidy(Object.assign(p, typeof o === 'function' ? o(p) : o)); }, key);
 export const remove = (ids, busy) => change(async (A, B, files, read) => { for (const id of [].concat(ids)) { const a = take(A.posts, id), p = a || take(B.posts, id); if (!p) continue; await move(p, !a, true, files, read); B.trash.unshift({ p, d: Date.now(), o: a ? 1 : 0 }); } }, busy);
