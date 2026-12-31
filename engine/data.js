@@ -4,14 +4,14 @@
    data/b/index   주인만 { site, boards(전부), posts(비공개 · 예약), seq, trash, pics } · data/b/<이름> 본문
    data/a/skin    모양 묶음 열쇠 (방문자 열쇠로 잠금) → data/skin/<이름> (.github/skin.py 가 만듦 · 지금 것 이름 = skin/pack.js)
    site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때) }
-   board { id, name, k: 'gal'(사진) 없으면 글, st(목록 모양), off(메뉴에서 숨김), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, st(이 하위만 다른 목록 모양) }] }
-   글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) } + 주인 쪽만 { hidden, at }
+   board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) 없으면 글, st(목록 모양), off(메뉴에서 숨김), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, st(이 하위만 다른 목록 모양) }] }
+   글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) · cd(HTML 메뉴: 목록 섬네일 = 글의 맨 윗부분 · card.js) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=23';
-import * as L from './lock.js?v=23';
-import * as R from './repo.js?v=23';
-import { PACK } from '../skin/pack.js?v=23';
+import { REPO } from './config.js?v=25';
+import * as L from './lock.js?v=25';
+import * as R from './repo.js?v=25';
+import { PACK } from '../skin/pack.js?v=25';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const at = (own, f) => 'data/' + (own ? 'b/' : 'a/') + f, clone = v => JSON.parse(JSON.stringify(v));
@@ -164,7 +164,7 @@ export async function publish(e, text, board, busy) {
         if (old && old.f) files[at(!wasA, old.f)] = null;
         if (board && !B.boards.some(x => x.id === board.id)) B.boards.push(board);
         const own = !!(e.hidden || later(e)); f = L.name();
-        const p = tidy({ ...old, id, n: old ? old.n : ++B.seq, f, board: e.board, sub: e.sub, title: e.title, summary: e.summary, x: e.x, ai: e.ai ? 1 : 0, date: e.date, tags: e.tags, img: e.img, pin: e.pin ? 1 : 0, hidden: e.hidden ? 1 : 0, at: own ? e.at : '' });
+        const p = tidy({ ...old, id, n: old ? old.n : ++B.seq, f, board: e.board, sub: e.sub, title: e.title, summary: e.summary, x: e.x, ai: e.ai ? 1 : 0, cd: e.cd, date: e.date, tags: e.tags, img: e.img, pin: e.pin ? 1 : 0, hidden: e.hidden ? 1 : 0, at: own ? e.at : '' });
         for (const k of ['pin', 'hidden', 'ai']) if (!p[k]) delete p[k];
         (own ? B : A).posts.push(p); files[at(own, f)] = await L.sealJson(own ? S.b : S.a, body);
     }, busy);
@@ -184,8 +184,8 @@ export async function where(ref) {
 }
 // 예시 글 · 메뉴 (smp 표시) 한꺼번에 넣기 · 지우기
 export const samples = (boards, l, step) => change(async (A, B, files) => {
-    for (const b of boards) { const x = B.boards.find(y => y.id === b.id); if (!x) { B.boards.push(b); continue; } if (b.sub) x.sub = (x.sub || []).concat(b.sub.filter(y => !(x.sub || []).some(z => z.id === y.id)).map(y => ({ ...y, smp: 1 }))); }   // 있던 메뉴에는 없는 하위만 더함
-    for (const x of l) { const p = tidy({ id: L.name().slice(0, 12), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: 0 }); } A.posts.push(p); }
+    for (const b of boards) { const x = B.boards.find(y => y.id === b.id); if (!x) { const at = b.id === 'profile' ? B.boards.findIndex(y => y.id === 'notice') + 1 : B.boards.length; B.boards.splice(at, 0, b); continue; } if (b.sub) x.sub = (x.sub || []).concat(b.sub.filter(y => !(x.sub || []).some(z => z.id === y.id)).map(y => ({ ...y, smp: 1 }))); }   // 있던 메뉴에는 없는 하위만 더함
+    for (const x of l) { const p = tidy({ id: L.name().slice(0, 12), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: x.html ? 1 : 0 }); } A.posts.push(p); }
 }, null, 1, step);
 export const unsample = () => change((A, B, files) => {
     const out = (l, own, f = x => x) => l.filter(x => { const p = f(x); if (!p.smp) return true; if (p.f) files[at(own, p.f)] = null; return false; });

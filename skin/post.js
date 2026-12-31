@@ -1,8 +1,8 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, pan, head, seg, rng, fillR, keep, kept, phone, calm } from './kit.js?v=23';
-import * as M from '../engine/marks.js?v=23';
+import { esc, $, $$, ic, ib, pan, head, seg, rng, fillR, keep, kept, phone, calm } from './kit.js?v=25';
+import * as M from '../engine/marks.js?v=25';
 const DEF = { f: 'ko', s: 15.5, l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];
@@ -13,7 +13,7 @@ const D = H.X.D, own = () => H.db().write;
 let my = kept('vw') || {}, tab = 'one', edit = null;   // edit = 판에서 고치는 중인 값 (주인 · 저장 전)
 const base = () => ({ ...DEF, ...(H.db().site.view || {}) }), now = p => edit && edit.id === p.id ? { ...base(), ...edit.all, ...edit.one } : { ...base(), ...(p.v || {}), ...(own() ? {} : my) };
 const fit = p => {
-    const v = now(p), b = $('#body'); if (!b) return; const s = b.style, n = (x, d) => isFinite(+x) ? +x : d;
+    const v = now(p), b = $('#body'); if (!b || H.isH(p)) return; const s = b.style, n = (x, d) => isFinite(+x) ? +x : d;
     s.setProperty('--read', `var(--${v.f === 'sans' ? 'sans' : 'ko'})`); s.fontSize = n(v.s, 15.5) + 'px'; s.lineHeight = n(v.l, 2); s.letterSpacing = n(v.k, 0) + 'em'; s.setProperty('--pg', n(v.p, 1.35) + 'em'); s.paddingInline = n(v.w, 0) + 'px'; s.textAlign = v.a === 'justify' ? 'justify' : ''; s.color = /^#[0-9a-f]{6}$/i.test(v.c) ? v.c : ''; b.classList.toggle('sayb', v.d === 'b');
     $$('iframe', b).forEach(f => { const cs = getComputedStyle(b), i = f.contentDocument && f.contentDocument.body; if (i && f.fit) { Object.assign(i.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, lineHeight: v.l, color: cs.color }); f.fit(); } });
 };
@@ -38,7 +38,7 @@ V.el.addEventListener('click', e => {
 });
 
 /* ── 머리의 작은 단추 ── */
-const bar = p => `<span class="ibs">${ib('view', 'view', '보기 설정')}${own() ? ib('brush', 'brush', '꾸미기', ' aria-pressed="false"') + `<a class="ib" href="#edit/${esc(p.id)}" aria-label="글 고치기">${ic('pen')}</a>` + ib('more', 'dots', '더 보기') + ib('bin', 'bin', '글 지우기') : ''}</span>`;
+const bar = p => `<span class="ibs">${H.isH(p) ? '' : ib('view', 'view', '보기 설정')}${own() ? ib('brush', 'brush', '꾸미기', ' aria-pressed="false"') + `<a class="ib" href="#edit/${esc(p.id)}" aria-label="글 고치기">${ic('pen')}</a>` + ib('more', 'dots', '더 보기') + ib('bin', 'bin', '글 지우기') : ''}</span>`;
 async function act(a) {
     const p = H.cur(); if (!p) return;
     if (a === 'view') return openView(); if (a === 'brush') return pinBar(!pinned); if (a === 'up') return scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
@@ -52,7 +52,7 @@ async function act(a) {
 }
 H.main.addEventListener('click', e => { const b = e.target.closest('.pb0 button'); if (b) act(b.dataset.a); });
 const dock = $('#dock'); dock.addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b.dataset.a); });
-const drawDock = p => { dock.hidden = !p; if (p) dock.innerHTML = (own() ? ib('brush', 'brush', '꾸미기', ' aria-pressed="false"') : '') + ib('view', 'view', '보기 설정') + ib('up', 'up', '맨 위로'); };
+const drawDock = p => { dock.hidden = !p; if (p) dock.innerHTML = (own() ? ib('brush', 'brush', '꾸미기', ' aria-pressed="false"') : '') + (H.isH(p) ? '' : ib('view', 'view', '보기 설정')) + ib('up', 'up', '맨 위로'); };
 
 /* ── 꾸미기 줄: 휴대폰 = 화면 아래 · 컴퓨터 = 고른 글 바로 위 (감싼 상자 없이 아이콘만) ── */
 const P = document.createElement('div'); P.id = 'pen'; P.className = 'strip0'; P.inert = true; document.body.append(P);

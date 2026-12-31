@@ -97,7 +97,7 @@
                     '</div>' +
                     '<div class="wr-find" hidden><input class="wr-fq" placeholder="찾기"><input class="wr-fr" placeholder="바꾸기"><button type="button" data-a="fnext">다음</button><button type="button" data-a="frep">바꾸기</button><button type="button" data-a="fall">모두</button><span class="wr-fn"></span></div>' +
                 '</div>' +
-                '<div class="wr-body"><textarea class="wr-ta" spellcheck="false" placeholder="불러오는 중…"></textarea><div class="wr-rich" hidden></div><div class="wr-prev" hidden></div></div>' +
+                '<div class="wr-pv"><button type="button" data-a="pv" data-m="pc">PC</button><button type="button" data-a="pv" data-m="mo">모바일</button></div><div class="wr-body"><textarea class="wr-ta" spellcheck="false" placeholder="불러오는 중…"></textarea><div class="wr-rich" hidden></div><div class="wr-prev" hidden></div></div>' +
             '</div>' +
             (old ? '' : '<div class="wr-pane" data-pane="up" hidden><div class="wr-gp"></div><input class="gp-t" placeholder="제목 (선택)" autocomplete="off"><input class="gp-s" placeholder="글 (선택)" autocomplete="off"><div class="gp-set"></div></div>') +
             '<div class="wr-pane" data-pane="gal" hidden><div class="wr-galtop"><span>누르면 글에 들어가요 · 꾹 누르면 그 글로 가요</span><button type="button" data-a="galup">' + ic('plus') + '<span>올리기</span></button></div><div class="wr-gal"></div></div>' +
@@ -108,6 +108,13 @@
         document.documentElement.classList.add('wr-open');
         var ta = $('.wr-ta'), prev = $('.wr-prev'), rich = $('.wr-rich'), E = null, syncT = 0;   // E = 보면서 쓰기 편집기 (없으면 글칸)
 
+        /* ---------- HTML 메뉴: 'HTML로 쓰기' 가 저절로 켜지고 옆에 미리보기 (PC · 모바일) ---------- */
+        var isH = function () { return (boards().find(function (y) { return y.id === S.board; }) || {}).k === 'htm'; }, wide = window.matchMedia('(min-width: 1000px)').matches;
+        async function setHtml(on) { S.html = on; W.classList.toggle('html', on); setPanel(); line(); if (!on && live) setLive(false); await setRich(!on && !MD()); if (on && isH() && wide && !live) setLive(true); prevSize(); face(); }
+        function prevSize(m) { if (m) S.pv = m; var pc = (S.pv || (wide ? 'pc' : 'mo')) === 'pc'; if (isH()) prev.dataset.bare = ''; else delete prev.dataset.bare; prev.classList.toggle('pc', pc); prev.classList.toggle('mo', !pc); prev.style.setProperty('--z', Math.min(1, (prev.clientWidth || 340) / 820)); $$('.wr-pv button').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-m') === 'pc') === pc); }); var f = $('.wr-prev iframe'); if (f && f.fit) f.fit(); }
+        async function takeHtml(t, put) {   // 통째 HTML 도 받음: 안에 박힌 사진은 올린 사진으로
+            state('HTML 읽는 중…', 'busy'); try { var o = await C.intake(t, upload); if (!W) return; put(o.html); grow(); changed(); state(o.miss ? '바깥 사진 ' + o.miss + '장은 안 보여요. 사진을 따로 올려 주세요' : o.n ? '사진 ' + o.n + '장을 같이 올렸어요' : 'HTML 을 넣었어요', o.miss ? 'err' : ''); if (live) livePrev(); } catch (er) { console.error('[html]', er); state('HTML 을 넣지 못했어요: ' + er.message, 'err'); }
+        }
         /* ---------- 요약 줄 · 발행 설정 ---------- */
         var boards = function () { return DB.boards.concat(S.newBoard ? [S.newBoard] : []); };
         var fmtD = function (d) { return d ? d.replace(/-/g, '.') : ''; };
@@ -222,7 +229,7 @@
         var livePrevT = 0;
         function livePrev() { clearTimeout(livePrevT); livePrevT = setTimeout(function () { C.mount(prev, ta.value, { chars: S.chars, html: S.html }); }, 250); }
         function setLive(on) {   // HTML 글 미리보기
-            live = on; W.classList.toggle('live', on); prev.hidden = !on; if (on) livePrev(); face();
+            live = on; W.classList.toggle('live', on); prev.hidden = !on; if (on) { prevSize(); livePrev(); } face();
         }
         /* ---------- 보면서 쓰기 ⇄ 마크다운으로 보기 ---------- */
         function face() {
@@ -233,7 +240,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=23'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=25'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;
@@ -389,8 +396,9 @@
             if (a === 'chimg') { var ck = b.closest('.wr-ch').getAttribute('data-k'); return pickFiles('image/*', false, function (fs) { upload(fs.slice(0, 1)).then(function (ps) { if (ps[0]) { S.chars[ck] = Object.assign({}, S.chars[ck], { img: ps[0] }); setPanel(); changed(); } }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }); }
             if (a === 'thumb') return pickFiles('image/*', false, function (fs) { upload(fs.slice(0, 1)).then(function (ps) { if (ps[0]) { S.img = ps[0]; setPanel(); changed(); } }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
             if (a === 'thumbdel') { S.img = ''; setPanel(); return changed(); }
-            if (a === 'fmt') { S.html = !S.html; W.classList.toggle('html', S.html); setPanel(); line(); if (live) setLive(false); await setRich(!S.html && !MD()); return changed(); }
-            if (a === 'htmlfile') return pickFiles('.html,.htm,text/html', false, function (fs) { if (!fs[0]) return; fs[0].text().then(async function (t) { S.html = true; await setRich(false); W.classList.add('html'); ta.value = t; grow(); setPanel(); line(); changed(); }); });
+            if (a === 'fmt') { await setHtml(!S.html); return changed(); }
+            if (a === 'pv') return prevSize(b.getAttribute('data-m'));
+            if (a === 'htmlfile') return pickFiles('.html,.htm,text/html', false, function (fs) { if (!fs[0]) return; fs[0].text().then(async function (t) { await setHtml(true); await takeHtml(t, function (h) { ta.value = h; }); }); });
             // 툴바 ①
             if (a === 'live') { if (S.html) return setLive(!live); try { if (E) localStorage.setItem('wr_md', '1'); else localStorage.removeItem('wr_md'); } catch (er) {} await setRich(!E); if (E) E.focus(); else ta.focus({ preventScroll: true }); return; }
             if (a === 'undo' || a === 'redo') { if (E) return E.act(a); ta.focus(); document.execCommand(a); return; }
@@ -458,7 +466,7 @@
         // 사진 붙여넣기 · 끌어다 놓기
         function photos(l) { return Array.prototype.filter.call(l || [], function (f) { return /^image\//.test(f.type); }); }
         function drop(e, fs) { if (fs.length && TAB === 'up') { e.preventDefault(); return galAdd(fs); } if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); upload(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }
-        W.addEventListener('paste', function (e) { var d = e.clipboardData; if (d && !d.getData('text/plain')) drop(e, photos(d.files)); });
+        W.addEventListener('paste', function (e) { var d = e.clipboardData, h = e.target === ta && S.html && d ? d.getData('text/plain') : ''; if (/<(!doctype|html|body)\b|data:image\//i.test(h)) { e.preventDefault(); var i = ta.selectionStart, j = ta.selectionEnd; return takeHtml(h, function (x) { ta.setRangeText(x, i, j, 'end'); }); } if (d && !d.getData('text/plain')) drop(e, photos(d.files)); });
         W.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1) e.preventDefault(); });
         W.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); drop(e, photos(e.dataTransfer.files)); } });
         W.addEventListener('input', function (e) {
@@ -473,7 +481,7 @@
         });
         W.addEventListener('change', function (e) {
             var t = e.target;
-            if (t.classList.contains('wr-board')) { S.board = t.value; setPanel(); line(); return changed(); }
+            if (t.classList.contains('wr-board')) { S.board = t.value; setPanel(); line(); if (isH() !== S.html && (isH() || !ta.value.trim())) setHtml(isH()); else prevSize(); return changed(); }
             if (t.classList.contains('wr-date')) { S.date = t.value; line(); return changed(); }
             if (t.classList.contains('wr-at')) { S.at = t.value; line(); return changed(); }
             if (t.classList.contains('wr-chk')) {   // 이름표 바꿈
@@ -515,7 +523,8 @@
             if (W !== me) return;   // 그 사이 닫음
             ta.value = body; ta.placeholder = '본문 — 그냥 쓰면 나레이션 · 이름표: 대사 · **굵게** ++밑줄++ ~~취소~~ ==형광== (? 에 다 있어요)';
             grow(); $('.wr-cnt').textContent = ta.value.replace(/\s/g, '').length.toLocaleString() + '자';
-            if (!S.html && !MD()) await setRich(true); if (W !== me) return; face();
+            if (!old && !body && isH()) S.html = true;
+            if (S.html) await setHtml(true); else if (!MD()) await setRich(true); if (W !== me) return; face();
             if (!old) $('.wr-title').focus();
         })();
     }
