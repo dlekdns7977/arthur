@@ -1,0 +1,111 @@
+/* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
+   고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
+import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=50';
+import * as EX from './sample.js?v=50';
+export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
+const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
+
+export function setting(H) {
+const D = H.X.D, main = H.main; let op = '', sel = 'menu', iconU = '';
+const bs = () => H.db().boards, find = id => bs().find(b => b.id === id), num = (b, s) => H.db().posts.filter(p => p.board === b.id && (!s || p.sub === s.id)).length, gal = b => b.k === 'gal', off = () => H.db().write ? '' : ' disabled';
+const run = (fn, key) => { try { D.quick(fn, key); H.sync(); return true; } catch (e) { H.oops(e); return false; } };
+const edit = (id, fn, key) => run((A, B) => { const [x, y] = id.split('/'), b = B.boards.find(z => z.id === x), s = y && b && (b.sub || []).find(z => z.id === y); if (y ? s : b) fn(y ? s : b, B, b); }, key);
+const redo = fn => { const x = $('#bs'), was = x && tops(x, '[data-id]'); if (fn() === false) return; if (x) { paint(); slip($('#bs'), '[data-id]', was); } };
+
+/* ── Menu ── */
+const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disabled' : off()}>${ic(k)}<span>${n}</span></button>`;
+const panel = (b, s) => {
+    const l = s ? b.sub : bs(), x = s || b, i = l.indexOf(x), sub = !s && b.sub && b.sub.length;
+    return `<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${s ? act('pop', 'out', '밖으로') : act('inn', 'inn', '하위로', !!sub || bs().length < 2)}${s ? '' : act('sub', 'plus', '하위 추가')}${s ? '' : act('ord', 'list', gal(b) ? '사진 순서' : '글 순서')}${act('del', 'bin', '지우기')}</div>
+${b.k === 'htm' ? '<p class="lb">글마다 HTML 하나예요. 목록에는 그 HTML 의 맨 윗부분이 보여요.</p>' : `<p class="lb">목록 모양${s ? ' <span class="d">· 안 고르면 위 메뉴와 같아요</span>' : ''}</p><div class="ks">${H.kinds(gal(b)).map(([k, n, g]) => `<button type="button" data-st="${k}" aria-pressed="${(s ? s.st : b.st || (gal(b) ? 'wall' : 'web')) === k}"${off()}><svg viewBox="0 0 38 31" aria-hidden="true">${g}</svg>${n}</button>`).join('')}</div>`}${s ? '' : `
+<div class="ln"><span>종류</span>${seg('k', [['', '글'], ['gal', '갤러리'], ['htm', 'HTML']], b.k || '')}</div><div class="ln"><span>순서</span>${seg('old', [['', '최신순'], ['1', '오래된순']], b.old || '')}</div><div class="ln"><span>한 번에</span>${seg('per', [[15, '15'], ['', '30'], [60, '60']], b.per || '')}</div>
+${gal(b) || b.k === 'htm' ? '' : sw('np', '목록에 사진 보이기', !b.np)}${sw('tg', '태그 줄 보이기', b.tg)}
+<label class="nt0"><span>공지</span><textarea data-f="nt" rows="1" placeholder="비워 두면 안 보여요"${off()}>${esc(b.nt || '')}</textarea></label>`}`;
+};
+const row = (b, s) => {
+    const id = s ? b.id + '/' + s.id : b.id, x = s || b, on = op === id;
+    return `<div class="cg${s ? ' s' : ''}${x.off ? ' off' : ''}${on ? ' op' : ''}" data-id="${esc(id)}"><div class="cr"><button type="button" class="ib gp" aria-label="끌어서 옮기기"${off()}>${ic('grip')}</button><input value="${esc(x.name)}" data-f="name" maxlength="40" aria-label="메뉴 이름" enterkeyhint="done"${off()}><span class="d">${num(b, s) || ''}</span><button type="button" class="ib" data-a="eye" aria-label="${x.off ? '숨김 · 누르면 보여요' : '보임 · 누르면 숨겨요'}"${off()}>${ic(x.off ? 'eyex' : 'eye')}</button><button type="button" class="ib" data-a="op" aria-label="더 보기" aria-expanded="${on}">${ic('dots')}</button></div><div class="co"><div>${on ? panel(b, s) : ''}</div></div>${s ? '' : `<div class="cs2" data-drag="sub">${(b.sub || []).map(y => row(b, y)).join('')}</div>`}</div>`;
+};
+const menu = () => `${H.seedBtn()}<div class="sheet g"><div id="bs" data-drag="top">${bs().map(b => row(b)).join('')}</div><div class="adds"><button type="button" data-add=""${off()}>${ic('plus')}글 메뉴</button><button type="button" data-add="gal"${off()}>${ic('plus')}갤러리 메뉴</button><button type="button" data-add="htm"${off()}>${ic('plus')}HTML 메뉴</button></div></div>`;
+const order = (box, ids) => box.dataset.drag === 'top' ? run((A, B) => { B.boards.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id)); }) : edit(ids[0].split('/')[0], (b, B, z) => { b.sub.sort((x, y) => ids.indexOf(b.id + '/' + x.id) - ids.indexOf(b.id + '/' + y.id)); });
+/* 이름에서 주소를 만들고, 한글 이름이면 저절로 menu-1 … */
+const slug = (name, used) => { const good = i => H.X.okBoard(i) && !used.includes(i); let id = name.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^[^a-z]+/, '').slice(0, 16) || 'menu'; if (good(id)) return id; for (let n = 1; ; n++) if (good(id + '-' + n)) return id + '-' + n; };
+const ask = async t => { const r = await UI.ask({ title: t, fields: [{ label: '이름', ph: '예: Diary' }], ok: '만들기' }); return r && r[0].trim(); };
+// 카테고리 안의 글 · 사진을 통째로 다른 곳으로 (목록 줄만 고침)
+const carry = (A, B, from, to) => { const [f, fs] = from.split('/'), [t, ts] = to.split('/'); for (const p of A.posts.concat(B.posts, B.trash.map(x => x.p))) if (p.board === f && (!fs || p.sub === fs)) { p.board = t; if (ts) p.sub = ts; else delete p.sub; } };
+const places = (g, not) => bs().filter(b => gal(b) === g).flatMap(b => [[b.id, b.name], ...(b.sub || []).map(s => [b.id + '/' + s.id, b.name + ' › ' + s.name])]).filter(x => x[0] !== not && !x[0].startsWith(not + '/'));
+async function menuAct(a, id) {
+    const [bi, si] = id.split('/'), b = find(bi), s = si && b.sub.find(x => x.id === si), x = s || b, l = s ? b.sub : bs(), i = l.indexOf(x);
+    if (a === 'op') return toggle(id);
+    if (a === 'eye') return redo(() => edit(id, y => { if (y.off) delete y.off; else y.off = 1; }));
+    if (a === 'up' || a === 'dn') return redo(() => run((A, B) => { const l = s ? B.boards.find(y => y.id === bi).sub : B.boards, i = l.findIndex(y => y.id === x.id); l.splice(i + (a === 'up' ? -1 : 1), 0, l.splice(i, 1)[0]); }));
+    if (a === 'sub') { const n = await ask(b.name + ' 하위'); if (!n) return; const k = slug(n, (b.sub || []).map(y => y.id)); return redo(() => edit(bi, y => { y.sub = (y.sub || []).concat({ id: k, name: n }); })); }
+    if (a === 'inn') {
+        const up = bs().filter(y => y !== b && gal(y) === gal(b)); if (!up.length) return UI.say('넣을 수 있는 메뉴가 없어요.\n글은 글 메뉴에, 사진은 사진 메뉴에 넣을 수 있어요.');
+        const t = await UI.ask({ title: `${b.name} — 어디 아래로 넣을까요?`, choices: up.map(y => [y.id, y.name]) }); if (!t) return; const k = slug(b.id, (find(t).sub || []).map(y => y.id)); op = '';
+        return redo(() => run((A, B) => { const i = B.boards.findIndex(y => y.id === bi), o = B.boards[i], p = B.boards.find(y => y.id === t); B.boards.splice(i, 1); p.sub = (p.sub || []).concat({ id: k, name: o.name }); carry(A, B, bi, t + '/' + k); }));
+    }
+    if (a === 'pop') { const k = slug(si, bs().map(y => y.id)); op = ''; return redo(() => run((A, B) => { const i = B.boards.findIndex(y => y.id === bi), p = B.boards[i]; p.sub = p.sub.filter(y => y.id !== si); if (!p.sub.length) delete p.sub; B.boards.splice(i + 1, 0, { id: k, name: s.name, ...(p.k ? { k: p.k } : {}), ...(p.st ? { st: p.st } : {}) }); carry(A, B, id, k); })); }
+    if (a === 'ord') return orderPan(b);
+    if (a === 'del') {
+        const n = num(b, s), w = gal(b) ? '사진' : '글', c = n ? await UI.ask({ title: `${x.name} 지우기`, msg: `${w} ${n}개가 들어 있어요. 어디로 옮길까요?`, choices: [...(s ? [[bi, b.name + ' 전체로']] : []), ...places(gal(b), id).filter(y => !s || y[0] !== bi), ['trash', `${w}도 휴지통으로`]] }) : await UI.yes(`${x.name} 메뉴를 지울까요?`, { danger: 1, ok: '지우기' }) && 'x';
+        if (!c) return; op = ''; const cut = B => { if (s) { const p = B.boards.find(y => y.id === bi); p.sub = p.sub.filter(y => y.id !== si); if (!p.sub.length) delete p.sub; } else B.boards = B.boards.filter(y => y.id !== bi); };
+        if (c === 'trash') { H.say('지우는 중이에요', 1); try { await D.remove(H.db().posts.filter(p => p.board === bi && (!s || p.sub === si)).map(p => p.id)); H.say('휴지통으로 옮겼어요', 0, 1); } catch (e) { return H.oops(e); } }
+        return redo(() => run((A, B) => { if (c !== 'x' && c !== 'trash') carry(A, B, id, c); cut(B); }));
+    }
+}
+const toggle = id => {   // 부드럽게 펴고 접기
+    const el = $(`.cg[data-id="${CSS.escape(id)}"]`, main), was = op && $(`.cg[data-id="${CSS.escape(op)}"]`, main), co = e => e.querySelector(':scope>.co'), go = (e, y) => { const c = co(e), d = c.firstElementChild, h0 = c.offsetHeight; if (y) d.innerHTML = panelOf(e.dataset.id); e.classList.toggle('op', y); $('[data-a=op]', e).setAttribute('aria-expanded', y); const h1 = c.offsetHeight; const an = calm ? null : c.animate([{ height: h0 + 'px', opacity: y ? 0 : 1 }, { height: h1 + 'px', opacity: y ? 1 : 0 }], { duration: 420, easing: EASE }); if (an) an.onfinish = () => { if (!e.classList.contains('op')) d.innerHTML = ''; }; else if (!y) d.innerHTML = ''; };
+    op = op === id ? '' : id; if (was) go(was, false); if (op) go(el, true);
+};
+const panelOf = id => { const [a, b] = id.split('/'), x = find(a); return panel(x, b && x.sub.find(y => y.id === b)); };
+/* 글 순서 손으로 */
+const O = pan('os', '글 순서');
+const orderPan = b => {
+    const draw = () => { const l = H.listed(b.id); O.el.innerHTML = head(mix(b.name)) + `<div class="pb1"><p class="hint">손잡이를 끌면 바로 저장돼요. 새 글은 맨 위로 들어가요.</p><div class="ol0" data-drag="ord">${l.map(p => `<div class="or" data-id="${esc(p.id)}"><button type="button" class="ib gp" aria-label="끌어서 옮기기">${ic('grip')}</button>${p.img ? `<img alt="" data-pic="${esc(p.img)}" data-small>` : ''}<b>${esc(p.title || '사진')}</b><span class="d">${H.dayS(p.date)}</span></div>`).join('')}</div></div><footer><button type="button" data-a="rs"${find(b.id).ord ? '' : ' disabled'}>날짜 순서로</button><button type="button" class="btn" data-close>끝</button></footer>`; H.X.paint(O.el); drag($('.ol0', O.el), '.gp', ids => { edit(b.id, y => { y.ord = ids; }); $('[data-a=rs]', O.el).disabled = false; }); };
+    draw(); O.open(); O.el.onclick = e => { if (e.target.closest('[data-a=rs]')) { edit(b.id, y => { delete y.ord; }); draw(); } };
+};
+
+/* ── 나머지 ── */
+const r = (t, d, a, b, al) => `<div class="st1"><div><b>${t}</b><p>${d}</p></div><button type="button" class="btn" data-m="${a}"${al ? '' : off()}>${b}</button></div>`;
+const blog = () => { const s = H.db().site; return `<div class="sheet g"><label class="f1"><span>블로그 이름</span><input id="sn" value="${esc(H.title())}" maxlength="60"${off()}></label><label class="f1"><span>첫 문장</span><textarea id="sl" rows="3" placeholder="${esc(H.PK.line || '')}"${off()}>${esc(s.sub || '')}</textarea></label>
+<div class="st1"><img class="ico" alt="" src="${iconU || 'icon.png?v=' + (+s.icon || 0)}"><div><b>웹앱 아이콘</b><p>홈 화면에 추가했을 때 보이는 그림이에요. 이 그림만 누구나 볼 수 있어요.</p></div><button type="button" class="btn" data-m="icon"${off()}>바꾸기</button></div>${r('음악', `노래 ${(s.songs || []).length}곡`, 'bgm', '고치기')}${r('디자인', '배경 · 색 · 목록 모양', 'design', '고치기')}${EX.has(H.db()) ? r('예시 글', '예시로 넣은 메뉴와 글, 사진을 한 번에 지워요', 'exout', '예시 지우기') : r('예시 글', '목록 모양마다 글이나 사진을 3개씩 넣어 봐요', 'exin', '예시 넣기')}</div>`; };
+const key = () => { const w = H.db().write, open = !!D.S.cfg.a.k; return `<div class="sheet g">${r('방문자', open ? '누구나 볼 수 있어요' : '비밀번호를 아는 사람만 볼 수 있어요', 'vpw', open ? '비밀번호 걸기' : '바꾸기')}${open ? '' : r('비밀번호 없애기', '누구나 볼 수 있게 돼요', 'vopen', '없애기')}${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>`; };
+const trash = () => { const l = D.S.B.trash; return l.length ? `<div class="sheet g">${l.map(x => `<div class="st1"><div><b>${esc(x.p.title || (x.p.ph ? '사진' : '제목 없음'))}</b><p>${H.dayS(x.p.date)}</p></div><button type="button" class="btn" data-m="back" data-id="${esc(x.p.id)}"${off()}>되살리기</button><button type="button" class="btn" data-m="gone" data-id="${esc(x.p.id)}"${off()}>지우기</button></div>`).join('')}</div><p class="hint">30일이 지나면 저절로 지워져요.</p>` : H.empty('비어 있어요.'); };
+const BODY = { menu, blog, key, trash };
+const html = t => { sel = BODY[t] ? t : 'menu'; return `<div class="set"><div class="h"><h1>Setting</h1><span class="ibs">${H.undoBtns()}</span></div><div class="tabs">${TABS.map(([k, n]) => `<a href="#manage/${k}" class="${k === sel ? 'on' : ''}">${n}</a>`).join('')}<i class="dot"></i></div><div id="sb">${BODY[sel]()}</div></div>`; };
+const wire = () => { if (sel === 'menu' && $('#bs')) { drag($('#bs'), '.gp', ids => { order($('#bs'), ids); }); $$('.cs2', main).forEach(x => drag(x, '.gp', ids => order(x, ids))); } };
+const paint = () => { const x = $('#sb'); if (!x) return; x.innerHTML = BODY[sel](); const u = $('.set .ibs'); if (u) u.innerHTML = H.undoBtns(); wire(); };
+
+main.addEventListener('click', async e => {
+    if (!$('.set', main)) return; const q = s => e.target.closest(s); let x;
+    if (x = q('[data-m]')) {
+        const m = x.dataset.m; if (m === 'bgm') return H.bgm(); if (m === 'design') { location.hash = ''; return setTimeout(H.design, 500); }
+        if (m === 'exin' || m === 'exout') {
+            const y = m === 'exin'; if (!y && !await UI.yes('예시를 전부 지울까요?\n예시 글을 고쳤어도 같이 지워져요. 직접 쓴 글은 그대로 있어요.', { danger: 1, ok: '지우기' })) return; x.disabled = true; H.say(y ? '예시를 넣는 중이에요' : '예시를 지우는 중이에요', 1);
+            try { if (y) await EX.put(H.X, H.PK, (t, f) => H.say(t, 1, 0, f)); else await D.unsample(); H.sync(); paint(); H.say(y ? '예시를 넣었어요. 메뉴에서 둘러보세요' : '예시를 지웠어요'); } catch (er) { x.disabled = false; H.oops(er); } return;
+        }
+        if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
+        try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
+    }
+    if (x = q('[data-add]')) { const k = x.dataset.add, n = await ask(k === 'gal' ? '새 갤러리 메뉴' : k ? '새 HTML 메뉴' : '새 글 메뉴'); if (!n) return; const id = slug(n, bs().map(b => b.id)); redo(() => run((A, B) => { B.boards.push({ id, name: n, ...(k ? { k } : {}) }); })); return; }
+    const g = q('.cg'); if (!g) return; const id = g.dataset.id;
+    if (x = q('[data-a]')) return menuAct(x.dataset.a, id);
+    if (x = q('[data-st]')) { const no = id.includes('/') && x.getAttribute('aria-pressed') === 'true'; edit(id, b => { if (no) delete b.st; else b.st = x.dataset.st; }); return $$('[data-st]', x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x && !no)); }
+    if (x = q('[data-t]')) { const t = x.dataset.t; edit(id, b => { if (b[t]) delete b[t]; else b[t] = 1; }); return x.setAttribute('aria-checked', x.getAttribute('aria-checked') !== 'true'); }
+    if (x = q('[data-k]')) {
+        const { k, v } = x.dataset; if (x.getAttribute('aria-pressed') === 'true' || off()) return;
+        if (k === 'k') { const n = num(find(id)); const g0 = gal(find(id)); if (n && g0 !== (v === 'gal') && !await UI.yes(`안에 든 ${v === 'gal' ? '글' : '사진'} 중에 ${v === 'gal' ? '사진이 없는 글' : '글이 없는 사진'}은 이 메뉴에서 안 보일 수 있어요.\n지워지는 건 아니고, 되돌리면 다시 나와요.`, { ok: '바꾸기' })) return; edit(id, b => { if (v) b.k = v; else delete b.k; delete b.st; for (const s of b.sub || []) delete s.st; }); return paint(); }
+        edit(id, b => { if (v) b[k] = +v; else delete b[k]; }); $$(`[data-k="${k}"]`, x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x));
+    }
+});
+let tT = 0, wait = null; const soon = fn => { clearTimeout(tT); wait = fn; tT = setTimeout(now, 500); }, now = () => { clearTimeout(tT); const f = wait; wait = null; if (f) f(); };
+main.addEventListener('input', e => {
+    const t = e.target, v = t.value, g = t.closest('.cg'), id = g && g.dataset.id; if (!$('.set', main)) return;
+    if (t.nodeName === 'TEXTAREA') { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+    if (t.id === 'sn') soon(() => run((A, B) => { B.site.title = v.trim(); B.site.named = 1; }, 'sn')); else if (t.id === 'sl') soon(() => run((A, B) => { B.site.sub = v.replace(/\s+$/, ''); }, 'sl'));
+    else if (id && t.dataset.f === 'name') soon(() => { if (v.trim()) edit(id, b => { b.name = v.trim(); }, 'n' + id); }); else if (id && t.dataset.f === 'nt') soon(() => edit(id, b => { if (v.trim()) b.nt = v.trim(); else delete b.nt; }, 'nt' + id));
+});
+main.addEventListener('focusout', now); main.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.set input')) e.target.blur(); });
+return { html, wire, paint, open: id => { op = id; }, places, now };
+}
