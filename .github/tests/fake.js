@@ -4,7 +4,7 @@ const ROOT = path.join(__dirname, '../..'), O = 'dlekdns7977', SITE = `https://$
 const PACK = /'(\w+)'/.exec(fs.readFileSync(ROOT + '/skin/pack.js', 'utf8'))[1], SKIN = process.env.SKIN || path.join(ROOT, '../arthur-skin'); if (!fs.existsSync(SKIN + '/key')) { console.log('모양 원본 폴더가 필요해요 (SKIN=폴더)'); process.exit(1); }
 const SK = Buffer.from(fs.readFileSync(SKIN + '/key', 'utf8'), 'base64');
 const seal = (k, b) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv); return Buffer.concat([Buffer.from('WENC\x01'), iv, c.update(b), c.final(), c.getAuthTag()]); };
-const G = {}; let n = 0; const F = { clash: 0, noNew: 0 }; const id = () => (++n).toString(16).padStart(40, '0');
+const G = {}; let n = 0; const F = { clash: 0, noNew: 0, yt: [], still: 0 }; const id = () => (++n).toString(16).padStart(40, '0');
 const repo = (r, size) => { const c = id(); G[r] = { size: size || 0, blobs: {}, trees: { t0: {} }, commits: { [c]: { tree: 't0' } }, head: c, log: [] }; }; repo('arthur'); repo('arthur-img-1');
 const now = r => G[r].trees[G[r].commits[G[r].head].tree], blob = (r, p) => { const s = now(r)[p]; return s ? G[r].blobs[s] : null; };
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
@@ -21,6 +21,11 @@ function gh(q, u) {
     if (p === '/git/refs/heads/main') { if (F.clash) { F.clash--; const s = id(); g.commits[s] = { tree: g.commits[g.head].tree, parent: g.head }; g.head = s; } if (d.force || g.commits[d.sha].parent !== g.head) return J(422, {}); g.head = d.sha; return J(200, {}); }
     return J(404, {});
 }
+// 가짜 유튜브 재생 화면 (진짜와 같은 신호 · STILL 1 = 두 번째 누를 때 켜짐 · 2 = 영상을 직접 눌러야 켜짐)
+const TUBE = `<meta charset=utf-8><body style="background:#456;margin:0"><script>const q = new URLSearchParams(location.search), list = q.get('list'), P = list ? ['listvideo01', 'listvideo02', 'dQw4w9WgXcQ'] : null; let id = P ? P[0] : location.pathname.split('/').pop(), st = 5, t = 0, on = 0, tries = 0, touched = !STILL;
+const T = { dQw4w9WgXcQ: '첫 영상', M7lc1UVf_VE: '둘째 영상' }, say = (event, info) => on && parent.postMessage(JSON.stringify({ event, info }), '*'), info = () => ({ playerState: st, currentTime: t, duration: 200, playlist: P, videoData: { video_id: id, author: '', title: id[0] === 'X' ? '' : T[id] || '영상 ' + id, errorCode: id[0] === 'X' ? 'auth' : null } }), go = () => { if (id[0] === 'X') return say('onError', 150); if (!touched && !(STILL === 1 && ++tries > 2)) return; touched = 1; st = 1; say('infoDelivery', info()); };
+setInterval(() => { if (st === 1) { t += .5; if (t >= 200) { st = 0; } say('infoDelivery', info()); } }, 100); onclick = () => { touched = 1; go(); };
+onmessage = e => { const d = JSON.parse(e.data); if (d.event === 'listening') { on = 1; say('initialDelivery', info()); say('onReady', null); if (q.get('autoplay')) go(); return; } const a = d.args || []; if (d.func === 'playVideo') go(); if (d.func === 'pauseVideo') { st = 2; say('infoDelivery', info()); } if (d.func === 'loadVideoById') { id = a[0]; t = 0; st = -1; say('infoDelivery', info()); go(); } if (d.func === 'seekTo') t = a[0]; };</script>`;
 let br; const errs = [], out = []; process.on('exit', c => { if (c) console.log(errs.slice(0, 5).join('\n')); });
     async function device(o) {
         br = br || await chromium.launch(); const c = await br.newContext({ viewport: { width: 390, height: 800 }, ...o }), pg = await c.newPage(); pg.setDefaultTimeout(8000);
@@ -28,6 +33,7 @@ let br; const errs = [], out = []; process.on('exit', c => { if (c) console.log(
             const q = rt.request(), u = new URL(q.url()); if (u.hostname === 'api.github.com') return q.method() === 'OPTIONS' ? rt.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } }) : rt.fulfill(gh(q, u));
             const h = { 'access-control-allow-origin': '*' };
             if (u.hostname === O + '.github.io') { const [, r, ...f] = u.pathname.split('/'), p = f.join('/') || 'index.html', b = G[r] && blob(r, p); if (b) return rt.fulfill({ status: 200, body: r === 'arthur' ? b : zlib.gzipSync(b), headers: h });   /* 사진 저장소 · 모양 묶음 = 압축된 채로 (아이폰) */ if (r === 'arthur' && p.startsWith('data/skin/')) return rt.fulfill({ status: 200, body: zlib.gzipSync(fs.readFileSync(path.join(ROOT, p))) }); const file = path.join(ROOT, p); if (r === 'arthur' && fs.existsSync(file) && !p.startsWith('data/') && p !== 'site.json') return rt.fulfill({ status: 200, contentType: TYPE[path.extname(p)] || 'application/octet-stream', body: fs.readFileSync(file) }); return rt.fulfill({ status: 404, body: '' }); }
+            if (u.hostname === 'www.youtube-nocookie.com') { F.yt.push(q.url()); return rt.fulfill({ contentType: 'text/html', body: TUBE.replace(/STILL/g, F.still) }); }
             if (u.hostname === 'raw.githubusercontent.com') return rt.fulfill({ status: 404, headers: h, body: '' }); out.push(q.url()); rt.abort();
         });
         pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push(m.text()); }); return pg;
@@ -37,4 +43,6 @@ const dress = () => { const g = G.arthur, k = Buffer.from(JSON.parse(blob('arthu
 const said = (pg, t) => pg.waitForFunction(t => document.querySelector('#say').textContent.includes(t), t, { timeout: 20000 });
 const shot = async (pg, n) => { if (SHOT) { await pg.waitForTimeout(700); await pg.screenshot({ path: SHOT + '/' + n + '.png' }); } };
 const end = async () => { ok(!out.length, '허용한 곳 말고 나간 요청 없음 ' + out.slice(0, 2)); const real = errs.filter(e => !/Content Security Policy|violates/.test(e)); ok(!real.length, '화면 오류 없음 ' + real.slice(0, 3).join(' | ')); await br.close(); console.log(bad ? bad + '개 실패' : '전부 통과'); process.exit(bad ? 1 : 0); };
-module.exports = { SITE, SHOT, TK, PW, VP, SECRET, G, F, id, repo, now, blob, ok, device, dress, said, shot, end, errs };
+// 블로그 새로 만들기 (주인으로 들어온 채)
+const born = async P => { const card = () => P.click('form.card button:not([type=button])'); await P.goto(SITE + '#login'); await P.waitForSelector('[name=tk]'); await P.fill('[name=tk]', TK); await card(); await P.waitForSelector('[name=a]'); await P.fill('[name=t]', '처음 이름'); await P.fill('[name=a]', PW); await P.fill('[name=b]', PW); await card(); await P.waitForSelector('[name=ok]'); await P.check('[name=ok]'); await card(); await P.waitForSelector('#main .hero'); dress(); };
+module.exports = { born, SITE, SHOT, TK, PW, VP, SECRET, G, F, id, repo, now, blob, ok, device, dress, said, shot, end, errs };

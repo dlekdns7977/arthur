@@ -1,7 +1,7 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=14';
-import * as EX from './sample.js?v=14';
+import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=18';
+import * as EX from './sample.js?v=18';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -16,8 +16,8 @@ const redo = fn => { const x = $('#bs'), was = x && tops(x, '[data-id]'); if (fn
 const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disabled' : off()}>${ic(k)}<span>${n}</span></button>`;
 const panel = (b, s) => {
     const l = s ? b.sub : bs(), x = s || b, i = l.indexOf(x), sub = !s && b.sub && b.sub.length;
-    return `<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${s ? act('pop', 'out', '밖으로') : act('inn', 'inn', '하위로', !!sub || bs().length < 2)}${s ? '' : act('sub', 'plus', '하위 추가')}${s ? '' : act('ord', 'list', gal(b) ? '사진 순서' : '글 순서')}${act('del', 'bin', '지우기')}</div>${s ? '' : `
-<p class="lb">목록 모양</p><div class="ks">${H.kinds(gal(b)).map(([k, n, g]) => `<button type="button" data-st="${k}" aria-pressed="${(b.st || (gal(b) ? 'wall' : 'web')) === k}"${off()}><svg viewBox="0 0 38 31" aria-hidden="true">${g}</svg>${n}</button>`).join('')}</div>
+    return `<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${s ? act('pop', 'out', '밖으로') : act('inn', 'inn', '하위로', !!sub || bs().length < 2)}${s ? '' : act('sub', 'plus', '하위 추가')}${s ? '' : act('ord', 'list', gal(b) ? '사진 순서' : '글 순서')}${act('del', 'bin', '지우기')}</div>
+<p class="lb">목록 모양${s ? ' <span class="d">· 안 고르면 위 메뉴와 같아요</span>' : ''}</p><div class="ks">${H.kinds(gal(b)).map(([k, n, g]) => `<button type="button" data-st="${k}" aria-pressed="${(s ? s.st : b.st || (gal(b) ? 'wall' : 'web')) === k}"${off()}><svg viewBox="0 0 38 31" aria-hidden="true">${g}</svg>${n}</button>`).join('')}</div>${s ? '' : `
 <div class="ln"><span>종류</span>${seg('k', [['', '글'], ['gal', '사진']], b.k || '')}</div><div class="ln"><span>순서</span>${seg('old', [['', '최신순'], ['1', '오래된순']], b.old || '')}</div><div class="ln"><span>한 번에</span>${seg('per', [[15, '15'], ['', '30'], [60, '60']], b.per || '')}</div>
 ${gal(b) ? '' : sw('np', '목록에 사진 보이기', !b.np)}${sw('tg', '태그 줄 보이기', b.tg)}
 <label class="nt0"><span>공지</span><textarea data-f="nt" rows="1" placeholder="비워 두면 안 보여요"${off()}>${esc(b.nt || '')}</textarea></label>`}`;
@@ -91,11 +91,11 @@ main.addEventListener('click', async e => {
     if (x = q('[data-add]')) { const k = x.dataset.add, n = await ask(k ? '새 사진 메뉴' : '새 글 메뉴'); if (!n) return; const id = slug(n, bs().map(b => b.id)); redo(() => run((A, B) => { B.boards.push({ id, name: n, ...(k ? { k } : {}) }); })); return; }
     const g = q('.cg'); if (!g) return; const id = g.dataset.id;
     if (x = q('[data-a]')) return menuAct(x.dataset.a, id);
-    if (x = q('[data-st]')) { edit(id, b => { b.st = x.dataset.st; }); return $$('[data-st]', x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x)); }
+    if (x = q('[data-st]')) { const no = id.includes('/') && x.getAttribute('aria-pressed') === 'true'; edit(id, b => { if (no) delete b.st; else b.st = x.dataset.st; }); return $$('[data-st]', x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x && !no)); }
     if (x = q('[data-t]')) { const t = x.dataset.t; edit(id, b => { if (b[t]) delete b[t]; else b[t] = 1; }); return x.setAttribute('aria-checked', x.getAttribute('aria-checked') !== 'true'); }
     if (x = q('[data-k]')) {
         const { k, v } = x.dataset; if (x.getAttribute('aria-pressed') === 'true' || off()) return;
-        if (k === 'k') { const n = num(find(id)); if (n && !await UI.yes(`안에 든 ${v ? '글' : '사진'} 중에 ${v ? '사진이 없는 글' : '글이 없는 사진'}은 이 메뉴에서 안 보일 수 있어요.\n지워지는 건 아니고, 되돌리면 다시 나와요.`, { ok: '바꾸기' })) return; edit(id, b => { if (v) b.k = v; else delete b.k; delete b.st; }); return paint(); }
+        if (k === 'k') { const n = num(find(id)); if (n && !await UI.yes(`안에 든 ${v ? '글' : '사진'} 중에 ${v ? '사진이 없는 글' : '글이 없는 사진'}은 이 메뉴에서 안 보일 수 있어요.\n지워지는 건 아니고, 되돌리면 다시 나와요.`, { ok: '바꾸기' })) return; edit(id, b => { if (v) b.k = v; else delete b.k; delete b.st; for (const s of b.sub || []) delete s.st; }); return paint(); }
         edit(id, b => { if (v) b[k] = +v; else delete b[k]; }); $$(`[data-k="${k}"]`, x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x));
     }
 });

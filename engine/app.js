@@ -1,12 +1,12 @@
 /* 시작 · 본문과 사진 그리기 · 글쓰기 열기 (화면은 전부 skin/skin.js) */
-import * as D from './data.js?v=14';
-import * as K from '../skin/skin.js?v=14';
+import * as D from './data.js?v=18';
+import * as K from '../skin/skin.js?v=18';
 const app = document.getElementById('app'), $ = (s, r) => (r || document).querySelector(s);
 const RES = ['home', 'login', 'lock', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'all'];   // 카테고리 주소로 못 쓰는 이름
 let ui = null;
 export const toast = t => ui ? ui.say(t) : UI.say(t);
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=14');
+const own = () => import('./owner.js?v=18');
 export const parts = () => location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
 export const okBoard = s => /^[a-z][a-z0-9_-]{0,20}$/.test(s) && !RES.includes(s);
 
@@ -22,7 +22,7 @@ async function fill(x) {
 }
 function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립트는 안 돎 · 바깥 사진은 안 불러옴)
     const f = document.createElement('iframe'), cs = getComputedStyle(box); f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); f.scrolling = 'no';
-    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=14', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>${src}`;
+    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=18', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>${src}`;
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
@@ -42,7 +42,7 @@ const words = (text, o) => { const x = document.createElement('div'); x.innerHTM
 export async function write(id) {
     if (window.Editor && Editor.isOpen()) return; const d = view(), p = id && d.posts.find(x => x.id === id); let o = null; const at = location.hash;
     try {
-        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=14', import.meta.url).href; await Promise.all([load(new URL('write.js?v=14', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
+        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=18', import.meta.url).href; await Promise.all([load(new URL('write.js?v=18', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
         if (id && !p) throw new Error('글을 찾지 못했어요'); if (p) o = await D.body(p);
     } catch (e) { await UI.say(e.message); location.hash = p ? K.href(p).slice(1) : ''; return; }
     if (location.hash !== at || Editor.isOpen()) return;
@@ -85,7 +85,7 @@ export async function boot() {
             $('#gate').onsubmit = async e => { e.preventDefault(); const f = e.target, b = $('button', f), er = $('.err', f); b.disabled = true; er.textContent = ''; try { await D.visitor(f.elements.pw.value); await go(); } catch (x) { b.disabled = false; er.textContent = x.name === 'OperationError' ? '비밀번호가 맞지 않아요' : x.message; } }; return;
         }
         await go();
-    } catch (e) { console.error(e); if (await fresh) return; app.innerHTML = K.note(e.message || '열지 못했어요', 1); } finally { busy = 0; }
+    } catch (e) { console.error(e); if (await fresh) return; app.innerHTML = K.note(e.message || '열지 못했어요', 1, VER); } finally { busy = 0; }
 }
 export async function go() {
     if (!ui) { const pack = await D.skin().catch(e => { console.error(e); return null; });   // 모양을 못 받아도 블로그는 열림
@@ -94,5 +94,6 @@ export async function go() {
     D.due().then(x => { if (x) { ui.sync(); ui.go(); } }).catch(e => console.warn(e));
 }
 addEventListener('hashchange', () => { if (!on) return boot(); if (window.Editor && Editor.isOpen() && !/^(write|edit)$/.test(parts()[0])) Editor.shut(); ui.go(); });
-document.addEventListener('click', e => { if (e.target.closest('[data-again]')) location.reload(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-again]')) location.replace(location.pathname + '?t=' + Date.now() + location.hash); });   // 기억해 둔 예전 화면을 안 쓰게 주소를 바꿔서
+if (/^\?t=\d+$/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 if (top !== self) document.documentElement.textContent = ''; else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();   // 다른 사이트가 틀 안에 넣어 띄우면 안 열림
