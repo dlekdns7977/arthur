@@ -2,7 +2,7 @@
 
 GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 불러오지 않음.
 
-- 화면 움직임은 `skin/skin.js`, 자료 · 저장 · 글쓰기는 `engine/` (파일마다 맨 위에 설명). 글꼴 = `font/` + `skin/font.css`.
+- 화면 움직임은 `skin/skin.js` (+ `post.js` 글 도구 · `set.js` 설정 · `bgm.js` 음악 · `pick.js` 고르기 · `sample.js` 예시 · `kit.js` 공통 조각), 자료 · 저장 · 글쓰기는 `engine/` (파일마다 맨 위에 설명). 글꼴 = `font/` + `skin/font.css`.
 - 색 · 자리 · 그림 같은 모양 원본은 이 저장소에 없음 → 사용자에게 받을 것. 원본을 여기에 평문으로 올리지 말 것 (한 번이라도 올리면 기록에 남음).
 - `data/` · `site.json` 은 블로그 화면이 만듦. 손으로 고치거나 커밋하지 말 것. 예외 = `data/skin/` · `data/a/skin` 은 `.github/skin.py <원본 폴더>` 로만.
 - 토큰 · 비밀번호 · 글 내용 · 개인 정보를 코드 · 커밋 메시지 · Actions 기록 · 이 파일에 적지 말 것.
@@ -10,5 +10,5 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - 글에서 온 것은 `esc()` 로. 새 화면 코드에 `onclick` 같은 속성은 안 돌아감.
 - `guest/` · `guest` 브랜치는 다른 작업자 것.
 - `.js` `.css` 를 고치면 `python3 .github/ver.py` 한 번 (모든 `?v=` 를 같은 숫자로 +1 · `skin.py` 는 알아서 함).
-- 올리기 전: `node .github/tests/run.js` · `python3 .github/check.py`
+- 올리기 전: `node .github/tests/run.js` · `more.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
 - 강제 push 금지. 자세한 안내서는 사용자에게 받을 것.

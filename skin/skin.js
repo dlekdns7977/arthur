@@ -1,11 +1,11 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=7';
-import { tools } from './post.js?v=7';
-import { setting, SEED } from './set.js?v=7';
-import { music } from './bgm.js?v=7';
-import { picker } from './pick.js?v=7';
+import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=14';
+import { tools } from './post.js?v=14';
+import { setting, SEED } from './set.js?v=14';
+import { music } from './bgm.js?v=14';
+import { picker } from './pick.js?v=14';
 export { esc };
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
@@ -99,7 +99,7 @@ let more = 0; const per = () => { const c = here(); return c && c.b && +c.b.per 
 const chips = (c, h) => { const l = raw(c, h), t = c.b && c.b.tg ? [...new Set(l.flatMap(p => p.tags || []))] : [], a = [...(l.some(p => p.hr) ? ['♥'] : []), ...t]; if (tagOn && !a.includes(tagOn)) a.push(tagOn); return a.length ? `<div class="chips">${a.map(x => `<button type="button" data-tag="${esc(x)}" aria-pressed="${tagOn === x}">${x === '♥' ? ic('heart') : esc(x)}</button>`).join('')}</div>` : ''; };
 const empty = t => `<div class="empty">${sym('cup')}<p>${t}</p></div>`;
 const bodyOf = (c, h) => { const l = inList(c, h); if (!l.length) return chips(c, h) + empty(c.k === 'wall' ? '아직 사진이 없어요.' : '아직 글이 없어요.'); const [s, m] = cut(l); return chips(c, h) + (c.k === 'wall' ? G[c.st] || G.wall : L[c.st] || L.web)(s, h) + m; };
-const listOf = (c, h) => `<div class="h"><h1>${mix(c.n)}</h1><span class="ibs"><i class="cnt">${inList(c, h).length}</i>${db.write ? (c.k === 'wall' ? ib('upl', 'plus', '사진 올리기', ' data-upl') : `<a class="ib" href="#write" aria-label="글쓰기">${ic('pen')}</a>`) + `<a class="ib" href="#manage/menu/${esc(c.id)}" aria-label="${esc(c.n)} 설정">${ic('gear')}</a>` : ''}</span></div>${c.b && c.b.nt ? `<div class="ntc">${esc(c.b.nt)}</div>` : ''}${c.sub ? `<div class="tabs">${[{ id: c.id, n: 'All' }, ...c.sub].map(s => `<a href="#${esc(s.id)}" class="${s.id === h ? 'on' : ''}">${mix(s.n)}</a>`).join('')}<i class="dot"></i></div>` : ''}<div class="pgr"${c.sub ? ` data-i="${idsOf(c).indexOf(h)}"` : ''}><div class="pnl">${bodyOf(c, h)}</div></div>`;
+const listOf = (c, h) => `<div class="h"><h1>${mix(c.n)}</h1><span class="ibs"><i class="cnt">${inList(c, h).length}</i>${db.write ? (c.k === 'wall' ? ib('upl', 'plus', '사진 올리기', ' data-upl') : `<a class="ib" href="#write" aria-label="글쓰기">${ic('pen')}</a>`) + `<a class="ib" href="#manage/menu/${esc(c.id)}" aria-label="${esc(c.n)} 설정">${ic('dots')}</a>` : ''}</span></div>${c.b && c.b.nt ? `<div class="ntc">${esc(c.b.nt)}</div>` : ''}${c.sub ? `<div class="tabs">${[{ id: c.id, n: 'All' }, ...c.sub].map(s => `<a href="#${esc(s.id)}" class="${s.id === h ? 'on' : ''}">${mix(s.n)}</a>`).join('')}<i class="dot"></i></div>` : ''}<div class="pgr"${c.sub ? ` data-i="${idsOf(c).indexOf(h)}"` : ''}><div class="pnl">${bodyOf(c, h)}</div></div>`;
 const found = (name, l, extra) => { const [s, m] = cut(l); return `<div class="h"><h1>${name}</h1><span>${extra ? esc(extra) + ' · ' : ''}${l.length}</span></div><div class="fnd">${l.length ? L.web(s) + m : empty('찾는 글이 없어요.')}</div>`; };
 const seedBtn = () => db.write && !db.boards.length ? `<p class="seed">메뉴가 아직 비어 있어요. <button type="button" class="btn" data-seed>Notice · Log · Story · Gallery 만들기</button></p>` : '';
 const V = {
@@ -119,7 +119,7 @@ ${p.img && !p.ai ? `<div class="lead">${pic(p, 'data-full')}</div>` : ''}<div cl
     marks: () => {   // 형광펜 모아 보기
         const l = words().filter(p => (p.mk || []).some(m => post.isHl(m.k))); return `<div class="h"><h1>Marks</h1><span>${l.reduce((n, p) => n + p.mk.filter(m => post.isHl(m.k)).length, 0)}</span></div>${l.length ? `<div class="sheet g">${l.map(p => `<div class="mk0"><a href="${esc(href(p))}"><b>${esc(p.title)}</b> <span class="d">${dayS(p.date)}</span></a>${p.mk.filter(m => post.isHl(m.k)).sort((a, b) => a.n - b.n).map(m => `<a class="mk1" href="${esc(href(p))}" data-jump="${esc(m.id)}"><span style="--c:${/#[0-9a-f]{6}$/i.test(m.k) ? m.k.slice(3) : '#f0cd62'}">${esc(m.t)}</span></a>`).join('')}</div>`).join('')}</div>` : empty('아직 형광펜으로 칠한 글이 없어요.')}`;
     },
-    lock: () => `<div class="lock"><p class="line">${lineHtml()}</p><form id="lf"><input id="lp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password"><button type="submit" aria-label="들어가기">${ic('go')}</button></form></div>`
+    lock: () => `<div class="lock"><p class="line">${lineHtml()}</p><form id="lf"><input id="lp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password"><button type="submit" aria-label="들어가기">${ic('go')}</button></form><p style="display:flex;gap:22px;margin-top:-16px;padding-left:22px;font-size:12.5px"><button type="button" data-see="lp" style="min-height:40px">글자 보기</button><button type="button" data-lost style="min-height:40px">비밀번호를 잊었어요</button></p></div>`
 };
 /* ── 부드럽게: 자리는 한 번에 바꾸고, 보이는 것만 transform 으로 미끄러짐 (높이는 안 움직임 = 안 끊김) ── */
 const fold = (r, y) => {
@@ -237,7 +237,7 @@ async function undo(re) {
         sync(); const p = cur && db.posts.find(x => x.id === cur.id); if (cur && !p) location.hash = cid(cur); else if (cur && p.f === f && p.title === $('.post h1').textContent) post.again(p); else await draw(route()); say(re ? '다시 했어요' : '되돌렸어요');
     } catch (e) { sync(); draw(route()); oops(e); }
 }
-addEventListener('save', e => { const { t, e: er } = e.detail; if (!db) return; if (t === 'run' && !$('#say').classList.contains('on')) say('저장하는 중이에요', 1); fresh(); if (t === 'ok') { if (/중이에요$/.test($('#say').firstChild.textContent) || !$('#say').classList.contains('on')) say('저장했어요', 0, 1); if (now.id.startsWith('manage')) $$('.set [data-undo]').forEach(b => { b.disabled = !(b.dataset.undo === '1' ? X.D.canRedo() : X.D.canUndo()); }); } if (t === 'fail') { sync(); draw(route()); oops(er); } });
+addEventListener('save', e => { const { t, e: er } = e.detail; if (!db) return; if (t === 'wait') hush(); if (t === 'run' && !$('#say').classList.contains('on')) say('저장하는 중이에요', 1); fresh(); if (t === 'ok') { if (/중이에요$/.test($('#say').firstChild.textContent) || !$('#say').classList.contains('on')) say('저장했어요', 0, 1); if (now.id.startsWith('manage')) $$('.set [data-undo]').forEach(b => { b.disabled = !(b.dataset.undo === '1' ? X.D.canRedo() : X.D.canUndo()); }); } if (t === 'fail') { sync(); draw(route()); oops(er); } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && db && db.write && !e.target.closest('input,textarea,[contenteditable]') && !$('.wr')) { e.preventDefault(); undo(e.shiftKey); } });
 /* ── 글 여러 개: 지우기 · 옮기기 · 공개 바꾸기 ── */
 const kill = async (ids, then) => { if (!await UI.yes((ids.length > 1 ? ids.length + '개를' : '이것을') + ' 지울까요?\n휴지통에서 30일 동안 되살릴 수 있어요', { danger: 1, ok: '지우기' })) return; say('지우는 중이에요', 1); try { await X.D.remove(ids); sync(); then(); say('휴지통으로 옮겼어요', 0, 1); } catch (e) { oops(e); } };
@@ -278,12 +278,14 @@ dlg.onkeydown = e => { if (!bigL.length || !$('.cap', dlg)) return; if (e.key ==
 
 /* ── 로그인 · 로그아웃 · 잠깐 잠그기 ── */
 const shake = i => { i.select(); if (!calm) i.parentElement.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' }); };
-const wrong = e => /^(OperationError|InvalidCharacterError|DataError)$/.test(e.name) ? '비밀번호가 맞지 않아요' : e.message;
-const entered = t => { if (dlg.open) dlg.close(); sync(); draw(route()); say(t); };
-function login() {
-    let rec = false; bigL = []; dlg.innerHTML = `<button class="x" type="button" data-b="x" aria-label="닫기">${ic('x')}</button><form class="login g"><h2>Login</h2><div><input id="kp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password" aria-describedby="km"><button type="submit" aria-label="로그인">${ic('go')}</button></div><p id="km" role="status"></p><button type="button" class="rk">비밀번호를 잊었어요</button></form>`;
+const wrong = e => /^(OperationError|InvalidCharacterError|DataError)$/.test(e.name) ? '비밀번호가 맞지 않아요. 글자 보기로 확인해 보세요' : e.message;
+const entered = t => { if (dlg.open) dlg.close(); sync(); if (location.hash === '#lock') { location.hash = 'home'; return say(t); } draw(route()); say(t); };
+// 넣은 글자 보기 (자동 채우기가 다른 비밀번호를 넣는 일이 있어서)
+document.addEventListener('click', e => { const b = e.target.closest('[data-see]'), i = b && document.getElementById(b.dataset.see); if (i) { const y = i.type === 'password'; i.type = y ? 'text' : 'password'; b.textContent = y ? '글자 숨기기' : '글자 보기'; i.focus(); } if (e.target.closest('[data-lost]')) login(1); });
+function login(lost) {
+    let rec = false; bigL = []; dlg.innerHTML = `<button class="x" type="button" data-b="x" aria-label="닫기">${ic('x')}</button><form class="login g"><h2>Login</h2><div><input id="kp" type="password" aria-label="비밀번호" placeholder="비밀번호" autocomplete="current-password" aria-describedby="km"><button type="submit" aria-label="로그인">${ic('go')}</button></div><p id="km" role="status"></p><button type="button" class="rk" data-see="kp" style="margin-right:18px">글자 보기</button><button type="button" class="rk" id="rk">비밀번호를 잊었어요</button></form>`;
     if (!dlg.open) dlg.showModal(); const i = $('#kp'), f = $('.login', dlg); i.focus();
-    $('.rk', f).onclick = e => { rec = !rec; i.value = ''; i.placeholder = rec ? '복구 키' : '비밀번호'; e.target.textContent = rec ? '비밀번호로 열기' : '비밀번호를 잊었어요'; i.focus(); };
+    const rk = $('#rk', f); rk.onclick = () => { rec = !rec; i.value = ''; i.placeholder = rec ? '복구 키' : '비밀번호'; rk.textContent = rec ? '비밀번호로 열기' : '비밀번호를 잊었어요'; i.focus(); }; if (lost === 1) rk.click();
     f.onsubmit = async e => { e.preventDefault(); if (f._w || !i.value) return; f._w = 1; $('#km').textContent = '여는 중이에요'; try { await X.D.login(i.value, rec); if (X.D.canWrite()) return entered('로그인했어요'); tokenStep(f); } catch (er) { $('#km').textContent = rec && er.name ? '복구 키가 맞지 않아요' : wrong(er); shake(i); } f._w = 0; };
 }
 function tokenStep(f) {   // 새 기기에서만

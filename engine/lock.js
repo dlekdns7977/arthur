@@ -35,8 +35,9 @@ export const unwrapKey = (k, s) => dec(k, unb64(s));
 
 /* 이 기기 보관함 */
 let db; const box = () => db = db || new Promise((ok, no) => { const r = indexedDB.open('arthur', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); }; });
+const soon = p => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('이 기기 보관함이 답을 안 해요')), 3000); })]).finally(() => clearTimeout(t)); };   // 아이폰: 가끔 답이 아예 안 옴
 async function tx(mode, fn, again) {
-    try { const d = await box(); return await new Promise((ok, no) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); }
+    try { const d = await soon(box()); return await new Promise((ok, no) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); }
     catch (e) { db = null; if (again === 2) throw e; await new Promise(r => setTimeout(r, 250)); return tx(mode, fn, (again || 0) + 1); }   // 아이폰: 오래 뒤에 있다 오면 연결이 끊겨 있음
 }
 export const dev = { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)) };

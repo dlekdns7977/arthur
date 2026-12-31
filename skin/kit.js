@@ -66,5 +66,5 @@ export function press(box, s, fn, ok) {
     box.addEventListener('pointerdown', e => { const q = e.target.closest(s); off(); if (!q || e.button || ok && !ok(e)) return; x = e.clientX; y = e.clientY; t = setTimeout(() => { t = 0; ate = Date.now(); if (navigator.vibrate) navigator.vibrate(8); fn(q, e); }, 440); });
     box.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 9) off(); }); ['pointerup', 'pointercancel', 'scroll'].forEach(n => addEventListener(n, () => { off(); if (ate) ate = Date.now(); }, true));
     box.addEventListener('contextmenu', e => { if (e.target.closest(s) && (!ok || ok(e))) e.preventDefault(); });
-    box.addEventListener('click', e => { if (ate && Date.now() - ate < 350) { ate = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    box.addEventListener('click', e => { if (ate && Date.now() - ate < 350) { ate = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }

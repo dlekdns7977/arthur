@@ -1,6 +1,6 @@
 /* 음악: 떠 있는 재생기 (카드 → 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 설정, 주인만)
    노래 = site.songs [{ t, by, f }] · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off } · 이 기기 = ar_bgm { on, form, x, y, rep, pl } */
-import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, pad, FLICK } from './kit.js?v=7';
+import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, pad, FLICK } from './kit.js?v=14';
 export function music(H) {
 const D = H.X.D, FORMS = ['card', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
 let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, listOn = false, sig = '';
