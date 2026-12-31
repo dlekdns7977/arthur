@@ -3,8 +3,8 @@
    글 { …탭마다 다름, h(HTML), on: 'h' 면 HTML 로 보임 } · 사진 = pic:…(올린 것) · art:…(모양 묶음) · File(고르기만 하고 아직 저장 전)
    slab(X, H, { key, id, cls, html(글), ready(칸, 글), form(글, F) → 요소들, pics(글) → [[묶음, 자리]], check(글) → 모자란 것, read(HTML 글) → 칸에 채울 것, first(글) → 먼저 받을 사진 })
    F: one 글 칸 · sec 접히는 묶음 · list 늘리고 줄이고 끌어서 옮기는 줄들 · head 작은 제목 · dirty() */
-import { $, $$, ic, ib, calm, pickFile, drag, EASE } from './kit.js?v=39';
-import { intake } from '../engine/card.js?v=39';
+import { $, $$, ic, ib, calm, pickFile, drag, EASE, glide } from './kit.js?v=45';
+import { intake } from '../engine/card.js?v=45';
 export const mk = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null)); return e; };
 export const btn = (c, name, fn, icon) => { const b = mk('button', c, icon ? null : name); b.type = 'button'; if (icon) { b.innerHTML = ic(icon); b.setAttribute('aria-label', name); } b.onclick = fn; return b; };
 const PIC = /^(pic:|data:)/, doc1 = t => new DOMParser().parseFromString(t, 'text/html'), holes = h => [...doc1(h).querySelectorAll('img')].filter(i => !PIC.test(i.getAttribute('src') || '')).length;
@@ -38,14 +38,14 @@ export function slab(X, H, o) {
         /* 접히는 묶음: 제목 줄을 누르면 펴짐 · x = 이 묶음의 글 (펴 둔 것을 기억하는 열쇠) */
         sec: (title, x, kids, p = {}) => {
             const n = mk('span', '', title() || p.none || ''), b = btn('ed-n', '', () => set(!held.op.has(x), 1)), w = mk('div', 'dz-w', mk('div', '', mk('div', 'ed-i', ...kids))), e = mk('section', 'ed-s', mk('div', 'ed-r', p.grip ? btn('ib ed-g', '끌어서 옮기기', null, 'grip') : null, b, p.del ? btn('ib', '빼기', p.del, 'bin') : null), w); b.append(n); b.insertAdjacentHTML('beforeend', ic('dn1'));
-            const set = (y, m) => { y ? held.op.add(x) : held.op.delete(x); w.classList.toggle('on', y); w.inert = !y; b.setAttribute('aria-expanded', y); if (y) { $$('textarea', w).forEach(grow); if (m) setTimeout(() => { if (e.isConnected && w.classList.contains('on')) { const r = e.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight - 80) scrollBy({ top: Math.min(r.top - 90, r.bottom - innerHeight + 90 > 0 ? r.bottom - innerHeight + 90 : r.top - 90), behavior: calm ? 'auto' : 'smooth' }); } }, calm ? 0 : 660); } };
+            const set = (y, m) => { const f = () => { y ? held.op.add(x) : held.op.delete(x); w.classList.toggle('on', y); w.inert = !y; b.setAttribute('aria-expanded', y); if (y) $$('textarea', w).forEach(grow); }; m ? glide(b, [w], f) : f(); };
             e.name = () => { n.textContent = title() || p.none || ''; n.classList.toggle('no', !title()); }; e.name(); set(held.op.has(x)); e.open = () => set(true, 1); return e;
         },
         list: (arr, make, add, blank, empty) => {
             const box = mk('div', 'ed-l'), IDS = new Map(); box.dataset.drag = '';
-            const row = x => { const id = 'x' + ++uid; IDS.set(id, x); const e = make(x, async () => { if (!empty(x) && !await UI.yes('이걸 뺄까요?', { ok: '빼기' })) return; arr.splice(arr.indexOf(x), 1); IDS.delete(id); held.op.delete(x); F.dirty(); if (calm) return e.remove(); e.style.overflow = 'hidden'; e.animate([{ height: e.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0 }], { duration: 360, easing: EASE, fill: 'forwards' }).finished.then(() => e.remove()); }); e.dataset.id = id; return e; };
+            const row = x => { const id = 'x' + ++uid; IDS.set(id, x); const e = make(x, async () => { if (!empty(x) && !await UI.yes('이걸 뺄까요?', { ok: '빼기' })) return; arr.splice(arr.indexOf(x), 1); IDS.delete(id); held.op.delete(x); F.dirty(); if (calm) return e.remove(); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease', fill: 'forwards' }).finished.then(() => glide(null, [e], () => e.remove())); }); e.dataset.id = id; return e; };
             box.append(...arr.map(row)); drag(box, '.ed-g', ids => { arr.splice(0, arr.length, ...ids.map(i => IDS.get(i))); F.dirty(); });
-            return mk('div', '', box, btn('ed-a', add, () => { const x = blank(); arr.push(x); F.dirty(); const e = row(x); box.append(e); e.open(); const t = $('textarea', e); if (t) t.focus({ preventScroll: true }); }));
+            return mk('div', '', box, btn('ed-a', add, () => { const x = blank(); arr.push(x); F.dirty(); const e = row(x); glide(null, [box], () => box.append(e)); e.open(); const t = $('textarea', e); if (t) t.focus({ preventScroll: true }); }));
         },
         pick: async many => { const l = await pickFile('image/*', many); if (l.length) { F.dirty(); if (held.v.on !== 'h' && !held.pic) { held.pic = 1; held.meta(); } } return l; }
     };

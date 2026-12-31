@@ -1,5 +1,5 @@
 /* 바탕: 화면이 열리기 전 카드 · 글 본문 (나머지 모양은 잠긴 묶음) */
-body { margin: 0; background: #fdfcf9; color: #413f3b; font: 13.5px/1.75 "Gowun Batang", serif; } #app { padding: 0 22px; } #app:empty { display: none; }
+html { background: #fdfcf9; } body { margin: 0; background: #fdfcf9; color: #413f3b; font: 13.5px/1.75 "Gowun Batang", serif; } #app { padding: 0 22px; } #app:empty { display: none; }
 .card button { padding: 9px 16px 9px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 [hidden] { display: none !important; }
 .pic { display: block; background: rgba(128,128,128,.12) center / cover no-repeat; }
@@ -14,3 +14,8 @@ body { margin: 0; background: #fdfcf9; color: #413f3b; font: 13.5px/1.75 "Gowun 
 .card { max-width: 360px; margin: 12vh auto 0; } .card h1 { font-size: 16px; margin: 0 0 14px; } .card input:not([type=checkbox]):not([type=radio]) { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 10px 12px; border: 1px solid rgba(128,128,128,.35); border-radius: 6px; background: none; color: inherit; font: inherit; }
 .card label.ck { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; } .card p { margin: 0 0 12px; font-size: 13px; } .err { color: #c33; min-height: 1.6em; } .key { padding: 12px; border-radius: 6px; background: rgba(128,128,128,.12); font: 13px/1.6 ui-monospace, Menlo, monospace; word-break: break-all; -webkit-user-select: all; user-select: all; }
 button:disabled { opacity: .4; }
+/* 기다리는 동안: 가는 선 하나가 숨 쉼 (모든 화면 같이) */
+.wait { position: fixed; z-index: 60; left: 50%; top: 50%; width: 54px; height: 1px; margin-left: -27px; background: #8b857a; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.wt .wait { opacity: .75; transition: opacity .5s ease .35s; } .wt .wait { background: linear-gradient(90deg, transparent, #8b857a, transparent); animation: wait 1.3s ease-in-out infinite alternate; } @keyframes wait { from { transform: scaleX(.3); } to { transform: scaleX(1.25); } }
+@media (prefers-reduced-motion: reduce) { .wt .wait { animation: none; } }
+#app > .card { animation: cardin .6s ease both; } @keyframes cardin { from { opacity: 0; } }

@@ -1,7 +1,7 @@
 /* Notice 안의 Prompt 탭: 두 사람 = 이름 + 사진(누르면 크게) + Character · Outfit(누르면 펴짐 · 글을 누르면 복사) + Copy all · 자료와 고치기 = slab.js
    글 { who: [{ n, p: [사진], c 캐릭터 글, o: [{ n 옷 이름, t 옷 글 }] } × 2] } · Copy all = 캐릭터 글 + 지금 고른 옷 */
-import { esc, $, $$, ic, calm, mix, EASE } from './kit.js?v=39';
-import { slab, mk, btn } from './slab.js?v=39';
+import { esc, $, $$, ic, calm, mix, glide } from './kit.js?v=45';
+import { slab, mk, btn } from './slab.js?v=45';
 export const PID = 'notice/prompt';
 const JOIN = ',\n\n', cut = t => t.trim().replace(/[,\s]+$/, '');
 export function prm(X, H) {
@@ -15,9 +15,9 @@ ${w.c ? row('pc' + i, 'Character', '', `<p class="pm-t" data-c="pc${i}">${esc(w.
     const T = new WeakMap(), flash = l => l.forEach(b => { b.classList.add('ok'); clearTimeout(T.get(b)); T.set(b, setTimeout(() => b.classList.remove('ok'), 1700)); });
     document.addEventListener('click', async e => {
         const s = e.target.closest('.pmt:not(.ed0) .pm-w'), d = S.doc(); if (!s || !d) return; const i = +s.dataset.i, w = d.who[i], q = k => e.target.closest(k); let b;
-        if (b = q('[data-pf]')) { const id = b.dataset.pf, y = !op.has(id), p = $('#' + id, s); y ? op.add(id) : op.delete(id); b.setAttribute('aria-expanded', y); p.classList.toggle('on', y); p.inert = !y; p.parentElement.classList.toggle('on', y); return; }
+        if (b = q('[data-pf]')) { const id = b.dataset.pf, y = !op.has(id), p = $('#' + id, s); y ? op.add(id) : op.delete(id); glide(b, [p], () => { b.setAttribute('aria-expanded', y); p.classList.toggle('on', y); p.inert = !y; p.parentElement.classList.toggle('on', y); }); return; }
         if (q('.pm-p')) return H.big(w.p.map((r, k) => ({ n: i + '.' + k, title: w.n, src: z => S.url(r, z) })));
-        if (b = q('[data-o]')) { const k = +b.dataset.o; if (k === at[i]) return; at[i] = k; $$('[data-o]', s).forEach((x, j) => x.setAttribute('aria-pressed', j === k)); const p = $('p.pm-t', b.closest('.pm-b')), h = p.offsetHeight; p.textContent = w.o[k].t; $$('.pm-t.ok,.pm-c.ok,.pm-a.ok', s).forEach(x => x.classList.remove('ok')); if (!calm) p.animate([{ height: h + 'px', opacity: 0 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 420, easing: EASE }); return; }
+        if (b = q('[data-o]')) { const k = +b.dataset.o; if (k === at[i]) return; at[i] = k; $$('[data-o]', s).forEach((x, j) => x.setAttribute('aria-pressed', j === k)); const p = $('p.pm-t', b.closest('.pm-b')); glide(b, [p], () => { p.textContent = w.o[k].t; }); $$('.pm-t.ok,.pm-c.ok,.pm-a.ok', s).forEach(x => x.classList.remove('ok')); if (!calm) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' }); return; }
         if (b = q('[data-c]')) {
             if (String(getSelection()) && b.nodeName === 'P') return; const k = b.dataset.c, o = one(w), all = /^all/.test(k), t = all ? [w.c, o && o.t].filter(x => x && x.trim()).map(cut).join(JOIN) : /^pc/.test(k) ? w.c : o.t;
             try { await copy(t); flash($$(`[data-c="${k}"]`, s)); H.say(all ? `${w.n.split(' ')[0]}${o && o.n ? ' · ' + o.n : ''} 전체 복사했어요` : '복사했어요'); } catch (er) { H.say(er.message); }

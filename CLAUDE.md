@@ -13,5 +13,7 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - 메뉴 종류 = 글 · 갤러리(`gal`) · HTML(`htm`): HTML 메뉴 = 글 하나가 통째 HTML · 받을 때 다듬기 · 목록 섬네일(맨 윗부분 `cd`) = `engine/card.js` · 그 메뉴에서만 뒤 배경이 바뀜(`html.stage`)
 - Notice 안의 검은 탭 = Profile(`skin/duo.js`) · Prompt(`skin/prm.js`) · 둘이 같이 쓰는 읽기 · 고치기 · HTML 올리기 = `skin/slab.js`: 기본 글 · 그림은 잠긴 모양 묶음(`duo` `prm`)에 있어서 메뉴 · 예시를 지워도 남음(지워지게 바꾸지 말 것) · 고친 글은 탭마다 파일 하나(`site.duo` `site.prm`) · 고치기 = 탭 바로 밑 연필 하나로 그림과 글을 한 번에(칸마다 연필을 만들지 말 것) · 배경은 온통 검정(`html.noir`)
 - 사진 올리기: 처음엔 늘 '메타데이터 지우기' 켜짐(새로 그려서 버림) · 사용자가 그때 끄면 그 사진만 원본 바이트 그대로(`upload` 의 keep) · 끈 것을 기억하지 말 것 · 바로 올리는 곳은 `UI.photo` 창, 갤러리 칸 · Notice 고치기는 그 자리 체크 · 표지 · 인물 사진 · HTML 속 사진 · 디자인 배경은 늘 지움
-- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` · `meta.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
+- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` · `meta.js` · `fold.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
 - 강제 push 금지. 자세한 안내서는 사용자에게 받을 것.
+- 화면 넘기기 = `skin/skin.js` `draw` 하나: 가려 둔 채 그리고 글꼴 · 보이는 사진 · 본문 · 배경이 다 온 다음 스르르(`ready` · 오래 걸리면 가는 선 `.wait`) → 준비 안 된 걸 먼저 보여 주지 말 것 · 새로 그리는 사진은 data-pic · data-src · data-bg 로
+- 펴고 접기 = `skin/kit.js` `glide` 하나 (높이를 늘이지 않고 밀기만 · 높이 전환을 쓰면 아이폰에서 드르륵거림) · 탭 넘기는 칸(`.pgr`)은 화면 끝까지 넓게 (사파리가 칸 밖 그림 조각을 안 지움)

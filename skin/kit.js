@@ -69,3 +69,22 @@ export function press(box, s, fn, ok) {
     box.addEventListener('contextmenu', e => { if (e.target.closest(s) && (!ok || ok(e))) e.preventDefault(); });
     box.addEventListener('click', e => { if (ate && Date.now() - ate < 350) { ate = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
+/* 펴고 접기: 자리는 한 번에 바꾸고 보이는 것만 transform 으로 미끄러짐 (높이를 조금씩 바꾸면 아이폰에서 드르륵거림)
+   glide(누른 것, [모양이 바뀌는 칸들], 바꾸는 일) · 칸이 .dz-w 면 .on 에 따라 펴지고 접힘 · 누른 것은 손가락 밑에 그대로 */
+export const glide = (key, at, fn) => {
+    const main = $('#main'), ws = at.filter(n => n.classList.contains('dz-w')), top = e => e.getBoundingClientRect().top; if (calm) return fn();
+    const all = [], walk = n => { if (at.includes(n)) return; if (!at.some(x => n.contains(x))) return all.push(n); [...n.children].forEach(walk); }; walk(main);
+    const k0 = key && top(key), was = all.map(top), box = w => { const a = w.firstElementChild, i = a.firstElementChild; return { w, a, i, t: top(i), v: Math.max(0, a.getBoundingClientRect().bottom - top(i)), o: +getComputedStyle(a).opacity }; }, b0 = ws.map(w => { const y = w.classList.contains('on') || w._c, b = box(w); if (!y) b.v = b.o = 0; b.wd = w.offsetWidth; return b; });
+    all.concat(...b0.map(b => [b.a, b.i])).forEach(e => { if (e._g) { e._g.cancel(); e._g = null; } }); ws.forEach(w => { w.classList.remove('cl'); w.style.width = ''; w._c = 0; });
+    fn(); if (key) { const d = top(key) - k0; if (Math.abs(d) > 1) scrollBy(0, d); }
+    const o = { duration: 440, easing: 'cubic-bezier(.3,.3,.1,1)' }, go = (e, a, b, x) => { const m = e._g = e.animate([a, b], { ...o, ...x }); m.finished.then(() => { if (e._g === m) e._g = null; }).catch(() => {}); return m; }, Y = v => `translateY(${v}px)`, H = innerHeight;
+    b0.forEach(b => { if (!b.w.classList.contains('on') && b.v > 0) { b.w.classList.add('cl'); b.w.style.width = b.wd + 'px'; } });
+    const now = all.map(top), b1 = ws.map(w => ({ t: top(w.firstElementChild.firstElementChild), h: w.firstElementChild.offsetHeight }));
+    all.forEach((e, i) => { const d = was[i] - now[i], h = e.offsetHeight || 0; if (Math.abs(d) >= .5 && !(Math.max(was[i], now[i]) + h < -40) && !(Math.min(was[i], now[i]) > H + 40)) go(e, { transform: Y(d) }, { transform: 'none' }); });
+    b0.forEach((b, i) => {   // 창(a)과 글(i)을 반대로 밀어서 위에서 아래로 열림
+        const { t, h } = b1[i], y = b.w.classList.contains('on'), v = y ? h : 0, d = b.t - t; if (!h || !y && !b.v) return;
+        const x = { fill: 'both' }, m = go(b.a, { transform: Y(d + b.v - h), opacity: b.o }, { transform: Y(v - h), opacity: y ? 1 : 0 }, x), n = go(b.i, { transform: Y(h - b.v) }, { transform: Y(h - v) }, x); b.w._c = 1;
+        m.finished.then(() => { b.w._c = 0; b.w.classList.remove('cl'); b.w.style.width = ''; m.cancel(); n.cancel(); }).catch(() => {});
+        if (y) { const r = b.w.getBoundingClientRect(), low = r.top + Math.min(h, 170) - (H - 60); if (low > 0) scrollBy({ top: h < H - 200 ? Math.min(r.top + h - H + 60, r.top - 90) : r.top - H * .35, behavior: 'smooth' }); }
+    });
+};

@@ -1,14 +1,14 @@
 /* 시작 · 본문과 사진 그리기 · 글쓰기 열기 (화면은 전부 skin/skin.js) */
-import * as D from './data.js?v=39';
-import { card, intake } from './card.js?v=39';
-import * as K from '../skin/skin.js?v=39';
-import { press } from '../skin/kit.js?v=39';
+import * as D from './data.js?v=45';
+import { card, intake } from './card.js?v=45';
+import * as K from '../skin/skin.js?v=45';
+import { press } from '../skin/kit.js?v=45';
 const app = document.getElementById('app'), $ = (s, r) => (r || document).querySelector(s);
 const RES = ['home', 'login', 'lock', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'all'];   // 카테고리 주소로 못 쓰는 이름
 let ui = null;
 export const toast = t => ui ? ui.say(t) : UI.say(t);
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=39');
+const own = () => import('./owner.js?v=45');
 export const parts = () => location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
 export const okBoard = s => /^[a-z][a-z0-9_-]{0,20}$/.test(s) && !RES.includes(s);
 
@@ -19,12 +19,12 @@ export function paint(box) {   // data-pic(+ data-small · data-full = 작은 �
 }
 async function fill(x) {
     const r = x.dataset.pic || x.dataset.src || x.dataset.bg, img = x.nodeName === 'IMG';
-    const put = u => { if (!u) return; if (!img) { x.style.backgroundImage = `url("${u}")`; return; } const was = x.getAttribute('src'); x.src = u; if (!was) { x.style.opacity = 0; x.decode().catch(() => {}).then(() => { x.style.opacity = ''; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); }); } };
+    const put = u => { if (!u) return; if (!img) { x.style.backgroundImage = `url("${u}")`; return; } const was = x.getAttribute('src'); x.src = u; if (!was) { x.style.opacity = 0; x.decode().catch(() => {}).then(() => { x.style.opacity = ''; if (!x.closest('.out') && !matchMedia('(prefers-reduced-motion: reduce)').matches) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); }); } };
     try { put(await D.pic(r, 'small' in x.dataset || 'bg' in x.dataset || 'full' in x.dataset)); if ('full' in x.dataset) put(await D.pic(r)); } catch (e) { x.classList.add('no'); }
 }
 function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립트는 안 돎 · 바깥 사진은 안 불러옴)
     const f = document.createElement('iframe'), cs = getComputedStyle(box); f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); f.scrolling = 'no';
-    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=39', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src}`;
+    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=45', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src}`;
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
@@ -44,7 +44,7 @@ const words = (text, o) => { const x = document.createElement('div'); x.innerHTM
 export async function write(id) {
     if (window.Editor && Editor.isOpen()) return; const d = view(), p = id && d.posts.find(x => x.id === id); let o = null; const at = location.hash;
     try {
-        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=39', import.meta.url).href; await Promise.all([load(new URL('write.js?v=39', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
+        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=45', import.meta.url).href; await Promise.all([load(new URL('write.js?v=45', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
         if (id && !p) throw new Error('글을 찾지 못했어요'); if (p) o = await D.body(p);
     } catch (e) { await UI.say(e.message); location.hash = p ? K.href(p).slice(1) : ''; return; }
     if (location.hash !== at || Editor.isOpen()) return;
@@ -81,24 +81,26 @@ async function newer() {
     try {
         const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }), m = r.ok && /app\.js\?v=(\d+)/.exec(await r.text());
         if (!m || +m[1] <= VER || sessionStorage.getItem('ar_new') === m[1] || window.Editor && Editor.isOpen()) return false;
-        sessionStorage.setItem('ar_new', m[1]); await fetch(u, { cache: 'reload', signal: ac.signal }); location.reload(); return true;
+        await fetch(u, { cache: 'reload', signal: ac.signal }); if (on) return false; sessionStorage.setItem('ar_new', m[1]); location.reload(); return true;   // 이미 화면이 나왔으면 다음에 열 때 (보다가 깜빡이지 않게)
     } catch (e) { return false; } finally { clearTimeout(tm); }
 }
 const fresh = newer();
+const unwait = () => document.body.classList.remove('wt');   // 작은 창이 나왔으면 기다림 표시 끄기
 export async function boot() {
     if (busy) return; busy = 1;   // 여는 중에 주소가 바뀌어도 한 번만
     try {
         const st = await D.start();
-        if (st === 'new') { if (parts()[0] === 'login') return (await own()).setup(); app.innerHTML = K.note('준비 중이에요'); return; }
+        if (st === 'new') { if (parts()[0] === 'login') return unwait(), (await own()).setup(); app.innerHTML = K.note('준비 중이에요'); return unwait(); }
         if (st === 'gate') {
-            if (parts()[0] === 'login') return (await own()).login(); app.innerHTML = K.gate();
+            if (parts()[0] === 'login') return unwait(), (await own()).login(); app.innerHTML = K.gate(); unwait();
             $('#gate').onsubmit = async e => { e.preventDefault(); const f = e.target, b = $('button', f), er = $('.err', f); b.disabled = true; er.textContent = ''; try { await D.visitor(f.elements.pw.value); await go(); } catch (x) { b.disabled = false; er.textContent = x.name === 'OperationError' ? '비밀번호가 맞지 않아요' : x.message; } }; return;
         }
         await go();
-    } catch (e) { console.error(e); if (await fresh) return; app.innerHTML = K.note(e.message || '열지 못했어요', 1, VER); } finally { busy = 0; }
+    } catch (e) { console.error(e); if (await fresh) return; app.innerHTML = K.note(e.message || '열지 못했어요', 1, VER); unwait(); } finally { busy = 0; }
 }
 export async function go() {
     if (!ui) { const pack = await D.skin().catch(e => { console.error(e); return null; });   // 모양을 못 받아도 블로그는 열림
+        if (await Promise.race([fresh, new Promise(k => setTimeout(k, 1200))])) return; if (app.firstElementChild) await app.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease' }).finished.catch(() => {});
         app.innerHTML = ''; ui = K.start({ D, pack, view, parts, paint, mount, write, own, okBoard, words }); }
     on = true; ui.sync(); await ui.go();
     D.due().then(x => { if (x) { ui.sync(); ui.go(); } }).catch(e => console.warn(e));

@@ -1,7 +1,7 @@
 /* 음악: 떠 있는 재생기 (목록 → 한 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 주인은 설정, 방문자는 노래 목록 + 끄기)
    노래 = site.songs [{ t, by, f }] (f = 올린 파일 · 유튜브는 'yt:영상번호' = yt.js) · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off, rep } · 이 기기 = ar_bgm { on, form, x, y, pl } · 유튜브 영상은 안 보이게 (소리만) */
-import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, FLICK } from './kit.js?v=39';
-import { isY, ids, tube, look } from './yt.js?v=39';
+import { esc, $, $$, ic, ib, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, FLICK } from './kit.js?v=45';
+import { isY, ids, tube, look } from './yt.js?v=45';
 export function music(H) {
 const D = H.X.D, FORMS = ['list', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
 let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, sig = '';

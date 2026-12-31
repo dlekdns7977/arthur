@@ -1,7 +1,7 @@
 /* Notice 안의 Profile 탭: 두 사람 그림 + 이름(누르면 정보) + 접힌 문장(누르면 글) · 자료와 고치기 = slab.js
    글 { intro, im(바꾼 그림 pic:…), who: [{ n, s: [[이름, 값] × 4], l: [[이름, 값]] } × 2], f: [{ t, s, b }] } */
-import { esc, $, $$, calm, phone } from './kit.js?v=39';
-import { slab, mk, btn } from './slab.js?v=39';
+import { esc, $, $$, phone, glide } from './kit.js?v=45';
+import { slab, mk, btn } from './slab.js?v=45';
 export const ID = 'notice/pair';
 /* 같은 짜임의 HTML(details 로 접힌 글)이면 칸에 채울 글로 */
 const read = t => {
@@ -33,7 +33,10 @@ export function duo(X, H) {
         S.show(m, d.im || 'art:duo').then(() => { lay(el); el.classList.add('in'); });
     };
     /* 하나만 펴짐 */
-    const turn = (el, id, y, still) => { open = y ? id : null; $$('[data-f]', el).forEach(b => { const on = y && b.dataset.f === id, w = $('#' + b.dataset.f, el); b.setAttribute('aria-expanded', on); w.classList.toggle('on', on); w.inert = !on; if (on && !still) setTimeout(() => { if (open === id && w.isConnected) w.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }, calm ? 0 : 680); }); };
+    const turn = (el, id, y, still) => {
+        const l = $$('[data-f]', el), ch = l.map(b => $('#' + b.dataset.f, el)).filter(w => w.classList.contains('on') !== (y && w.id === id)); open = y ? id : null;
+        const set = () => l.forEach(b => { const on = y && b.dataset.f === id, w = $('#' + b.dataset.f, el); b.setAttribute('aria-expanded', on); w.classList.toggle('on', on); w.inert = !on; }); still ? set() : glide(l.find(b => b.dataset.f === id), ch, set);
+    };
     const form = (v, F) => {
         const im = mk('img'), see = () => { F.show(im, v.im || 'art:duo', 1); back.hidden = !v.im; }, back = btn('', '처음 그림으로', () => { delete v.im; F.dirty(); see(); }); see();
         const who = (w, i) => { const s = F.sec(() => w.n, w, [F.one('이름', w, 'n', { line: 1, cls: 'big', on: () => s.name() }), mk('div', 'ed-4', ...w.s.map(x => F.one(x[0], x, 1, { line: 1 }))), ...w.l.map(x => F.one(x[0], x, 1, { line: 1 }))]); return s; };
