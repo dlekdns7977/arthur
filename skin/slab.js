@@ -3,8 +3,8 @@
    글 { …탭마다 다름, h(HTML), on: 'h' 면 HTML 로 보임 } · 사진 = pic:…(올린 것) · art:…(모양 묶음) · File(고르기만 하고 아직 저장 전)
    slab(X, H, { key, id, cls, html(글), ready(칸, 글), form(글, F) → 요소들, pics(글) → [[묶음, 자리]], check(글) → 모자란 것, read(HTML 글) → 칸에 채울 것, first(글) → 먼저 받을 사진 })
    F: one 글 칸 · sec 접히는 묶음 · list 늘리고 줄이고 끌어서 옮기는 줄들 · head 작은 제목 · dirty() */
-import { $, $$, ic, ib, calm, pickFile, drag, EASE, glide } from './kit.js?v=45';
-import { intake } from '../engine/card.js?v=45';
+import { $, $$, ic, ib, calm, pickFile, drag, EASE, glide } from './kit.js?v=48';
+import { intake } from '../engine/card.js?v=48';
 export const mk = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null)); return e; };
 export const btn = (c, name, fn, icon) => { const b = mk('button', c, icon ? null : name); b.type = 'button'; if (icon) { b.innerHTML = ic(icon); b.setAttribute('aria-label', name); } b.onclick = fn; return b; };
 const PIC = /^(pic:|data:)/, doc1 = t => new DOMParser().parseFromString(t, 'text/html'), holes = h => [...doc1(h).querySelectorAll('img')].filter(i => !PIC.test(i.getAttribute('src') || '')).length;

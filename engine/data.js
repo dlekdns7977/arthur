@@ -3,15 +3,16 @@
    data/a/index   방문자가 보는 것 { site: { title, sub }, boards, posts }             · data/a/<이름> 본문
    data/b/index   주인만 { site, boards(전부), posts(비공개 · 예약), seq, trash, pics } · data/b/<이름> 본문
    data/a/skin    모양 묶음 열쇠 (방문자 열쇠로 잠금) → data/skin/<이름> (.github/skin.py 가 만듦 · 지금 것 이름 = skin/pack.js)
-   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름) }
+   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름),
+          bnr(Banner 화면 [{ id, n 이름, u 주소, img, w, h, me 내 배너, o 원본 그대로 }] · 없으면 모양 묶음에 든 기본 배너) }
    board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) 없으면 글, st(목록 모양), off(메뉴에서 숨김), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, st(이 하위만 다른 목록 모양) }] }
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) · cd(HTML 메뉴: 목록 섬네일 = 글의 맨 윗부분 · card.js) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=45';
-import * as L from './lock.js?v=45';
-import * as R from './repo.js?v=45';
-import { PACK } from '../skin/pack.js?v=45';
+import { REPO } from './config.js?v=48';
+import * as L from './lock.js?v=48';
+import * as R from './repo.js?v=48';
+import { PACK } from '../skin/pack.js?v=48';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -48,11 +49,11 @@ export async function lockNow() { await L.dev.del('b'); }   // 잠깐 잠그기:
 export async function lockDevice() { for (const k of ['a', 'b', 't']) await L.dev.del(k); if (window.caches) await caches.delete('pics'); }
 
 /* ---------- 모양 묶음 ---------- */
-let SK; const EXT = '.webp';   // 잠긴 파일이지만 이름은 사진처럼: 이름이 없으면 GitHub 이 압축해서 보내고 아이폰이 못 풂
+let SK, ART = {}; const EXT = '.webp';   // 잠긴 파일이지만 이름은 사진처럼: 이름이 없으면 GitHub 이 압축해서 보내고 아이폰이 못 풂
 const kept = async (path, fn) => { const c = window.caches ? await caches.open('pics').catch(() => null) : null, hit = c && await c.match('/' + path); if (hit) { const v = new Uint8Array(await hit.arrayBuffer()); if (L.sealed(v)) return v; c.delete('/' + path); } const b = await fn(); if (c && b && L.sealed(b)) c.put('/' + path, new Response(b)).catch(() => {}); return b; };   // 잠긴 채로 이 기기에
 export async function art(name) { const p = 'data/skin/' + name + EXT, b = await kept(p, async () => await R.pub(REPO, p, 1).catch(() => null) || (R.hasToken() ? R.read(REPO, p) : null)); if (!b) throw new Error('화면 모양을 불러오지 못했어요'); return L.open(SK, b); }
 export const artUrl = async name => url(await art(name));
-export async function skin() { const b = await get(at(0, 'skin')); if (!b) return null; SK = await L.key(await L.open(S.a, b)); return JSON.parse(new TextDecoder().decode(await art(PACK))); }
+export async function skin() { const b = await get(at(0, 'skin')); if (!b) return null; SK = await L.key(await L.open(S.a, b)); const o = JSON.parse(new TextDecoder().decode(await art(PACK))); ART = o.img || {}; return o; }
 
 /* ---------- 토큰 ---------- */
 export async function useToken(t) {
@@ -274,7 +275,8 @@ export async function upload(files, step, keep) {   // step(몇 번째, 모두, 
 }
 const BLOBS = new Map(); export const blobOf = u => BLOBS.get(u);   // 기기에 저장할 때: 올린 그대로
 const url = (b, t) => { const o = new Blob([b], { type: t || 'image/' + (KIND(b) || 'jpeg') }), u = URL.createObjectURL(o); BLOBS.set(u, o); return u; };
-export function pic(ref, small) {   // → 화면에서 푼 주소
+export function pic(ref, small) {   // → 화면에서 푼 주소 · art:<이름> = 모양 묶음에 든 그림
+    if (/^art:/.test(ref)) { const k = ref.slice(4); if (!URLS.has(ref)) { const j = ART[k] ? artUrl(ART[k]) : Promise.reject(new Error('사진을 찾지 못했어요')); URLS.set(ref, j); j.catch(() => URLS.delete(ref)); } return URLS.get(ref); }
     const m = REF.exec(ref || ''), id = ref + (small ? 't' : ''); if (!m) return Promise.resolve('');
     if (!URLS.has(id)) {
         const j = (async () => {
