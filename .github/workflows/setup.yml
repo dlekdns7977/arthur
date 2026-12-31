@@ -1,0 +1,41 @@
+# 저장소 준비: 사진 저장소 만들기 + Pages 켜기 (이미 있으면 건너뜀 · 지우거나 덮는 일은 안 함)
+#   필요한 것: Settings → Secrets and variables → Actions → STORE_ADMIN (이 계정에서 만든 토큰)
+#   실행: Actions → setup → Run workflow
+#   토큰 값 · 글 내용은 기록에 안 남김 (공개 저장소라 Actions 기록도 공개)
+name: setup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: setup
+  cancel-in-progress: false
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.STORE_ADMIN }}
+      OWNER: ${{ github.repository_owner }}
+      MAIN: ${{ github.event.repository.name }}
+    steps:
+      - name: 토큰 확인
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo 'STORE_ADMIN 이 비어 있어요'; exit 1; }
+          me=$(gh api user --jq .login) || { echo '토큰이 안 통해요 (만료 · 잘못 복사)'; exit 1; }
+          [ "$me" = "$OWNER" ] || { echo '이 저장소 주인 계정의 토큰이 아니에요'; exit 1; }
+          echo '토큰: 됨'
+      - name: 사진 저장소
+        run: |
+          R="$MAIN-img-1"
+          if gh api "repos/$OWNER/$R" --silent 2>/dev/null; then echo "$R: 이미 있음"
+          else gh api user/repos -f name="$R" -F private=false -F auto_init=true -F has_issues=false -F has_wiki=false --silent && echo "$R: 만듦"; fi
+      - name: Pages 켜기
+        run: |
+          bad=0
+          for r in "$MAIN" "$MAIN-img-1"; do
+            if gh api "repos/$OWNER/$r/pages" --silent 2>/dev/null; then echo "$r Pages: 이미 켜짐"
+            elif gh api -X POST "repos/$OWNER/$r/pages" -f 'source[branch]=main' -f 'source[path]=/' --silent; then echo "$r Pages: 켬"
+            else echo "$r Pages: 못 켬"; bad=1; fi
+          done
+          exit $bad
