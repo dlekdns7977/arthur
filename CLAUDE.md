@@ -11,6 +11,6 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - `guest/` · `guest` 브랜치는 다른 작업자 것.
 - `.js` `.css` 를 고치면 `python3 .github/ver.py` 한 번 (모든 `?v=` 를 같은 숫자로 +1 · `skin.py` 는 알아서 함).
 - 메뉴 종류 = 글 · 갤러리(`gal`) · HTML(`htm`): HTML 메뉴 = 글 하나가 통째 HTML · 받을 때 다듬기 · 목록 섬네일(맨 윗부분 `cd`) = `engine/card.js` · 그 메뉴에서만 뒤 배경이 바뀜(`html.stage`)
-- Notice 의 Profile 탭 = `skin/duo.js`: 기본 글 · 그림은 잠긴 모양 묶음(`duo`)에 있어서 메뉴 · 예시를 지워도 남음(지워지게 바꾸지 말 것) · 고친 글은 `site.duo` 파일 하나 · 배경은 온통 검정(`html.noir`)
-- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
+- Notice 안의 검은 탭 = Profile(`skin/duo.js`) · Prompt(`skin/prm.js`) · 둘이 같이 쓰는 읽기 · 고치기 · HTML 올리기 = `skin/slab.js`: 기본 글 · 그림은 잠긴 모양 묶음(`duo` `prm`)에 있어서 메뉴 · 예시를 지워도 남음(지워지게 바꾸지 말 것) · 고친 글은 탭마다 파일 하나(`site.duo` `site.prm`) · 고치기 = 탭 바로 밑 연필 하나로 그림과 글을 한 번에(칸마다 연필을 만들지 말 것) · 배경은 온통 검정(`html.noir`)
+- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
 - 강제 push 금지. 자세한 안내서는 사용자에게 받을 것.
