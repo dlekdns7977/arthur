@@ -7,10 +7,10 @@
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=4';
-import * as L from './lock.js?v=4';
-import * as R from './repo.js?v=4';
-import { PACK } from '../skin/pack.js?v=4';
+import { REPO } from './config.js?v=7';
+import * as L from './lock.js?v=7';
+import * as R from './repo.js?v=7';
+import { PACK } from '../skin/pack.js?v=7';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const at = (own, f) => 'data/' + (own ? 'b/' : 'a/') + f, clone = v => JSON.parse(JSON.stringify(v));
@@ -46,9 +46,9 @@ export async function lockNow() { await L.dev.del('b'); }   // 잠깐 잠그기:
 export async function lockDevice() { for (const k of ['a', 'b', 't']) await L.dev.del(k); if (window.caches) await caches.delete('pics'); }
 
 /* ---------- 모양 묶음 ---------- */
-let SK;
-const kept = async (path, fn) => { const c = window.caches ? await caches.open('pics').catch(() => null) : null, hit = c && await c.match('/' + path); if (hit) return new Uint8Array(await hit.arrayBuffer()); const b = await fn(); if (c && b && L.sealed(b)) c.put('/' + path, new Response(b)).catch(() => {}); return b; };   // 잠긴 채로 이 기기에
-export async function art(name) { const p = 'data/skin/' + name, b = await kept(p, async () => await R.pub(REPO, p, 1).catch(() => null) || (R.hasToken() ? R.read(REPO, p) : null)); if (!b) throw new Error('화면 모양을 불러오지 못했어요'); return L.open(SK, b); }
+let SK; const EXT = '.webp';   // 잠긴 파일이지만 이름은 사진처럼: 이름이 없으면 GitHub 이 압축해서 보내고 아이폰이 못 풂
+const kept = async (path, fn) => { const c = window.caches ? await caches.open('pics').catch(() => null) : null, hit = c && await c.match('/' + path); if (hit) { const v = new Uint8Array(await hit.arrayBuffer()); if (L.sealed(v)) return v; c.delete('/' + path); } const b = await fn(); if (c && b && L.sealed(b)) c.put('/' + path, new Response(b)).catch(() => {}); return b; };   // 잠긴 채로 이 기기에
+export async function art(name) { const p = 'data/skin/' + name + EXT, b = await kept(p, async () => await R.pub(REPO, p, 1).catch(() => null) || (R.hasToken() ? R.read(REPO, p) : null)); if (!b) throw new Error('화면 모양을 불러오지 못했어요'); return L.open(SK, b); }
 export const artUrl = async name => url(await art(name));
 export async function skin() { const b = await get(at(0, 'skin')); if (!b) return null; SK = await L.key(await L.open(S.a, b)); return JSON.parse(new TextDecoder().decode(await art(PACK))); }
 
@@ -179,7 +179,7 @@ async function store(files) {   // { 경로: 잠근 바이트 } → 넣은 저�
 }
 export async function sound(f) {
     if (f.size > 40 * 1048576) throw new Error('40MB 보다 작은 노래만 올릴 수 있어요');
-    const raw = L.rand(32), id = L.name(), b = new Uint8Array(await f.arrayBuffer()), done = await store({ ['m/' + id]: await L.seal(await L.key(raw), b) });
+    const raw = L.rand(32), id = L.name(), b = new Uint8Array(await f.arrayBuffer()), done = await store({ ['m/' + id + EXT]: await L.seal(await L.key(raw), b) });
     return 'snd:' + done.n + '/' + id + '/' + L.b64url(raw);
 }
 export async function upload(files, step) {
@@ -193,7 +193,7 @@ export async function upload(files, step) {
         const x = { sum, id: L.name(), key: L.b64url(raw), big, p: await L.seal(k, big), t: await L.seal(k, small) }; put.push(x); out.push(x);
     }
     if (put.length) {
-        const o = {}; for (const x of put) { o['p/' + x.id] = x.p; o['t/' + x.id] = x.t; } const done = await store(o);
+        const o = {}; for (const x of put) { o['p/' + x.id + EXT] = x.p; o['t/' + x.id + EXT] = x.t; } const done = await store(o);
         for (const x of put) { x.ref = 'pic:' + done.n + '/' + x.id + '/' + x.key; NEWPIC[x.sum] = x.ref; const u = Promise.resolve(url(x.big)); URLS.set(x.ref, u); URLS.set(x.ref + 't', u); }
     }
     return out.map(x => x.ref || x);
@@ -203,8 +203,8 @@ export function pic(ref, small) {   // → 화면에서 푼 주소
     const m = REF.exec(ref || ''), id = ref + (small ? 't' : ''); if (!m) return Promise.resolve('');
     if (!URLS.has(id)) {
         const j = (async () => {
-            const snd = ref[0] === 's', repo = REPO + '-img-' + m[1], p = (snd ? 'm/' : small ? 't/' : 'p/') + m[2];
-            const b = await kept(repo + '/' + p, async () => { const v = await R.pub(repo, p, 1).catch(e => { if (!R.hasToken()) throw e; return null; }) || (R.hasToken() ? await R.read(repo, p) : null); if (!v) throw new Error((snd ? '노래를' : '사진을') + ' 찾지 못했어요'); return v; }), o = await L.open(await L.key(L.unb64(m[3])), b);
+            const snd = ref[0] === 's', repo = REPO + '-img-' + m[1], p = (snd ? 'm/' : small ? 't/' : 'p/') + m[2] + EXT, old = p.slice(0, -EXT.length);   // old = 이름에 .webp 가 없던 때 올린 것
+            const b = await kept(repo + '/' + p, async () => { let er; for (const q of [p, old]) { const v = await R.pub(repo, q, 1).catch(e => { er = e; return null; }) || (R.hasToken() ? await R.read(repo, q) : null); if (v) return v; } if (er && !R.hasToken()) throw er; throw new Error((snd ? '노래를' : '사진을') + ' 찾지 못했어요'); }), o = await L.open(await L.key(L.unb64(m[3])), b);
             return url(o, snd ? o[4] === 0x66 ? 'audio/mp4' : 'audio/mpeg' : '');
         })(); URLS.set(id, j); j.catch(() => URLS.delete(id));
     }

@@ -18,7 +18,7 @@ OUT.mkdir(parents=True, exist_ok=True); keep = set()
 
 def put(b):   # 이름 = 내용 + 열쇠 지문 → 그대로인 것은 다시 안 씀
     n = hashlib.sha256(key + b).hexdigest()[:20]; keep.add(n)
-    if not (OUT / n).exists(): (OUT / n).write_bytes(seal(key, b))
+    if not (OUT / (n + '.webp')).exists(): (OUT / (n + '.webp')).write_bytes(seal(key, b))
     return n
 
 art = json.loads((SRC / 'src/art.json').read_text())
@@ -26,7 +26,7 @@ art['css'] = re.sub(r'\n\s*', '\n', re.sub(r'/\*.*?\*/', '', (SRC / 'src/skin.cs
 art['img'] = {p.stem: put(p.read_bytes()) for p in sorted((SRC / 'src/img').glob('*.webp'))}
 name = put(json.dumps(art, ensure_ascii=False, sort_keys=True).encode())
 for p in OUT.iterdir():
-    if p.name not in keep: p.unlink()
+    if p.name.removesuffix('.webp') not in keep or not p.suffix: p.unlink()
 (ROOT / 'skin/pack.js').write_text(f"export const PACK = '{name}';\n")
 subprocess.run([sys.executable, str(ROOT / '.github/ver.py')], check=True)
 print('묶음', len(keep), '개')

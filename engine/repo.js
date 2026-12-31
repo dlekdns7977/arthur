@@ -1,7 +1,7 @@
 /* GitHub 저장: 여러 파일을 커밋 하나로 · 다른 기기와 겹치면 최신을 다시 읽고 다시 · 강제로 덮지 않음
    잠근 파일만 받음 (data/ 와 사진 저장소에 안 잠긴 것을 주면 멈춤) */
-import { OWNER, REPO } from './config.js?v=4';
-import { b64, sealed } from './lock.js?v=4';
+import { OWNER, REPO } from './config.js?v=7';
+import { b64, sealed } from './lock.js?v=7';
 const API = 'https://api.github.com/repos/' + OWNER + '/', RAW = 'https://raw.githubusercontent.com/' + OWNER + '/', wait = ms => new Promise(r => setTimeout(r, ms));
 let token = ''; const line = {};
 export const setToken = t => { token = t || ''; }, hasToken = () => !!token;
@@ -15,7 +15,7 @@ export async function api(repo, path, o) {
     o = o || {}; const t = o.token || token;
     for (let n = 0; ; n++) {
         const r = await net(API + repo + path, { method: o.method || 'GET', body: o.body && JSON.stringify(o.body), headers: Object.assign({ Accept: o.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, t ? { Authorization: 'Bearer ' + t } : {}) });
-        if (r.ok) return o.raw ? new Uint8Array(await r.arrayBuffer()) : r.status === 204 ? null : r.json();
+        if (r.ok) return o.raw ? gunzip(new Uint8Array(await r.arrayBuffer())) : r.status === 204 ? null : r.json();
         if (r.status === 404 && o.miss) return null;
         const msg = await r.json().then(j => j.message || '', () => '');
         if ((r.status === 429 || r.status === 403 && /rate limit/i.test(msg)) && n < 4) { const s = +r.headers.get('retry-after') || 20 * (n + 1); if (o.busy) o.busy(s); await wait(s * 1000); continue; }
@@ -25,11 +25,13 @@ export async function api(repo, path, o) {
 const enc = p => p.split('/').map(encodeURIComponent).join('/');
 export const read = (repo, path, ref) => api(repo, '/contents/' + enc(path) + '?ref=' + (ref || 'main') + '&t=' + Date.now(), { raw: 1, miss: 1 });
 // 토큰 없이 읽기: 사이트 → 원본 주소 · 없으면 null
+const gunzip = async b => b[0] === 0x1f && b[1] === 0x8b ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : b;   // 아이폰: 압축된 채로 넘겨줄 때가 있음
 export async function pub(repo, path, keep) {
     const at = repo === REPO ? new URL('../' + path, import.meta.url).href : 'https://' + OWNER + '.github.io/' + repo + '/' + path; let miss = 0;
     for (const u of [at, RAW + repo + '/main/' + path]) {
         const r = await net(keep ? u : u + '?t=' + Date.now(), keep ? { cache: 'default' } : {}).catch(() => null);
-        if (r && r.ok) return new Uint8Array(await r.arrayBuffer()); if (r && r.status === 404) miss++;
+        if (r && r.ok) try { const b = await gunzip(new Uint8Array(await r.arrayBuffer())); if (path === 'site.json' || sealed(b)) return b; } catch (e) { console.warn(e); }   // 깨져서 온 것이면 다음 주소로
+        if (r && r.status === 404) miss++;
     }
     if (miss) return null; throw Object.assign(new Error('인터넷 연결을 확인해 주세요'), { net: 1 });
 }
