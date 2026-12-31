@@ -1,16 +1,16 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=49';
-import { tools } from './post.js?v=49';
-import { setting, SEED } from './set.js?v=49';
-import { music } from './bgm.js?v=49';
-import { picker } from './pick.js?v=49';
-import { prof2 } from './sample.js?v=49';
-import { duo, ID } from './duo.js?v=49';
-import { prm, PID } from './prm.js?v=49';
-import { banner } from './bnr.js?v=49';
-import { face } from '../engine/card.js?v=49';
+import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=50';
+import { tools } from './post.js?v=50';
+import { setting, SEED } from './set.js?v=50';
+import { music } from './bgm.js?v=50';
+import { picker } from './pick.js?v=50';
+import { prof2 } from './sample.js?v=50';
+import { duo, ID } from './duo.js?v=50';
+import { prm, PID } from './prm.js?v=50';
+import { banner } from './bnr.js?v=50';
+import { face } from '../engine/card.js?v=50';
 export { esc };
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */

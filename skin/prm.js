@@ -1,7 +1,7 @@
 /* Notice 안의 Prompt 탭: 두 사람 = 이름 + 사진(누르면 크게) + Character · Outfit(누르면 펴짐 · 글을 누르면 복사) + Copy all · 자료와 고치기 = slab.js
    글 { who: [{ n, p: [사진], c 캐릭터 글, o: [{ n 옷 이름, t 옷 글 }] } × 2] } · Copy all = 캐릭터 글 + 지금 고른 옷 */
-import { esc, $, $$, ic, calm, mix, glide, copy } from './kit.js?v=49';
-import { slab, mk, btn } from './slab.js?v=49';
+import { esc, $, $$, ic, calm, mix, glide, copy } from './kit.js?v=50';
+import { slab, mk, btn } from './slab.js?v=50';
 export const PID = 'notice/prompt';
 const JOIN = ',\n\n', cut = t => t.trim().replace(/[,\s]+$/, '');
 export function prm(X, H) {
