@@ -8,10 +8,10 @@
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) · cd(HTML 메뉴: 목록 섬네일 = 글의 맨 윗부분 · card.js) } + 주인 쪽만 { hidden, at }
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=36';
-import * as L from './lock.js?v=36';
-import * as R from './repo.js?v=36';
-import { PACK } from '../skin/pack.js?v=36';
+import { REPO } from './config.js?v=39';
+import * as L from './lock.js?v=39';
+import * as R from './repo.js?v=39';
+import { PACK } from '../skin/pack.js?v=39';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -173,10 +173,10 @@ export async function publish(e, text, board, busy) {
     BODY.set(f, Promise.resolve(body)); return id;
 }
 // 사진 갤러리: 한 장 = 한 줄 (본문 없음) · 이름 고치기
-// 사진 갤러리에 올리기: o { board, sub, date, title, summary, tags, hidden, pile(하나로 묶기), cover(표지 번호), nb(새 메뉴) }
+// 사진 갤러리에 올리기: o { board, sub, date, title, summary, tags, hidden, pile(하나로 묶기), keep(메타데이터 남기기), cover(표지 번호), nb(새 메뉴) }
 export async function photos(files, o, step) {
     const size = []; for (const f of files) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('사진을 읽지 못했어요'); }); size.push([b.width, b.height]); if (b.close) b.close(); }
-    const refs = await upload(files, step), al = o.pile && files.length > 1 ? L.name().slice(0, 12) : '';
+    const refs = await upload(files, step, o.keep), al = o.pile && files.length > 1 ? L.name().slice(0, 12) : '';
     await change((A, B) => { if (o.nb && !B.boards.some(b => b.id === o.nb.id)) B.boards.push(o.nb); for (let i = refs.length; i--;) (o.hidden ? B : A).posts.push(tidy({ id: L.name().slice(0, 12), n: ++B.seq, board: o.board, sub: o.sub, title: o.title || '', summary: o.summary, tags: (o.tags || []).slice(), date: o.date, img: refs[i], w: size[i][0], h: size[i][1], ph: 1, al, al1: al && i === (o.cover || 0) ? 1 : '', hidden: o.hidden ? 1 : '' })); });
 }
 // 이 사진이 들어간 글 (표지 먼저, 그다음 본문을 하나씩 열어 봄)
@@ -220,7 +220,7 @@ export function body(p) {
     return BODY.get(p.f);
 }
 
-/* ---------- 사진: 새로 그려서 메타데이터 버리기 → 한 장마다 새 열쇠로 잠가서 사진 저장소에 ---------- */
+/* ---------- 사진: 새로 그려서 메타데이터 버리기 (keep = 사용자가 끄면 원본 바이트 그대로 · 작은 그림은 늘 새로) → 한 장마다 새 열쇠로 잠가서 사진 저장소에 ---------- */
 const NEWPIC = {}, URLS = new Map(), FULL = 900, REF = /^(?:pic|snd):(\d+)\/([0-9a-f]{20})\/([\w-]{43})$/;   // NEWPIC: 올렸지만 아직 목록에 안 적은 것
 export const pics = () => [...new Set(Object.values(NEWPIC).reverse().concat(Object.values(S.B.pics).reverse()))];
 async function draw(bmp, max, q) {
@@ -253,14 +253,17 @@ export async function sound(f, step) {
     const raw = L.rand(32), id = L.name(), b = new Uint8Array(await f.arrayBuffer()), done = await store({ ['m/' + id + EXT]: await L.seal(await L.key(raw), b) }, step);
     return 'snd:' + done.n + '/' + id + '/' + L.b64url(raw);
 }
-export async function upload(files, step) {   // step(몇 번째, 모두, 0~1)
+const KIND = b => { const s = (i, n) => String.fromCharCode(...b.subarray(i, i + n)); return b[0] === 0x89 ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpeg' : s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP' ? 'webp' : s(0, 3) === 'GIF' ? 'gif' : s(4, 4) === 'ftyp' && /^avi[fs]/.test(s(8, 4)) ? 'avif' : ''; };
+export async function upload(files, step, keep) {   // step(몇 번째, 모두, 0~1)
     const out = [], put = [], n = files.length, tell = f => { if (step) step(Math.max(1, Math.ceil(f * n - 1e-6)), n, f); }; let i = 0;
     for (const f of files) {
         tell(.3 * i++ / n);
-        const sum = L.b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).slice(0, 24), had = NEWPIC[sum] || S.B.pics[sum] || put.find(x => x.sum === sum);
+        const src = new Uint8Array(await f.arrayBuffer()), sum = L.b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', src))).slice(0, 24) + (keep ? '.o' : ''), had = NEWPIC[sum] || S.B.pics[sum] || put.find(x => x.sum === sum);
         if (had) { out.push(had); continue; }   // 같은 사진은 예전 것 그대로
         const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('사진을 읽지 못했어요'); });
-        const raw = L.rand(32), k = await L.key(raw), big = await draw(bmp, 4096, .92), small = await draw(bmp, 720, .82); if (bmp.close) bmp.close();
+        if (keep && !KIND(src)) throw new Error('이 사진 형식은 메타데이터를 남길 수 없어요. JPG · PNG 로 바꾸거나, 메타데이터 지우기를 켜고 올려 주세요.');
+        if (keep && src.length > 40 * 1048576) throw new Error('원본 그대로는 40MB 보다 작은 사진만 올릴 수 있어요');
+        const raw = L.rand(32), k = await L.key(raw), big = keep ? src : await draw(bmp, 4096, .92), small = await draw(bmp, 720, .82); if (bmp.close) bmp.close();
         const x = { sum, id: L.name(), key: L.b64url(raw), big, p: await L.seal(k, big), t: await L.seal(k, small) }; put.push(x); out.push(x);
     }
     if (put.length) {
@@ -269,7 +272,8 @@ export async function upload(files, step) {   // step(몇 번째, 모두, 0~1)
     }
     return out.map(x => x.ref || x);
 }
-const url = (b, t) => URL.createObjectURL(new Blob([b], { type: t || (b[0] === 0x89 ? 'image/png' : b[0] === 0x52 ? 'image/webp' : 'image/jpeg') }));
+const BLOBS = new Map(); export const blobOf = u => BLOBS.get(u);   // 기기에 저장할 때: 올린 그대로
+const url = (b, t) => { const o = new Blob([b], { type: t || 'image/' + (KIND(b) || 'jpeg') }), u = URL.createObjectURL(o); BLOBS.set(u, o); return u; };
 export function pic(ref, small) {   // → 화면에서 푼 주소
     const m = REF.exec(ref || ''), id = ref + (small ? 't' : ''); if (!m) return Promise.resolve('');
     if (!URLS.has(id)) {

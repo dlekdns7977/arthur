@@ -1,15 +1,15 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=36';
-import { tools } from './post.js?v=36';
-import { setting, SEED } from './set.js?v=36';
-import { music } from './bgm.js?v=36';
-import { picker } from './pick.js?v=36';
-import { prof2 } from './sample.js?v=36';
-import { duo, ID } from './duo.js?v=36';
-import { prm, PID } from './prm.js?v=36';
-import { face } from '../engine/card.js?v=36';
+import { esc, $, $$, mix, ic, ib, calm, phone, wide, EASE, FLICK, pad, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=39';
+import { tools } from './post.js?v=39';
+import { setting, SEED } from './set.js?v=39';
+import { music } from './bgm.js?v=39';
+import { picker } from './pick.js?v=39';
+import { prof2 } from './sample.js?v=39';
+import { duo, ID } from './duo.js?v=39';
+import { prm, PID } from './prm.js?v=39';
+import { face } from '../engine/card.js?v=39';
 export { esc };
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
@@ -271,9 +271,9 @@ const move = async ids => { const p = db.posts.find(x => x.id === ids[0]), l = s
 
 /* ── 사진 올리기 · 크게 보기 ── */
 async function upload() {
-    const h = now.id, c = here(), fs = await pickFile('image/*', 1); if (!fs.length || !c) return;
+    const h = now.id, c = here(), fs = await pickFile('image/*', 1); if (!fs.length || !c) return; const o = await UI.photo(fs.length); if (!o) return;
     try {
-        await X.D.photos(fs, { board: c.id, sub: h.split('/')[1] || '', date: `${TODAY.getFullYear()}-${pad(TODAY.getMonth() + 1)}-${pad(TODAY.getDate())}` }, (i, n, f) => say(`사진 올리는 중 ${i}/${n}`, 1, 0, f)); sync(); say(`사진 ${fs.length}장을 올렸어요`, 0, 1); if (now.id === h) draw(route());
+        await X.D.photos(fs, { ...o, board: c.id, sub: h.split('/')[1] || '', date: `${TODAY.getFullYear()}-${pad(TODAY.getMonth() + 1)}-${pad(TODAY.getDate())}` }, (i, n, f) => say(`사진 올리는 중 ${i}/${n}`, 1, 0, f)); sync(); say(`사진 ${fs.length}장을 올렸어요`, 0, 1); if (now.id === h) draw(route());
     } catch (e) { oops(e); }
 }
 let bigL = [], bigI = 0;
@@ -286,12 +286,12 @@ const step = k => big(bigL, bigL[(bigI + k + bigL.length) % bigL.length]);
 dlg.onclick = async e => {
     const t = e.target.closest('[data-b]'), b = t && t.dataset.b, p = bigL[bigI] && db.posts.find(x => x.id === bigL[bigI].id); if (b === 'l') return step(-1); if (b === 'r') return step(1); if (!b && (e.target !== dlg || Date.now() - swT < 400)) return;
     if (b === 'heart') { try { X.D.patch([p.id], { hr: p.hr ? 0 : 1 }); sync(); t.setAttribute('aria-pressed', !p.hr); bigL[bigI] = db.posts.find(x => x.id === p.id); body2(); } catch (er) { oops(er); } return; }
-    if (b === 'save') { const u = await X.D.pic(p.img), f = await imgFile(u, p.title || 'photo'); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {}); const a = document.createElement('a'); a.href = u; a.download = f.name; return a.click(); }
+    if (b === 'save') { const u = await X.D.pic(p.img), f = imgFile(u, p.title || 'photo'); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {}); const a = document.createElement('a'); a.href = u; a.download = f.name; return a.click(); }
     dlg.close();
     if (b === 'pen') { const v = await UI.ask({ title: '사진', fields: [{ label: '이름', value: p.title || '' }, { label: '글', value: p.summary || '', area: 1 }, { label: '태그', value: (p.tags || []).join(', '), ph: '쉼표로 나눠요' }, { label: '날짜', value: p.date, raw: 1 }], ok: '저장' }); if (v) try { X.D.patch([p.id], { title: v[0].trim(), summary: v[1].trim(), tags: v[2].split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean), date: /^\d{4}-\d\d-\d\d$/.test(v[3].trim()) ? v[3].trim() : p.date }); sync(); body2(); } catch (er) { oops(er); } }
     if (b === 'bin') kill([p.id], () => draw(route()));
 };
-const imgFile = async (u, n) => { const m = new Image(); m.src = u; await m.decode(); const c = document.createElement('canvas'); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext('2d').drawImage(m, 0, 0); return new File([await new Promise(k => c.toBlob(k, 'image/jpeg', .95))], n.replace(/[\\/:*?"<>|]/g, '') + '.jpg', { type: 'image/jpeg' }); };
+const imgFile = (u, n) => { const b = X.D.blobOf(u), t = b.type.slice(6); return new File([b], n.replace(/[\\/:*?"<>|]/g, '') + '.' + (t === 'jpeg' ? 'jpg' : t), { type: b.type }); };
 /* 손가락으로 넘기기 · 내려서 닫기 */
 let sw0 = null, swT = 0;
 dlg.addEventListener('touchstart', e => { const im = $('img', dlg); sw0 = $('.cap', dlg) && e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.05) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, im } : null; }, { passive: true });

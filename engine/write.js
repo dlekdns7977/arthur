@@ -1,6 +1,6 @@
 /* 글쓰기 · 글 수정 (화면 통째)
    - 원문은 늘 ta.value (글 기호 그대로 저장) · 보면서 쓰기 = write-live.js (E) · 마크다운으로 보기 = 글칸(ta)
-   - Editor.open(id, core) — core: db() · today() · board() · imgUrl(사진) · mount(칸, 글, {chars, html}) · loadText(글) · upload(파일들, 진행) · pics() · publish(글, 본문) · draft { get, set, del } · back(id)
+   - Editor.open(id, core) — core: db() · today() · board() · imgUrl(사진) · mount(칸, 글, {chars, html}) · loadText(글) · upload(파일들, 진행, 원본 그대로) · pics() · publish(글, 본문) · draft { get, set, del } · back(id)
    - 임시 저장도 잠가서 이 기기에만 */
 (function () {
     var C = null, W = null, ENG = new URL('./', document.currentScript.src).href, LIVE = null;   // LIVE = 열려 있는 '보면서 쓰기' 닫기
@@ -152,7 +152,7 @@
             var l = Object.keys(n).filter(function (t) { return S.tags.indexOf(t) < 0 && t.toLowerCase().indexOf(q) > -1; }).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 10);
             bx.hidden = !l.length; bx.innerHTML = l.map(function (t) { return '<button type="button" data-a="tagadd" data-t="' + esc(t) + '">#' + esc(t) + '</button>'; }).join('');
         }
-        W.addEventListener('input', function (e) { var t = e.target.classList; if (t.contains('gp-at')) GO.at = e.target.value; if (t.contains('gp-d')) GO.date = e.target.value; if (t.contains('gp-g')) GO.tags = e.target.value; if (e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); });   // 갤러리 칸은 쓰던 글과 따로
+        W.addEventListener('input', function (e) { var t = e.target.classList; if (t.contains('gp-at')) GO.at = e.target.value; if (t.contains('gp-m')) GO.keep = !e.target.checked; if (t.contains('gp-d')) GO.date = e.target.value; if (t.contains('gp-g')) GO.tags = e.target.value; if (e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); });   // 갤러리 칸은 쓰던 글과 따로
         ['focusin', 'focusout', 'change', 'keydown'].forEach(function (n) { W.addEventListener(n, function (e) { if (e.target.closest && e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); }); });
         W.addEventListener('focusin', function (e) { if (e.target.classList.contains('wr-tagin')) tagHint(); });
         W.addEventListener('pointerdown', function (e) { if (e.target.closest('.wr-tagsg')) e.preventDefault(); });
@@ -220,9 +220,10 @@
         var lastColor = COLORS[0];
         function pickFiles(accept, multi, cb) { var inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept; inp.multiple = !!multi; inp.onchange = function () { cb([].slice.call(inp.files)); }; inp.click(); }
         function gauge(f) { if (!W) return; var b = $('.wr-pg'); b.classList.toggle('on', f >= 0); if (f >= 0) b.style.setProperty('--p', f); }   // 아래 줄 위 막대 (0~1)
-        async function upload(files) {
+        async function askUp(files) { var o = files.length && await UI.photo(files.length); return o && W ? upload(files, o.keep) : []; }   // 메타데이터를 지울지 묻고 올리기
+        async function upload(files, keep) {
             state('사진 올리는 중…', 'busy');
-            var out; try { out = await C.upload(files, function (i, n, f) { state('사진 올리는 중 ' + i + '/' + n, 'busy'); gauge(f); }); } finally { gauge(); }
+            var out; try { out = await C.upload(files, function (i, n, f) { state('사진 올리는 중 ' + i + '/' + n, 'busy'); gauge(f); }, keep); } finally { gauge(); }
             state('사진 올렸어요', 'dirty');
             return out;
         }
@@ -240,7 +241,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=36'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=39'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;
@@ -307,7 +308,7 @@
         if (C.press) C.press(W, '.wr-gi', function (b) { goPost(b.getAttribute('data-p'), b).catch(function (er) { UI.say(er.message); }); });
 
         /* ---------- 갤러리에 올리기 ---------- */
-        var GP = [], GO = { cover: 0, pile: false, hidden: false, date: C.today(), tags: '', at: '' };
+        var GP = [], GO = { keep: false, cover: 0, pile: false, hidden: false, date: C.today(), tags: '', at: '' };
         function galPics() {
             $('.wr-gp').innerHTML = GP.map(function (x, i) { return '<div class="gp' + (GO.pile && GP.length > 1 && i === GO.cover ? ' on' : '') + '" data-i="' + i + '"><button type="button" data-a="gcov" aria-label="' + (i + 1) + '번째 사진"><img alt="" src="' + x.u + '"></button><button type="button" class="gp-x" data-a="gdel" aria-label="빼기">' + ic('x') + '</button></div>'; }).join('') +
                 '<button type="button" class="gp-add' + (GP.length ? '' : ' big') + '" data-a="gadd">' + ic('plus') + '<span>' + (GP.length ? '더' : '사진 고르기') + '</span></button>';
@@ -320,14 +321,15 @@
             $('.gp-set').innerHTML = '<div class="wr-sr"><label>어디</label><div class="wr-where"><select class="gp-at">' + pl.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === GO.at ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select><input type="date" class="gp-d" value="' + esc(GO.date) + '"></div></div>' +
                 '<div class="wr-sr"><label>누가</label>' + seg('ghid', GO.hidden, '공개', '비공개') + '</div>' +
                 '<div class="wr-sr gp-pile"><label>묶기</label>' + seg('gpil', GO.pile, '한 장씩', '하나로 묶기') + (GO.pile ? '<small>위에서 누른 사진이 표지가 돼요</small>' : '') + '</div>' +
-                '<div class="wr-sr"><label>태그</label><div class="wr-tags"><input class="wr-tagin gp-g" placeholder="태그 (선택) · 쉼표로 나눠요" autocomplete="off" value="' + esc(GO.tags) + '"></div></div>';
+                '<div class="wr-sr"><label>태그</label><div class="wr-tags"><input class="wr-tagin gp-g" placeholder="태그 (선택) · 쉼표로 나눠요" autocomplete="off" value="' + esc(GO.tags) + '"></div></div>' +
+                '<label class="ck"><input type="checkbox" class="gp-m"' + (GO.keep ? '' : ' checked') + '><em>메타데이터 지우기</em><small>' + UI.meta + '</small></label>';
             galPics();
         }
         function galAdd(fs) { fs.forEach(function (f) { GP.push({ f: f, u: URL.createObjectURL(f) }); }); galPics(); }
         async function galSend() {
             if (saving) return; if (!GP.length) return run('gadd'); saving = true; W.classList.add('busy'); var n = GP.length, me = W, say = function (t) { if (W === me) $('.wr-upst').textContent = t; };
             try {
-                var h = await C.gallery(GP.map(function (x) { return x.f; }), { at: GO.at, date: GO.date || C.today(), hidden: GO.hidden, pile: GO.pile && n > 1, cover: GO.cover, title: $('.gp-t').value.trim(), summary: $('.gp-s').value.trim(), tags: GO.tags.split(',').map(function (t) { return t.trim().replace(/^#/, ''); }).filter(Boolean) }, function (i, m, f) { say('올리는 중 ' + i + '/' + m); gauge(f); });
+                var h = await C.gallery(GP.map(function (x) { return x.f; }), { at: GO.at, date: GO.date || C.today(), hidden: GO.hidden, pile: GO.pile && n > 1, cover: GO.cover, keep: GO.keep, title: $('.gp-t').value.trim(), summary: $('.gp-s').value.trim(), tags: GO.tags.split(',').map(function (t) { return t.trim().replace(/^#/, ''); }).filter(Boolean) }, function (i, m, f) { say('올리는 중 ' + i + '/' + m); gauge(f); });
                 saving = false; if (W === me) await leave(h, '사진 ' + n + '장을 올렸어요');
             } catch (er) { console.error('[gallery]', er); saving = false; if (W !== me) return; gauge(); W.classList.remove('busy'); galPics(); UI.say('올리지 못했어요.\n' + er.message); }
         }
@@ -418,7 +420,7 @@
             if (a === 'h') return eachLine(function (l) { var m = /^(#{1,3})\s+/.exec(l); if (!m) return '# ' + l; if (m[1].length >= 3) return l.slice(m[0].length); return '#' + l; });
             if (a === 'quote') return eachLine(function (l) { return /^>\s?/.test(l) ? l.replace(/^>\s?/, '') : '> ' + l; });
             if (a === 'list') return eachLine(function (l) { return /^[-•]\s+/.test(l) ? l.replace(/^[-•]\s+/, '') : (l.trim() ? '- ' + l : l); });
-            if (a === 'img') return pickFiles('image/*', true, function (fs) { upload(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
+            if (a === 'img') return pickFiles('image/*', true, function (fs) { askUp(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
             if (a === 'bgm') { var bg = await UI.ask({ title: '노래 · 영상 넣기', fields: [{ label: '주소 (유튜브 등)', ph: 'https://', raw: 1 }, { label: '제목', ph: 'BGM' }], ok: '넣기' }), u = bg && bg[0]; if (!u || !/^https?:\/\//.test(u.trim())) return; var tt = bg[1].trim() || 'BGM'; return block('♪ ' + tt + ' | ' + u.trim()); }
             if (a === 'fold' && E) { var ft = await UI.get('접기 제목', '더 보기', { ok: '넣기' }); if (ft == null) return; E.keep(); var fw = function (t) { return '+++ ' + (ft.trim() || '더 보기') + '\n' + t + '\n+++'; }; if (!E.say().trim() || !E.hug(fw)) block(fw('접힌 글'), 1); return; }
             if (a === 'fold') { x = sel(); var inner = x.v.slice(x.a, x.b) || '접힌 글'; var ttl = await UI.get('접기 제목', '더 보기', { ok: '넣기' }); if (ttl == null) return; return put('+++ ' + (ttl || '더 보기') + '\n' + inner + '\n+++', x.a, x.b); }
@@ -459,13 +461,13 @@
                 '<p><b>그냥 글</b> 나레이션 · <code>*나레이션*</code> 기울인 나레이션</p><p><code>이름표: 대사</code> (발행 설정 → 등장인물)</p>' +
                 '<p><code>"대사"</code> 따옴표 대사 · <code>[이름: 내용]</code> 메시지 (] 까지 여러 줄)</p><p><code>**굵게**</code> <code>&lt;i&gt;기울임&lt;/i&gt;</code> <code>++밑줄++</code> <code>~~취소~~</code> <code>==형광==</code></p>' +
                 '<p><code># 소제목</code> <code>---</code> <code>&gt; 상자</code> <code>- 목록</code> <code>@@ 가운데</code> <code>@@&gt; 오른쪽</code></p><p><code>+++ 제목</code> … <code>+++</code> 접기 · <code>![설명](사진)</code> · <code>♪ 제목 | 주소</code></p><p><code>```</code> 사이는 HTML (그대로 그려짐)</p></div>', function () {});
-            if (a === 'galup') return pickFiles('image/*', true, function (fs) { upload(fs).then(gallery).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
+            if (a === 'galup') return pickFiles('image/*', true, function (fs) { askUp(fs).then(gallery).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
             if (a === 'galpick') return pickPic(b.getAttribute('data-p'), b);
         }
         W.addEventListener('mousedown', function (e) { if (E && e.target.closest('.wr-tb button, .wr-pop button')) e.preventDefault(); });   // 툴바를 눌러도 고른 글이 안 풀리게
         // 사진 붙여넣기 · 끌어다 놓기
         function photos(l) { return Array.prototype.filter.call(l || [], function (f) { return /^image\//.test(f.type); }); }
-        function drop(e, fs) { if (fs.length && TAB === 'up') { e.preventDefault(); return galAdd(fs); } if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); upload(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }
+        function drop(e, fs) { if (fs.length && TAB === 'up') { e.preventDefault(); return galAdd(fs); } if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); askUp(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }
         W.addEventListener('paste', function (e) { var d = e.clipboardData, h = e.target === ta && S.html && d ? d.getData('text/plain') : ''; if (/<(!doctype|html|body)\b|data:image\//i.test(h)) { e.preventDefault(); var i = ta.selectionStart, j = ta.selectionEnd; return takeHtml(h, function (x) { ta.setRangeText(x, i, j, 'end'); }); } if (d && !d.getData('text/plain')) drop(e, photos(d.files)); });
         W.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1) e.preventDefault(); });
         W.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); drop(e, photos(e.dataTransfer.files)); } });

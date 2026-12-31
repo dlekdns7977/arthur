@@ -1,5 +1,6 @@
 /* 확인 · 입력 · 알림 창 (브라우저 기본 창 대신 이것만)
    UI.yes(글) → true/false · UI.say(글) · UI.get(제목, 값, { ph, raw, ok }) → 글/null
+   UI.photo(몇 장) → { keep: 원본 그대로 } / null(취소) · 사진을 올릴 때는 늘 이것으로 물음 (처음엔 늘 '메타데이터 지우기' 켜짐)
    UI.ask({ title, msg, fields: [{ label, value, ph, hint, area, raw }], choices, ok, no, danger, must }) */
 (function () {
     if (window.UI) return;
@@ -32,6 +33,10 @@
 .cv-askc label.bad span { color: #e5484d; }
 .cv-askc label.bad input, .cv-askc label.bad select { box-shadow: 0 0 0 2px #e5484d; animation: cvAskShake .3s; }
 @keyframes cvAskShake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+.cv-askc label.ck { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 9px; min-height: 44px; margin: 0 2px 8px; cursor: pointer; }
+.cv-askc label.ck em { font-style: normal; font-size: 13.5px; }
+.cv-askc label.ck small { grid-column: 2; margin: 0; font-size: 11.5px; }
+.cv-askc input[type=checkbox] { width: 20px; height: 20px; margin: 0; padding: 0; border-radius: 50%; transform: none; box-shadow: none; }
 .cv-askch { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
 .cv-askch button { padding: 10px 12px; border: 0; border-radius: 10px; font: inherit; font-size: 13.5px; text-align: left; background: rgba(120,120,128,.12); color: inherit; cursor: pointer; }
 .cv-askb { display: flex; gap: 6px; margin-top: 4px; }
@@ -61,13 +66,14 @@
             w.innerHTML = '<div class="cv-askc" role="' + (o.solo ? 'alertdialog' : 'dialog') + '" aria-modal="true" aria-label="' + esc(o.title || o.msg || '') + '">' + (o.title ? '<b>' + esc(o.title) + '</b>' : '') + (o.msg ? '<p>' + esc(o.msg) + '</p>' : '') +
                 f.map(function (x) {
                     var raw = x.raw ? ' autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' : '';
+                    if (x.check) return '<label class="ck"><input type="checkbox"' + (x.value ? ' checked' : '') + '><em>' + esc(x.label) + '</em>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</label>';
                     return '<label>' + (x.label ? '<span>' + esc(x.label) + '</span>' : '') + (x.area ? '<textarea rows="' + x.area + '" placeholder="' + esc(x.ph || '') + '">' + esc(x.value || '') + '</textarea>' : '<input type="' + (x.type === 'password' ? 'password' : 'text') + '" value="' + esc(x.value || '') + '" placeholder="' + esc(x.ph || '') + '"' + raw + '>') + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</label>';
                 }).join('') +
                 (o.choices ? '<div class="cv-askch">' + o.choices.map(function (c) { return '<button type="button" data-ch="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' : '') +   // 고르기: 누른 것의 값으로 끝
                 '<div class="cv-askb">' + (o.solo ? '' : '<button type="button" class="no">' + esc(o.no || '취소') + '</button>') + (o.extra || []).map(function (c) { return '<button type="button" class="no" data-ch="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') +
                 (o.choices ? '' : '<button type="button" class="ok' + (danger ? ' danger' : '') + '">' + esc(ok) + '</button>') + '</div></div>';
             document.body.appendChild(w);
-            var val = function () { return f.length ? [].map.call(w.querySelectorAll('input, textarea'), function (i) { return i.value; }) : true; };
+            var val = function () { return f.length ? [].map.call(w.querySelectorAll('input, textarea'), function (i) { return i.type === 'checkbox' ? i.checked : i.value; }) : true; };
             var over = false;
             var done = function (v) {
                 if (over) return; over = true;
@@ -99,7 +105,7 @@
                 }
             };
             window.addEventListener('keydown', key, true); EV.forEach(function (t) { window.addEventListener(t, keep, { capture: true, passive: false }); });
-            var first = w.querySelector('input, textarea');
+            var first = w.querySelector('input:not([type=checkbox]), textarea');
             if (first) setTimeout(function () { if (over) return; first.focus(); if (first.select && first.tagName === 'INPUT') first.select(); }, 60);
             else { if (back && back.blur && back !== document.body) back.blur(); var b = w.querySelector('.ok') || w.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
         });
@@ -123,6 +129,8 @@
     function split(t) { t = String(t == null ? '' : t); var i = t.indexOf('\n'); return i < 0 ? { msg: t } : { title: t.slice(0, i), msg: t.slice(i + 1).trim() }; }
     window.UI = {
         ask: ask, isDark: isDark,
+        photo: function (n) { return ask({ title: '사진 ' + n + '장을 올릴까요?', ok: '올리기', fields: [{ check: 1, value: true, label: '메타데이터 지우기', hint: UI.meta }] }).then(function (r) { return r ? { keep: !r[0] } : null; }); },
+        meta: '끄면 위치 · 찍은 시각 · AI 정보까지 원본 그대로 올라가고, 방문자도 볼 수 있어요.',
         yes: function (t, o) { return ask(Object.assign(split(t), o)).then(function (v) { return v === true; }); },
         say: function (t, o) {
             t = String(t && t.message || t); if (wait.indexOf(t) >= 0) return Promise.resolve();   // 같은 알림은 한 번
