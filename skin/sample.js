@@ -1,6 +1,7 @@
 /* 예시 넣기 · 지우기 (Setting → Blog): Notice · Log · Story · Gallery · 목록 모양마다 하위 하나 + 글이나 사진 3개 · 전부 smp 표시가 있어서 한 번에 빠짐 */
-import { card } from '../engine/card.js?v=86';
-import { pict, sending, ymd } from './kit.js?v=86';
+import { card } from '../engine/card.js?v=96';
+import { plain } from '../engine/bub.js?v=96';
+import { pict, sending, ymd } from './kit.js?v=96';
 const day = n => ymd(new Date(Date.now() - n * 864e5));
 // [제목, 태그, 사진 번호(-1 없음), 글]
 const T = {
@@ -50,12 +51,25 @@ export async function put(X, PK, step) {
     for (const k in T) { const [bi, si, sn, l] = T[k], b = board(bi, ...NAME[bi]); if (si) b.sub.push({ id: si, name: sn, ...(bi === 'log' && k !== 'web' ? { st: k } : {}) }); l.forEach(([title, tags, i, b1], j) => { posts.push({ text: i >= 0 ? `![](${pic[i]})\n\n${b1}` : b1, p: { board: b.id, sub: si, title, tags, date: day(k === 'days' ? j * 17 : n++), img: i >= 0 ? pic[i] : '', ai: i >= 0 ? 1 : 0, x: X.words(b1, {}), smp: 1 } }); }); }
     for (const k in G) { const b = board('gallery', 'Gallery', 'wall', 1); b.sub.push({ id: k, name: G[k], ...(k === 'wall' ? {} : { st: k }) }); for (let j = 0; j < 3; j++) { const [title, i] = PIC[(g + j) % 12]; posts.push({ p: { board: b.id, sub: k, title, date: day(j), img: pic[i], w: files[i].w, h: files[i].h, ph: 1, smp: 1 } }); } g += 3; }
     for (const t of await talks(X, PK)) posts.push(t); if (PK.talk) board('log').sub.push(TALK);
+    const bu = await bubs(X, PK, have, files[2].f); boards.push(...bu.boards); posts.push(...bu.posts);
     await X.D.samples(boards, posts, f => step('글 넣는 중', .7 + f * .3));
 }
 // 캐릭터 대사 글 (모양 묶음 안에 잠겨 있음) · Setting → Character 에서 이것만 넣을 수도 있음
 const TALK = { id: 'talk', name: 'Talk' };
 const talks = async (X, PK) => PK.talk ? (await X.D.artJson(PK.talk)).map((x, i) => ({ text: x.b, talk: 1, p: { board: 'log', sub: TALK.id, title: x.t, tags: x.g, date: day(i), x: X.words(x.b, { talk: 1 }), smp: 1 } })) : [];
 export async function putTalk(X, PK, step) { await X.D.samples([{ id: 'log', name: 'Log', st: 'web', smp: 1, sub: [{ ...TALK, smp: 1 }] }], await talks(X, PK), step); }
+// 스레드 · 채팅 예시 (모양 묶음 안에 잠겨 있음) · 이것만 넣을 수도 있음 · 그 종류의 메뉴가 이미 있으면 그 안에
+const bubs = async (X, PK, have, f) => {
+    if (!PK.bub) return { boards: [], posts: [] }; const d = await X.D.artJson(PK.bub), at = (k, id, name) => have.find(b => b.k === k) || { id: have.some(b => b.id === id) ? 'ex-' + id : id, name, k, smp: 1 }, th = at('th', 'thread', 'Thread'), im = at('im', 'chat', 'Chat'), key = Date.now().toString(36), posts = []; let n = 0;
+    const tm = m => { const t = new Date(Date.now() - m * 6e4); return { date: ymd(t), tm: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') }; }, l = d.th, pic = l.some(x => x.pic) ? (await X.D.upload([f]))[0] : '';
+    l.forEach((x, i) => { const id = 'e' + key + n++, m = (l.length - i) * 300; posts.push({ p: { id, board: th.id, th: 1, by: x.by, tx: x.tx, ...(x.pic ? { ps: [pic] } : {}), ...tm(m), smp: 1 } }); (x.r || []).forEach((y, j) => posts.push({ p: { id: 'e' + key + n++, board: th.id, th: 1, by: y.by, tx: y.tx, up: id, ...tm(m - 7 * (j + 1)), smp: 1 } })); });
+    d.im.forEach((x, i) => { const o = { me: x.me, ms: x.ms }, b = plain(o); posts.push({ text: b, im: o, p: { board: im.id, im: 1, title: x.t, date: day(i), x: x.ms.filter(m => m.t).map(m => m.t.split('\n')[0]).join(' ').slice(0, 160), smp: 1 } }); });
+    return { boards: [th, im].filter(b => b.smp && !have.includes(b)), posts };
+};
+export async function putBub(X, PK, step) {
+    step('준비하는 중', .05); const m = await pict(await X.D.artUrl(PK.img.daisy)), c = document.createElement('canvas'); c.width = m.naturalWidth * .62 | 0; c.height = m.naturalHeight * .9 | 0; c.getContext('2d').drawImage(m, 0, -m.naturalHeight * .1); const r = await bubs(X, PK, X.view().boards, new File([await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9))], 's.jpg', { type: 'image/jpeg' }));
+    await X.D.samples(r.boards, r.posts, f => step('글 넣는 중', .5 + f * .5)); return (r.boards[0] || X.view().boards.find(b => b.k === 'th')).id;
+}
 // 받은 소개 글(모양 묶음 안에 잠겨 있음)을 HTML 메뉴로 · 예시가 아니라 진짜 글
 export async function prof2(X, PK, step) {
     const l = await X.D.artJson(PK.prof), files = []; step('준비하는 중', .05); for (const x of l) files.push(new File([await X.D.art(PK.img[x.p])], 'p.webp', { type: 'image/webp' }));

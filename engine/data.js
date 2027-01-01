@@ -3,21 +3,24 @@
    data/a/index   방문자가 보는 것 { site: { title, sub }, boards, posts }             · data/a/<이름> 본문
    data/b/index   주인만 { site, boards(전부), posts(비공개 · 예약), seq, trash, pics } · data/b/<이름> 본문
    data/a/skin    모양 묶음 열쇠 (방문자 열쇠로 잠금) → data/skin/<이름> (.github/skin.py 가 만듦 · 지금 것 이름 = skin/pack.js)
-   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름),
+   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본) · viewIm(Chat 것) · viewTh(Thread 것 · 셋은 안 섞임), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름),
           rec { on, l: [글 id] }(Home 에 최신 글 대신 고른 글), lki(잠긴 글 대표 사진), qoff([오른쪽 위 메뉴에서 끈 것: notice · search · tag · banner · guest]), bnr(Banner 화면 = skin/bnr.js 맨 위 · 없으면 모양 묶음에 든 것) }
-   board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) 없으면 글, st(목록 모양), off(숨김 = 아무 데도 안 나옴) · v 'own'(비공개 = 나만) 'lock'(잠금 = 비밀번호), stk(스티커 = skin/stk.js 맨 위), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, v, st(이 하위만 다른 목록 모양) }] }
+   board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) · 'th'(스레드) · 'im'(말풍선) 없으면 글, st(목록 모양), off(숨김 = 아무 데도 안 나옴) · v 'own'(비공개 = 나만) 'lock'(잠금 = 비밀번호), stk(스티커 = skin/stk.js 맨 위), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, v, st(이 하위만 다른 목록 모양) }] }
    숨김 · 비공개 · 잠금 카테고리의 글 = 전부 B 쪽에 { bo: 1 } (settle 이 저장할 때마다 맞춤 · 공개로 바꾸면 A 로 돌아감) · 잠금은 방문자용 사본을 그 카테고리 열쇠로 잠가 data/a 에 하나 더
       B.lk.b[카테고리] = { pw(없으면 기본), u(지금 건 비밀번호), w · o(감싼 열쇠), f(글 목록 파일), h(목록 지문), m: { 내 본문 파일: 사본 } } · 방문자 메뉴에는 { id, name, lc: { w, f } } 만
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) · cd(HTML 메뉴: 목록 섬네일 = 글의 맨 윗부분 · card.js) } + 주인 쪽만 { hidden, at }
    잠긴 글 = 글 한 줄에 lk: 1 · 목록에는 제목 · 날짜 · 태그만 남고 소개 · 사진 · 꾸민 곳은 B.lk.x[id] { pw(그 글만의 비밀번호 · 없으면 기본), summary, x, img, ai, mk } (주인만)
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
+   스레드 한 줄 = 글 한 줄인데 본문 파일 없이 { th: 1, by 누가, tx 글, ps [사진], tm 시각, up 이어 쓴 글 } (skin/thr.js) · 말풍선 대화 = im: 1 + 본문에 im (engine/bub.js)
+   site.face = 얼굴 동그라미 { th 스레드 전부 · im 채팅 전부: { s 크기 px, n 1 = 테두리 켬 } } (없으면 36 · 테두리 없음 = 기본)
+   site.stks = 디자인에서 넣은 스티커들 [{ id, … }] (skin/stk.js)
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=86';
-import * as L from './lock.js?v=86';
-import * as R from './repo.js?v=86';
-import { told } from './told.js?v=86';
-import { PACK } from '../skin/pack.js?v=86';
+import { REPO } from './config.js?v=96';
+import * as L from './lock.js?v=96';
+import * as R from './repo.js?v=96';
+import { told } from './told.js?v=96';
+import { PACK } from '../skin/pack.js?v=96';
 export const S = { cfg: null, a: null, b: null, A: null, B: null, C: new Map() };   // a · b = 열쇠, A · B = 목록 · C = 방문자가 비밀번호로 연 카테고리
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -116,13 +119,14 @@ export async function access(vpw, busy) {
 
 /* ---------- 고치기: 최신 목록을 읽고 → fn(A, B, 파일, 읽기) → 바뀐 것만 저장 ---------- */
 async function must(read, p) { const b = await read(p); if (!b) throw halt('본문 파일을 찾지 못해서 멈췄어요'); return b; }
-const derive = (A, B) => {   // 방문자가 보는 메뉴: 공개 글이 없거나 숨긴 것은 이름도 안 넣음 · 잠근 것은 이름만
+const STAY = ['home', 'menu', 'both'], derive = (A, B) => {   // 방문자가 보는 메뉴: 공개 글이 없거나 숨긴 것은 이름도 안 넣음 · 잠근 것은 이름만
     A.site = clone(B.site); delete A.site.wr; const has = (b, s) => A.posts.some(p => p.board === b && (!s || p.sub === s)), lc = i => { const r = ((B.lk || {}).b || {})[i]; return r && r.f ? { w: r.w, f: r.f } : { w: null }; };
     A.boards = clone(B.boards).map(x => {
         const k = ward(x); if (k === 'lock') return tidy({ id: x.id, name: x.name, k: x.k, sk: x.sk, stk: x.stk, lc: lc(x.id) }); if (k) return x.id === 'notice' ? { id: x.id, name: x.name, off: 1 } : null;
         if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); for (const y of [x, ...x.sub || []]) if (y.stk && !y.stk.on) delete y.stk; if (x.sub) x.sub = x.sub.filter(y => ward(y) === 'lock' || !ward(y) && has(x.id, y.id)).map(y => ward(y) ? { id: y.id, name: y.name, ...(y.stk ? { stk: y.stk } : {}), lc: lc(x.id + '/' + y.id) } : y); if (x.sub && !x.sub.length) delete x.sub;
         return x.id === 'notice' || has(x.id) || x.sub ? x : null;
     }).filter(Boolean);
+    if (A.site.stks) { const see = i => A.boards.some(b => b.id === i || (b.sub || []).some(s => b.id + '/' + s.id === i)); A.site.stks = A.site.stks.filter(k => k.on && (STAY.includes(k.p) || see(k.p))).map(k => k.to && !see(k.to) ? sans(k, 'to') : k); }   // 방문자가 못 보는 카테고리에 붙인 것 · 거기로 가는 길은 안 내보냄
 };
 /* ---------- 카테고리마다 누가 보는지 ---------- */
 const ward = x => !x ? '' : x.off ? 'off' : x.v || '', HARD = { '': 0, lock: 1, own: 2, off: 3 };
@@ -240,20 +244,20 @@ async function move(p, from, to, files, read) {   // 본문을 다른 쪽 열쇠
     files[at(from, p.f)] = null; p.f = L.name(); files[at(to, p.f)] = await L.seal(to ? S.b : S.a, b);
 }
 export async function publish(e, text, board, busy) {
-    const id = e.id || uid(), body = { b: text, chars: e.chars, html: e.html ? 1 : 0, ...(e.talk && !e.html ? { talk: 1, ...(e.up ? { up: 1 } : {}) } : {}) }, lk = e.lock && !e.hidden; let f;
+    const id = e.id || uid(), body = { b: text, chars: e.chars, html: e.html ? 1 : 0, ...(e.im ? { im: e.im } : {}), ...(e.talk && !e.html ? { talk: 1, ...(e.up ? { up: 1 } : {}) } : {}) }, lk = e.lock && !e.hidden; let f;
     await change(async (A, B, files) => {
         const wasA = pull(A.posts, id), old = wasA || pull(B.posts, id); if (e.id && !old) throw halt('다른 기기에서 지운 글이에요');
         if (old && old.f) files[at(!wasA, old.f)] = null;
         if (board && !B.boards.some(x => x.id === board.id)) B.boards.push(board);
         const own = !!(e.hidden || later(e)); f = L.name();
-        const p = tidy({ ...old, id, n: old ? old.n : ++B.seq, f, board: e.board, sub: e.sub, title: e.title, summary: e.summary, x: e.x, ai: e.ai ? 1 : 0, cd: e.cd, date: e.date, tags: e.tags, img: e.img, pin: e.pin ? 1 : 0, hidden: e.hidden ? 1 : 0, at: own ? e.at : '', mk: (extra(B, id) || old || {}).mk, lk: '' });
+        const p = tidy({ ...old, id, n: old ? old.n : ++B.seq, f, board: e.board, sub: e.sub, title: e.title, summary: e.summary, x: e.x, ai: e.ai ? 1 : 0, cd: e.cd, im: e.im ? 1 : 0, date: e.date, tags: e.tags, img: e.img, pin: e.pin ? 1 : 0, hidden: e.hidden ? 1 : 0, at: own ? e.at : '', mk: (extra(B, id) || old || {}).mk, lk: '' });
         const x = B.lk && B.lk.x; if (x) delete x[id]; if (lk) hideAway(B, p, e.pw || '');
         (own ? B : A).posts.push(p); files[at(own, f)] = await L.sealJson(own ? S.b : S.a, lk ? await shut(B, p, body) : body);
     }, busy, 'post'); if (!e.id) PAST.length = NEXT.length = 0;   // 새로 올린 글은 되돌리기로 사라지지 않음 (지우기 = 휴지통으로만)
     BODY.set(f, Promise.resolve(body)); return id;
 }
 /* 잠긴 글 */
-const LKX = ['summary', 'x', 'img', 'ai', 'mk', 'cd', 'w', 'h'], extra = (B, id) => B && B.lk && B.lk.x && B.lk.x[id], whole = (p, B) => p.lk ? { ...p, ...sans(extra(B, p.id), 'pw'), ...(OPEN.get(p.id) || {}) } : p;   // whole = 가려 둔 것까지 합친 줄 (주인 · 비밀번호를 넣은 방문자)
+const LKX = ['summary', 'x', 'img', 'ai', 'mk', 'cd', 'w', 'h', 'tx', 'ps', 'by'], extra = (B, id) => B && B.lk && B.lk.x && B.lk.x[id], whole = (p, B) => p.lk ? { ...p, ...sans(extra(B, p.id), 'pw'), ...(OPEN.get(p.id) || {}) } : p;   // whole = 가려 둔 것까지 합친 줄 (주인 · 비밀번호를 넣은 방문자)
 function hideAway(B, p, pw) { const x = tidy({ pw }); for (const k of LKX) if (p[k]) { x[k] = p[k]; delete p[k]; } p.lk = 1; B.lk = B.lk || {}; (B.lk.x = B.lk.x || {})[p.id] = x; }
 const noPw = () => halt('잠글 비밀번호를 넣어 주세요. 기본 비밀번호는 Setting 의 Key 에서 정할 수 있어요.');
 async function shut(B, p, body) {   // 사진도 같음 (본문은 비어 있고 사진 주소와 열쇠가 m 에)
@@ -283,13 +287,13 @@ export async function photos(files, o, step) {
 }
 // 이 사진이 들어간 글 (표지 먼저, 그다음 본문을 하나씩 열어 봄)
 export async function where(ref) {
-    const id = (REF.exec(ref) || [])[2], l = db().posts, hit = new Set(l.filter(p => (p.img || '').includes(id))), q = l.filter(p => p.f && !p.ph && !hit.has(p));
+    const id = (REF.exec(ref) || [])[2], l = db().posts, hit = new Set(l.filter(p => ((p.img || '') + (p.ps || [])).includes(id))), q = l.filter(p => p.f && !p.ph && !hit.has(p));
     const look = async () => { while (q.length) { const p = q.shift(), o = await body(p).catch(() => null); if (o && JSON.stringify(o).includes(id)) hit.add(p); } }; await Promise.all(Array.from({ length: 6 }, look)); return l.filter(p => hit.has(p));
 }
 // 예시 글 · 메뉴 (smp 표시) 한꺼번에 넣기 · 지우기
 export const samples = (boards, l, step) => change(async (A, B, files) => {
     for (const b of boards) { const x = B.boards.find(y => y.id === b.id); if (!x) { const at = b.id === 'profile' ? B.boards.findIndex(y => y.id === 'notice') + 1 : B.boards.length; B.boards.splice(at, 0, b); continue; } if (b.sub) x.sub = (x.sub || []).concat(b.sub.filter(y => !(x.sub || []).some(z => z.id === y.id)).map(y => ({ ...y, smp: 1 }))); }   // 있던 메뉴에는 없는 하위만 더함
-    for (const x of l) { const p = tidy({ id: uid(), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: x.html ? 1 : 0, ...(x.talk ? { talk: 1 } : {}) }); } A.posts.push(p); }
+    for (const x of l) { const p = tidy({ id: uid(), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: x.html ? 1 : 0, ...(x.talk ? { talk: 1 } : {}), ...(x.im ? { im: x.im } : {}) }); } A.posts.push(p); }
 }, null, 1, step);
 export const unsample = () => change((A, B, files) => {
     const out = (l, own, f = x => x) => l.filter(x => { const p = f(x); if (!p.smp) return true; if (p.f) files[at(own, p.f)] = null; return false; });
@@ -303,11 +307,13 @@ export const saveTab = (k, d, was) => change(async (A, B, files) => { const o = 
 export const patch = (ids, o, key) => quick((A, B) => { for (const p of A.posts.concat(B.posts)) if (ids.includes(p.id)) {
     const v = { ...(typeof o === 'function' ? o(p) : o) }, x = p.lk && extra(B, p.id); if (x) { for (const k of LKX) if (k in v) { x[k] = v[k]; delete v[k]; } tidy(x); } tidy(Object.assign(p, v));   // 잠긴 글의 소개 · 꾸민 곳은 방문자 목록에 안 나가게
 } }, key);
+// 스레드 한 줄 올리기 (본문 파일 없이 목록 줄에 바로)
+export const note = o => { const id = uid(); quick((A, B) => { const p = tidy({ ...o, id, n: ++B.seq }); (p.hidden ? B : A).posts.push(p); }); return id; };
 export const remove = (ids, busy) => change(async (A, B, files, read) => { for (const id of ids) { const a = pull(A.posts, id), p = a || pull(B.posts, id); if (!p) continue; await move(p, !a, true, files, read); B.trash.unshift({ p, d: Date.now(), o: a ? 1 : 0 }); } }, busy);
 export const who = (ids, k, pw, busy) => change(async (A, B, files, read) => { for (const id of ids) {   // k: pub 모두 · lock 비밀번호 · own 나만 (pw 비움 = 기본 비밀번호)
     const wa = pull(A.posts, id), p0 = wa || pull(B.posts, id); if (!p0) continue; const x = extra(B, id), f = p0.f && at(!wa, p0.f), b = f ? await peel(await L.openJson(wa ? S.a : S.b, await must(read, f))) : { b: '' }; if (f) files[f] = null;
     const p = sans({ ...p0, ...sans(x, 'pw') }, 'lk', 'f', 'at', 'hidden'); if (x) delete B.lk.x[id]; delete b.m; if (k === 'own') p.hidden = 1; if (k === 'lock') hideAway(B, p, pw || '');
-    if (!p.ph || p.lk) await put(B, p, b, files); (p.hidden ? B : A).posts.push(p);
+    if (!p.ph && !p.th || p.lk) await put(B, p, b, files); (p.hidden ? B : A).posts.push(p);
 } }, busy);
 export const restore = id => change(async (A, B, files, read) => { const i = B.trash.findIndex(x => x.p.id === id); if (i < 0) return; const x = B.trash.splice(i, 1)[0]; if (!B.boards.some(b => b.id === x.p.board)) { B.boards.push({ id: x.p.board, name: x.p.board }); if (x.p.bo) x.p.hidden = 1; }   // 숨겨 둔 카테고리째 지웠던 글은 나만 보게
     if (x.o) await move(x.p, true, false, files, read); (x.o ? A : B).posts.push(x.p); });
@@ -323,7 +329,9 @@ export async function due() {
 /* ---------- 보기 ---------- */
 const order = (a, b) => (b.pin || 0) - (a.pin || 0) || (a.date < b.date ? 1 : a.date > b.date ? -1 : b.n - a.n);
 export const db = () => { const B = S.B; const C = B ? [] : [...S.C.values()], op = (x, id) => { const c = !B && S.C.get(id); return c ? { ...sans(x, 'lc'), ...c.b } : x; };
-    return { site: B ? B.site : S.A.site, boards: B ? B.boards : S.A.boards.map(b => { const x = op(b, b.id); return x.sub ? { ...x, sub: x.sub.map(s => op(s, b.id + '/' + s.id)) } : x; }), posts: S.A.posts.concat(B ? B.posts : C.flatMap(c => c.posts)).map(p => whole(p, B)).sort(order) }; };
+    return { site: B ? B.site : S.A.site, boards: B ? B.boards : S.A.boards.map(b => { const x = op(b, b.id); return x.sub ? { ...x, sub: x.sub.map(s => op(s, b.id + '/' + s.id)) } : x; }), posts: S.A.posts.concat(B ? B.posts : C.flatMap(c => c.posts)).map(p => named(whole(p, B))).sort(order) }; };
+// 스레드는 제목이 없어서 첫 줄을 제목처럼 (보일 때만 · 저장은 안 함)
+export const named = p => { if (!p.th) return p; const l = (p.tx || '').trim().split('\n'); return { ...p, title: p.lk && p.tx == null && !p.ps ? '잠긴 글' : (l[0].slice(0, 60) || (p.ps ? '사진' : '스레드')), x: l.join(' ').slice(l[0].slice(0, 60).length).trim().slice(0, 110), ...(p.ps ? { img: p.ps[0] } : {}) }; };
 const BODY = new Map();
 export async function body(p) { const o = await bodyAt(p); if (o.lk) for (const pw of KNOWN) try { return await opened(p, o, pw); } catch (e) {} return o; }
 function bodyAt(p) {

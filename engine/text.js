@@ -230,5 +230,5 @@
         return { html: out.join('\n'), blocks: blocks };
     }
 
-    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, castIn: castIn, named: named, mixed: mixed, bare: bare, cast: function () { return null; } };
+    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, etc: etc, talkIn: talkIn, castIn: castIn, named: named, mixed: mixed, bare: bare, cast: function () { return null; } };
 })();

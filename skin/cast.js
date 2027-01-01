@@ -1,7 +1,8 @@
-/* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 글쓰기에 늘 보임 · 이름 없는 대사 색의 주인) · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
+/* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 사진 i(스레드 · 말풍선의 얼굴 · '' = 뺌) · 글쓰기에 늘 보임 · 이름 없는 대사 색의 주인) · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
    저장 = site.cast { v 2, who, z, st: [{ tag, code 고친 틀(없으면 처음 틀), off }] } · 처음 것은 모양 묶음 안 (PK.cast) */
-import { esc, $, ic, sw, unfold } from './kit.js?v=86';
-import * as EX from './sample.js?v=86';
+import { esc, $, ic, sw, unfold, pickFile, sending } from './kit.js?v=96';
+import { face } from '../engine/bub.js?v=96';
+import * as EX from './sample.js?v=96';
 const NEW = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'], MAX = 60000;
 
 export function people(H, { run, off, r, paint }) {
@@ -11,7 +12,7 @@ const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disa
 const dot = (p, i) => `<label class="cdt" style="--c:${esc(Txt.hue(p) || '#8a867d')}"><input type="color" data-f="c" value="${esc(Txt.hue(p) || '#8a867d')}" aria-label="${esc(p.n || i + 1 + '번째 인물')} 색"${off()}></label>`;
 
 /* ── 인물 ── */
-const whoPan = i => { const l = now().who, p = l[i]; return `<label class="nt0 al0"><span>글 속 이름</span><input data-f="al" value="${esc((p.al || []).join(', '))}" placeholder="쉼표로 나눠요. 예: Rose, 로즈"${off()}></label>${sw('b', '글쓰기에 늘 보이기', p.b, off())}${sw('me', '이름 없는 대사를 이 사람 색으로', p.me, off())}<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${act('del', 'bin', '지우기')}</div>`; };
+const whoPan = i => { const l = now().who, p = l[i]; return `<div class="ln fcr"><span>사진</span><span>${face(p.n)}<button type="button" data-a="face"${off()}>${p.i ? '바꾸기' : '고르기'}</button>${p.i ? `<button type="button" data-a="noface"${off()}>빼기</button>` : ''}</span></div><label class="nt0 al0"><span>글 속 이름</span><input data-f="al" value="${esc((p.al || []).join(', '))}" placeholder="쉼표로 나눠요. 예: Rose, 로즈"${off()}></label>${sw('b', '글쓰기에 늘 보이기', p.b, off())}${sw('me', '이름 없는 대사를 이 사람 색으로', p.me, off())}<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${act('del', 'bin', '지우기')}</div>`; };
 const whoRow = (p, i) => `<div class="cg${op === 'w' + i ? ' op' : ''}" data-id="w${i}"><div class="cr">${dot(p, i)}<input value="${esc(p.n)}" data-f="n" maxlength="40" placeholder="이름" aria-label="인물 이름" enterkeyhint="done"${off()}><span class="d">${p.b ? '기본' : ''}</span>${dots(i, op === 'w' + i)}</div><div class="co"><div>${op === 'w' + i ? whoPan(i) : ''}</div></div></div>`;
 const look = () => { const ex = base().ex || [], l = now().who; return l.map((p, i) => { const [a, b] = ex[i % (ex.length || 1)] || ['"…"', '…']; return p.me ? `${a}\n(${b})` : `${p.n || '이름'} | ${a}\n(${b})`; }).join('\n\n'); };
 
@@ -30,7 +31,7 @@ const html = () => { const c = now(), has = H.db().posts.some(p => p.smp && p.su
 <div class="sheet g"><p class="lb">상태창</p>${c.st.map(stRow).join('')}<div class="adds"><button type="button" data-a="sadd"${off()}>${ic('plus')}상태창</button></div></div>
 ${PK.talk && !has ? `<div class="sheet g">${r('예시 글', '대사와 상태창이 들어간 글 두 개를 Log › Talk 에 넣어요', 'talk', '넣기')}</div>` : ''}<p class="hint">글쓰기에 대사를 붙여넣으면 바꿀지 물어봐요. 발행 설정의 '캐릭터 대사'로 언제든 켜고 끌 수 있어요.</p></div>`; };
 const draw = () => paint(), again = () => { const e = $('#cst .pv0'); if (e) e.innerHTML = Txt.render(look(), { talk: 1 }).html; };
-const toggle = id => { const g = k => k && $(`#cst .cg[data-id="${k}"]`), was = g(op), el = g(id), fill = () => op[0] === 'w' ? whoPan(+op.slice(1)) : stPan(+op.slice(1)); op = op === id ? '' : id; if (was) unfold(was, false); if (op) { unfold(el, true, fill); show(); } };
+const toggle = id => { const g = k => k && $(`#cst .cg[data-id="${k}"]`), was = g(op), el = g(id), fill = () => op[0] === 'w' ? whoPan(+op.slice(1)) : stPan(+op.slice(1)); op = op === id ? '' : id; if (was) unfold(was, false); if (op) { unfold(el, true, fill); H.X.paint(el); show(); } };
 
 async function click(e) {
     const q = s => e.target.closest(s), g = q('.cg'), id = g && g.dataset.id, i = id && +id.slice(1); let x;
@@ -39,6 +40,8 @@ async function click(e) {
     if (!(x = q('[data-a]'))) return; const a = x.dataset.a;
     if (a === 'op') return toggle(id);
     if (a === 'add') { const n = now().who.length; edit(c => { c.who.push({ n: '', al: [], c: NEW[n % NEW.length] }); }); op = 'w' + n; draw(); const f = $(`#cst [data-id=w${n}] [data-f=n]`); if (f) f.focus(); return; }
+    if (a === 'face') { const [f] = await pickFile('image/*'), o = f && await UI.photo(1); if (!o) return; try { const [u] = await H.X.D.upload([f], (n, m, v) => H.say(sending(n, m), 1, 0, v), o.keep); edit(c => { c.who[i].i = u; }); H.hush(); draw(); H.say('사진을 바꿨어요', 0, 1); } catch (er) { H.oops(er); } return; }
+    if (a === 'noface') { edit(c => { c.who[i].i = ''; }); return draw(); }
     if (a === 'up' || a === 'dn') { const d = a === 'up' ? -1 : 1; edit(c => { c.who.splice(i + d, 0, c.who.splice(i, 1)[0]); }); op = 'w' + (i + d); return draw(); }
     if (a === 'del') { const p = now().who[i]; if (p.n && !await UI.yes(`${p.n} 지울까요?\n글은 그대로 있고, 이 사람 색만 없어져요.`, { danger: 1, ok: '지우기' })) return; op = ''; edit(c => { c.who.splice(i, 1); }); return draw(); }
     if (a === 'eye') { edit(c => { const s = c.st[i]; if (s.off) delete s.off; else s.off = 1; }); return draw(); }
