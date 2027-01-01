@@ -1,7 +1,7 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=53';
-import * as EX from './sample.js?v=53';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=54';
+import * as EX from './sample.js?v=54';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -69,8 +69,9 @@ const orderPan = b => {
 
 /* ── 나머지 ── */
 const r = (t, d, a, b, al) => `<div class="st1"><div><b>${t}</b><p>${d}</p></div><button type="button" class="btn" data-m="${a}"${al ? '' : off()}>${b}</button></div>`;
+const bkDay = () => { const d = kept('bk'); return '글, 사진, 음악을 전부 파일로 받아요' + (d ? '<br>마지막으로 받은 날 ' + esc(H.dayS(d)) : ''); };
 const blog = () => { const s = H.db().site; return `<div class="sheet g"><label class="f1"><span>블로그 이름</span><input id="sn" value="${esc(H.title())}" maxlength="60"${off()}></label><label class="f1"><span>첫 문장</span><textarea id="sl" rows="3" placeholder="${esc(H.PK.line || '')}"${off()}>${esc(s.sub || '')}</textarea></label>
-<div class="st1"><img class="ico" alt="" src="${iconU || 'icon.png?v=' + (+s.icon || 0)}"><div><b>웹앱 아이콘</b><p>홈 화면에 추가했을 때 보이는 그림이에요. 이 그림만 누구나 볼 수 있어요.</p></div><button type="button" class="btn" data-m="icon"${off()}>바꾸기</button></div>${r('음악', `노래 ${(s.songs || []).length}곡`, 'bgm', '고치기')}${r('디자인', '배경 · 색 · 목록 모양', 'design', '고치기')}${EX.has(H.db()) ? r('예시 글', '예시로 넣은 메뉴와 글, 사진을 한 번에 지워요', 'exout', '예시 지우기') : r('예시 글', '목록 모양마다 글이나 사진을 3개씩 넣어 봐요', 'exin', '예시 넣기')}</div>`; };
+<div class="st1"><img class="ico" alt="" src="${iconU || 'icon.png?v=' + (+s.icon || 0)}"><div><b>웹앱 아이콘</b><p>홈 화면에 추가했을 때 보이는 그림이에요. 이 그림만 누구나 볼 수 있어요.</p></div><button type="button" class="btn" data-m="icon"${off()}>바꾸기</button></div>${r('음악', `노래 ${(s.songs || []).length}곡`, 'bgm', '고치기')}${r('디자인', '배경 · 색 · 목록 모양', 'design', '고치기')}${EX.has(H.db()) ? r('예시 글', '예시로 넣은 메뉴와 글, 사진을 한 번에 지워요', 'exout', '예시 지우기') : r('예시 글', '목록 모양마다 글이나 사진을 3개씩 넣어 봐요', 'exin', '예시 넣기')}${r('백업', bkDay(), 'zip', '받기', 1)}</div>`; };
 const key = () => { const w = H.db().write, open = !!D.S.cfg.a.k; return `<div class="sheet g">${r('방문자', open ? '누구나 볼 수 있어요' : '비밀번호를 아는 사람만 볼 수 있어요', 'vpw', open ? '비밀번호 걸기' : '바꾸기')}${open ? '' : r('비밀번호 없애기', '누구나 볼 수 있게 돼요', 'vopen', '없애기')}${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>`; };
 const trash = () => { const l = D.S.B.trash; return l.length ? `<div class="sheet g">${l.map(x => `<div class="st1"><div><b>${esc(x.p.title || (x.p.ph ? '사진' : '제목 없음'))}</b><p>${H.dayS(x.p.date)}</p></div><button type="button" class="btn" data-m="back" data-id="${esc(x.p.id)}"${off()}>되살리기</button><button type="button" class="btn" data-m="gone" data-id="${esc(x.p.id)}"${off()}>지우기</button></div>`).join('')}</div><p class="hint">30일이 지나면 저절로 지워져요.</p>` : H.empty('비어 있어요.'); };
 const BODY = { menu, blog, key, trash };
@@ -86,6 +87,7 @@ main.addEventListener('click', async e => {
             const y = m === 'exin'; if (!y && !await UI.yes('예시를 전부 지울까요?\n예시 글을 고쳤어도 같이 지워져요. 직접 쓴 글은 그대로 있어요.', { danger: 1, ok: '지우기' })) return; x.disabled = true; H.say(y ? '예시를 넣는 중이에요' : '예시를 지우는 중이에요', 1);
             try { if (y) await EX.put(H.X, H.PK, (t, f) => H.say(t, 1, 0, f)); else await D.unsample(); H.sync(); paint(); H.say(y ? '예시를 넣었어요. 메뉴에서 둘러보세요' : '예시를 지웠어요'); } catch (er) { x.disabled = false; H.oops(er); } return;
         }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=54')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }
