@@ -1,6 +1,6 @@
 /* 예시 넣기 · 지우기 (Setting → Blog): Notice · Log · Story · Gallery · 목록 모양마다 하위 하나 + 글이나 사진 3개 · 전부 smp 표시가 있어서 한 번에 빠짐 */
-import { card } from '../engine/card.js?v=77';
-import { pict, sending, ymd } from './kit.js?v=77';
+import { card } from '../engine/card.js?v=78';
+import { pict, sending, ymd } from './kit.js?v=78';
 const day = n => ymd(new Date(Date.now() - n * 864e5));
 // [제목, 태그, 사진 번호(-1 없음), 글]
 const T = {
