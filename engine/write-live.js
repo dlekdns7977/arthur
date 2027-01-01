@@ -1,6 +1,6 @@
 /* 글쓰기 '보면서 쓰기' (write.js 가 부름): 줄 편집 = note-edit.js · 여기 = 대사 · 나레이션 줄, 카드, 드래그 서식 바, 빈 줄 '/' 메뉴, 찾기 */
-import { mount } from './note-edit.js?v=64';
-import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=64';
+import { mount } from './note-edit.js?v=71';
+import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=71';
 const T = window.Txt, esc = T.esc;
 const MSG = /^\s*\[[^:\]\n]{1,20}[:：]/, END = /\]\s*$/;
 
@@ -41,7 +41,7 @@ export function open(o) {
   }
   o.box.innerHTML = ''; const el = document.createElement('div'); el.className = 'wr-ne'; o.box.append(el);
   let E = null; E = mount(el, o.src, { para: 1, runs: s => T.inline(s), isRaw: t => PIC.test(t) || /^(\+\+\+|```)/.test(t) || MSG.test(t), note: o.note, paint, kind, group: (L, i) => o.talk() && T.st.lines(L, i) || group(L, i), card, hist: o.hist, scroll: W, files: 1, change: () => { if (E) { ph(); o.change(); } } });
-  const ph = () => { const b = E.blocks(); el.classList.toggle('mt', b.length === 1 && E.blank(b[0])); }; ph();
+  const ph = () => { const b = E.blocks(); el.classList.toggle('ne-mt', b.length === 1 && E.blank(b[0])); }; ph();
   el.addEventListener('click', e => { if (e.target.closest('.ne-cv a')) e.preventDefault(); });
 
   /* ---------- 드래그 서식 바 ---------- */
@@ -49,14 +49,30 @@ export function open(o) {
   const LK = '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
   fb.innerHTML = G(fmtBtns()) + G(B('act', 'color', '<span class="wr-fa">A</span>', '', ' aria-label="글자색"') + B('act', 'hl', IC_HL, '', ' data-col="h" aria-label="형광"')) + G(B('act', 'link', LK, '', ' aria-label="링크"') + eraseBtn()); W.append(fb);
   const coarse = matchMedia('(pointer: coarse)').matches; let held = false; const tb = W.querySelector('.wr-tb');
+
+  /* ---------- 대사 줄에 커서를 두면 = 누구 대사인지 고르기 ---------- */
+  const cs = document.createElement('div'); cs.className = 'wr-cs'; cs.hidden = true; W.append(cs); let typing = false, csb = null;
+  const lineSay = b => { const m = b && !b.classList.contains('ne-a') && T.say(E.value1(b).trim(), '()'); return m && /^["“]/.test(m.t) ? m : null; };
+  function casting() {
+    const s = E.sel(); let b = s && s.flat ? s.b : null; if (b && E.kindOf(b) === 'k-tr') { do b = b.previousElementSibling; while (b && E.blank(b)); }
+    const m = !typing && !held && lineSay(b); if (!m || !el.contains(document.activeElement)) { cs.hidden = true; return; }
+    csb = b; const me = m.n && ((T.who(m.n) || {}).n || m.n); cs.innerHTML = o.people(m.n).map(p => `<button type="button" data-w="${esc(p.n)}" style="--c:${esc(p.c)}" aria-pressed="${p.n === me}"><i></i>${esc(p.s)}</button>`).join('') + `<button type="button" data-w="" aria-pressed="${!me}">이름 없이</button>`;
+    cs.hidden = false; const r = b.getBoundingClientRect(), h = cs.offsetHeight, low = tb.getBoundingClientRect().bottom + 4; let y = r.top - h - 4, n = E.nextOf(b); if (y < low) y = (n && E.kindOf(n) === 'k-tr' ? n : b).getBoundingClientRect().bottom + 6; if (y < low || r.top > innerHeight - 40) { cs.hidden = true; return; }
+    cs.style.left = Math.max(8, Math.min(r.left - 8, innerWidth - cs.offsetWidth - 8)) + 'px'; cs.style.top = y + 'px'; const on = cs.querySelector('[aria-pressed=true]'); if (on) cs.scrollLeft = Math.max(0, on.offsetLeft - 60);
+  }
+  cs.addEventListener('mousedown', e => e.preventDefault()); cs.addEventListener('pointerdown', e => e.preventDefault());
+  cs.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-w]'), m = b && csb && csb.isConnected && lineSay(csb); if (!m) return; E.redo1(csb, (b.dataset.w ? b.dataset.w + ' | ' : '') + m.t); o.casted(); soon(); });
+  el.addEventListener('input', () => { typing = true; cs.hidden = true; }); el.addEventListener('pointerdown', () => { typing = false; }); el.addEventListener('keydown', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) typing = false; }); el.addEventListener('focusout', () => { cs.hidden = true; });
+
   function place() {
+    casting();
     const s = getSelection(), k = E.sel(); if (held || !k || k.flat || !s.rangeCount || !String(s).trim() || el.querySelector('textarea:focus')) { fb.hidden = true; return; }
     const r = s.getRangeAt(0).getBoundingClientRect(); if (!r.width && !r.height || r.bottom < tb.getBoundingClientRect().bottom || r.top > innerHeight - 40) { fb.hidden = true; return; }
     fb.hidden = false; const w = fb.offsetWidth, h = fb.offsetHeight, up = r.top - h - 8; let y = coarse ? r.bottom + 14 : up; if (!coarse && up < Math.max(56, tb.getBoundingClientRect().bottom + 4)) y = r.bottom + 8; if (coarse && y + h > innerHeight - 90) y = Math.max(60, r.top - h - 52);   // 휴대폰: 기기 복사 메뉴가 위에 떠서 아래로
     fb.style.left = Math.max(8, coarse ? 0 : el.getBoundingClientRect().left - 6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px'; fb.style.top = y + 'px';
   }
   let ft = 0; const soon = () => { clearTimeout(ft); ft = setTimeout(place, 60); };
-  const down = e => { if (e.pointerType === 'mouse' && el.contains(e.target)) { held = true; fb.hidden = true; } }, upp = () => { if (held) { held = false; soon(); } };
+  const down = e => { if (e.pointerType === 'mouse' && el.contains(e.target)) { held = true; fb.hidden = cs.hidden = true; } }, upp = () => { if (held) { held = false; soon(); } };
   fb.addEventListener('mousedown', e => e.preventDefault()); fb.addEventListener('pointerdown', e => e.preventDefault());
   fb.addEventListener('click', e => {
     e.stopPropagation(); const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act; E.keep();
@@ -65,7 +81,7 @@ export function open(o) {
 
   /* ---------- 빈 줄에서 '/' = 넣기 메뉴 ---------- */
   const sl = document.createElement('div'); sl.className = 'wr-sl'; sl.hidden = true; W.append(sl); let on = 0, list = [], at = null;
-  const items = () => Object.keys(o.chars() || {}).map(n => ['say:' + n, n + ' 대사', '이름 대사']).concat(o.items);
+  const items = () => Object.keys(o.chars() || {}).map(n => ['say:' + n, n + ' 대사', '이름 대사']).concat(o.people().map(p => ['role:who:' + p.n, p.n + ' 대사', '이름 대사 캐릭터']), o.items);
   function slash() {
     const s = E.sel(), t = s && s.flat && !E.kindOf(s.b) && !s.b.classList.contains('ne-a') ? E.txt(s.b) : '', m = /^\/(\S*)$/.exec(t); if (!m || s.i !== t.length) { sl.hidden = true; return; }
     const q = m[1].toLowerCase(); list = items().filter(x => !q || (x[1] + ' ' + (x[2] || '')).toLowerCase().includes(q)); if (!list.length) { sl.hidden = true; return; }
@@ -90,10 +106,10 @@ export function open(o) {
   const swap1 = (q, t) => { const l = q ? E.spot(q) : []; if (hit < 0 || !l[hit]) return find(q, 1); E.swap(l[hit][0], l[hit][1], q.length, t); if (t.includes(q)) hit++; return find(q); };
 
   return Object.assign(E, {
-    find, swap1, unmark, focus: () => el.focus({ preventScroll: true }), isEmpty: () => el.classList.contains('mt'),
+    find, swap1, unmark, focus: () => el.focus({ preventScroll: true }), isEmpty: () => el.classList.contains('ne-mt'),
     say: () => { E.keep(); return getSelection().rangeCount && el.contains(getSelection().anchorNode) ? String(getSelection()) : ''; },
     type: t => { E.keep(); const s = getSelection(); if (s.rangeCount) s.collapseToEnd(); document.execCommand('insertText', false, t); },
     edit: l => { const c = l && l.find(x => x.classList.contains('ne-card')); if (c) { c.querySelector('[data-n=ed]').click(); return c.querySelector('textarea'); } },
-    close: () => { E.off(); unmark(); clearTimeout(ft); document.removeEventListener('selectionchange', selc); document.removeEventListener('keydown', undo); W.removeEventListener('scroll', soon); W.removeEventListener('pointerdown', down); removeEventListener('pointerup', upp); fb.remove(); sl.remove(); o.box.innerHTML = ''; }
+    close: () => { E.off(); unmark(); clearTimeout(ft); document.removeEventListener('selectionchange', selc); document.removeEventListener('keydown', undo); W.removeEventListener('scroll', soon); W.removeEventListener('pointerdown', down); removeEventListener('pointerup', upp); fb.remove(); sl.remove(); cs.remove(); o.box.innerHTML = ''; }
   });
 }

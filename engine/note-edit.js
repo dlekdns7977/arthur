@@ -50,7 +50,7 @@ export function mount(el, raw, o) {
     const blank = b => !!b && !isA(b) && !kindOf(b) && !txt(b);
     const blocks = () => [...el.children].filter(x => x.classList.contains('ne-l'));
     const dress = (d, z, K) => { if (z) d.dataset.z = z; if (K && K.n) d.dataset.n = K.n; if (K && K.who) d.dataset.who = K.who; if (K && K.c) d.style.setProperty('--c', K.c); };
-    const mk = (k, p, inner) => { const d = document.createElement('div'); d.className = 'ne-l' + (k ? ' ' + k : ''); if (p) d.dataset.p = p; d.innerHTML = inner || '<br>'; d.classList.toggle('bl', blank(d)); return d; };
+    const mk = (k, p, inner) => { const d = document.createElement('div'); d.className = 'ne-l' + (k ? ' ' + k : ''); if (p) d.dataset.p = p; d.innerHTML = inner || '<br>'; d.classList.toggle('ne-e', blank(d)); return d; };
 
     const bar = (l, ed) => '<span class="ne-bar">' + (ed ? [['ed', '원문 고치기', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.500l4 4"/>']] : []).concat([['grip', '끌어서 옮기기', '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>'], ['up', '위로', '<path d="M12 19V5M6 11l6-6 6 6"/>'], ['down', '아래로', '<path d="M12 5v14M6 13l6 6 6-6"/>'], ['x', l, '<path d="M7 7l10 10M17 7L7 17"/>']]).map(([a, l, p]) => `<button type="button" data-n="${a}" aria-label="${l}" title="${l}">${ic(p)}</button>`).join('') + '</span>';
     // 여러 줄 덩어리(메시지 · 접기 · HTML · 상태창 …) = 카드 하나 · 원문은 data-src 에 그대로
@@ -160,7 +160,7 @@ export function mount(el, raw, o) {
         [...el.childNodes].forEach(n => { if (n.nodeType === 1 && (n.classList.contains('ne-l') || n.classList.contains('ne-mark'))) return; if (n.nodeType === 3 && !n.data.trim()) return n.remove(); const s = getSelection(), k = s.rangeCount && n.contains(s.anchorNode) ? offIn(n, s.anchorNode, s.anchorOffset) : -1, d = mk('', '', html(segsOf(n.nodeType === 3 ? Object.assign(document.createElement('p'), { textContent: n.data }) : n))); n.replaceWith(d); if (k >= 0) caret(d, k); });
         if (!blocks().length) { const d = mk('', '', ''); el.appendChild(d); if (!quiet) caret(d, 0); }
         if (o.para && isA(el.lastElementChild)) el.append(mk('', '', ''), mk('', '', ''));   // 맨 끝이 사진 · 카드면 이어 쓸 줄 (한 줄 띄고)
-        blocks().forEach(b => { if (!isA(b)) b.classList.toggle('bl', blank(b)); });
+        blocks().forEach(b => { if (!isA(b)) b.classList.toggle('ne-e', blank(b)); });
     }
 
     /* ---------- 키보드 · 붙여넣기 ---------- */
@@ -200,7 +200,8 @@ export function mount(el, raw, o) {
     const onPaste = e => {
         if (own(e)) return; if (o.files && e.clipboardData && [...e.clipboardData.files].some(f => /^image\//.test(f.type))) return;   // 사진 붙여넣기는 바깥에서
         e.preventDefault(); const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r/g, ''); if (!t) return;
-        if (!sel()) { const b = blocks().pop(); if (!b) return; caret(b, isA(b) ? 0 : txt(b).length); } const s0 = sel(); if (!s0) return;   // 커서가 줄 밖(빈 바닥)이면 맨 끝에 if (isA(s0.a) || isA(s0.b)) { document.execCommand('insertText', false, t.replace(/\n/g, ' ')); return rec(); }
+        if (!sel()) { const b = blocks().pop(); if (!b) return; caret(b, isA(b) ? 0 : txt(b).length); } const s0 = sel(); if (!s0) return;   // 커서가 줄 밖(빈 바닥)이면 맨 끝에
+        if (isA(s0.a) || isA(s0.b)) { document.execCommand('insertText', false, t.replace(/\n/g, ' ')); return rec(); }
         if (!s0.flat) { document.execCommand('delete'); fix(); }
         if (o.para && blank(s0.b)) { const s = sel(), l = many(t.replace(/\n+$/, ''), whoAt(s.b)); s.b.replaceWith(...l); fix(); l.forEach(x => o.paint(x)); const d = l[l.length - 1]; if (!isA(d)) caret(d, txt(d).length); else if (d.nextElementSibling) caret(d.nextElementSibling, 0); return rec(); }   // 빈 줄에 붙여넣기 = 원문 그대로 읽기 (카드 · 대사)
         const L = t.split('\n'); if (L.length === 1) { document.execCommand('insertText', false, t); fix(); return rec(); }
@@ -225,9 +226,14 @@ export function mount(el, raw, o) {
     /* 고른 줄들의 원문을 fn 으로 바꿈 (제목 · 상자 · 목록 · 대사 …) · 빈 줄은 '가'를 넣어 본 다음 그 글자만 빼서 모양만 입힘 */
     function lines(fn) {
         const g = picked(); if (!g) return; const R = g.Q.filter(b => kindOf(b) !== 'raw' && (!blank(b) || g.Q.length === 1)); if (!R.length) return; let hole = -1;
-        const N = R.map(b => { const e = !lineOf(b).trim(); let d = block(fn(e ? (b.dataset.p || '') + '가' + (b.dataset.z || '') : lineOf(b)), false, whoAt(b)); b.replaceWith(d); if (e && !isA(d)) { hole = Math.max(0, txt(d).indexOf('가')); d = put(d, segsOf(d).map(x => Object.assign({}, x, { t: x.t.replace('가', '') })), kindOf(d), d.dataset.p || ''); } return { was: b, d }; });
+        const N = R.map(b => { const e = !lineOf(b).trim(); let d = block(fn(e ? (b.dataset.p || '') + '가' + (b.dataset.z || '') : lineOf(b)), false, whoAt(b)); b.replaceWith(d); if (e && !isA(d)) { hole = Math.max(0, txt(d).indexOf('가')); d = put(d, segsOf(d).map(x => Object.assign({}, x, { t: x.t.replace('가', '') })), kindOf(d), d.dataset.p || ''); } return { was: b, d }; }); tint(N[N.length - 1].d);
         const f = b => (N.find(q => q.was === b) || { d: b }).d, a = f(g.s.a), b = f(g.s.b); fix(1); if (isA(a) || isA(b)) return rec();
         if (hole > -1) caret(a, hole); else { const mv = N[0].was === g.s.a ? txt(a).length - txt(N[0].was).length : 0; caret(a, Math.max(0, Math.min(g.s.i + (mv === 2 ? 1 : 0), txt(a).length)), b, Math.max(0, Math.min(g.s.j + (mv === 2 && a === b ? 1 : 0), txt(b).length))); } rec();
+    }
+    const nextOf = b => { let n = b.nextElementSibling; while (n && blank(n)) n = n.nextElementSibling; return n; };
+    function tint(b) { const n = nextOf(b); if (!n || isA(n) || kindOf(n) !== 'k-tr') return; const d = block(lineOf(n), false, whoAt(n)); n.replaceWith(d); }   // 대사의 사람이 바뀌면 다음 (번역) 줄 색도
+    function redo1(b, src) {   // 줄 하나의 원문을 바꿈 (커서는 있던 글자에)
+        const s = sel() || last, B = blocks(), i = s ? B.indexOf(s.b) : -1, k = s ? s.j : 0; if (timer) rec(); const d = block(src, false, whoAt(b)); b.replaceWith(d); tint(d); fix(1); const c = blocks()[i]; if (c && !isA(c)) { caret(c, Math.min(k, txt(c).length)); note1(); } rec(); return d;
     }
     function hug(fn) {   // 고른 줄들을 통째로 한 덩어리 원문으로 감싸기 (접기)
         const s = sel(); if (!s || s.flat) return null; const B = blocks(), Q = B.slice(B.indexOf(s.a), B.indexOf(s.b) + 1), l = many(fn(Q.map(lineOf).join('\n'))); if (timer) rec(); Q[0].before(...l); Q.forEach(b => b.remove()); fix(1); l.forEach(x => o.paint(x)); rec(); return l;
@@ -297,5 +303,8 @@ export function mount(el, raw, o) {
     const EV = [['beforeinput', onBefore], ['input', onInput], ['compositionend', onInput], ['paste', onPaste], ['click', onClick], ['pointerdown', onDown], ['drop', e => e.preventDefault()]];
     el.classList.add('ne'); el.contentEditable = 'true'; el.spellcheck = false;
     load(raw); const V0 = value(); if (o.para) document.addEventListener('selectionchange', note1); { const c = o.change; o.change = null; rec(); o.change = c; } EV.forEach(([k, f]) => el.addEventListener(k, f));
-    return { el, value: () => { const v = value(); return v === V0 ? raw : v; }, act, css, lines, hug, insert, value1: b => lineOf(b), swap, keep, spot, rangeOf, sel, txt, kindOf, blank, rec, blocks, set(v) { rec(); load(v); rec(); }, off() { clearTimeout(timer); document.removeEventListener('selectionchange', note1); EV.forEach(([k, f]) => el.removeEventListener(k, f)); el.classList.remove('ne'); } };
+    return { el, value: () => { const v = value(); return v === V0 ? raw : v; }, act, css, lines, hug, insert, value1: b => lineOf(b), swap, keep, spot, rangeOf, sel, txt, kindOf, blank, rec, blocks, redo1, nextOf, set(v, go) {   // 통째로 바꿈: 커서는 있던 줄에 (go = 글칸으로 돌아가서 이어 쓰게)
+        const s = sel() || last, i = s ? blocks().indexOf(s.b) : -1, k = s ? s.j : 0; rec(); load(v); const l = blocks(), b = l[Math.min(i, l.length - 1)]; last = null;
+        if (b && !isA(b)) { const n = Math.min(k, txt(b).length); last = { a: b, b, i: n, j: n }; if (go) keep(); } else if (go) { const z = l[l.length - 1]; last = { a: z, b: z, i: 0, j: 0 }; keep(); } rec();
+    }, off() { clearTimeout(timer); document.removeEventListener('selectionchange', note1); EV.forEach(([k, f]) => el.removeEventListener(k, f)); el.classList.remove('ne'); } };
 }

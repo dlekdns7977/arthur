@@ -1,16 +1,16 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=64';
-import { tools } from './post.js?v=64';
-import { setting, SEED } from './set.js?v=64';
-import { music } from './bgm.js?v=64';
-import { picker } from './pick.js?v=64';
-import { prof2 } from './sample.js?v=64';
-import { duo, ID } from './duo.js?v=64';
-import { prm, PID } from './prm.js?v=64';
-import { banner } from './bnr.js?v=64';
-import { face } from '../engine/card.js?v=64';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=71';
+import { tools } from './post.js?v=71';
+import { setting, SEED } from './set.js?v=71';
+import { music } from './bgm.js?v=71';
+import { picker } from './pick.js?v=71';
+import { prof2 } from './sample.js?v=71';
+import { duo, ID } from './duo.js?v=71';
+import { prm, PID } from './prm.js?v=71';
+import { banner } from './bnr.js?v=71';
+import { face } from '../engine/card.js?v=71';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -115,7 +115,7 @@ const own1 = (c, h) => c && c.sub && c.sub.find(s => s.id === h && s.st), stOf =
 const cnt = (c, h) => noir(h) ? '' : inList(c, h).length;
 const bodyOf = (c, h) => { const t = noir(h); if (t) return t.html(); const l = inList(c, h); if (!l.length) return chips(c, h) + empty(c.k === 'wall' ? '아직 사진이 없어요.' : c.id === 'notice' ? '아직 공지가 없어요.' : '아직 글이 없어요.') + (c.b || !db.write ? '' : ntcBtn); const [s, m] = cut(l); return chips(c, h) + (c.k === 'htm' ? prof : c.k === 'wall' ? G[stOf(c, h)] || G.wall : L[stOf(c, h)] || L.web)(s, h) + m; };
 const tabsOf = c => [...c.sub.filter(s => noir(s.id)), { id: c.id, n: 'All' }, ...c.sub.filter(s => !noir(s.id))];   // Notice 는 Profile · Prompt 가 All 앞
-const listOf = (c, h) => `<div class="h${c.k === 'htm' ? ' hh0' + (db.write ? '' : ' no') : ''}"><h1>${mix(c.n)}</h1><span class="ibs"><i class="cnt">${cnt(c, h)}</i>${db.write && c.b ? (c.k === 'wall' ? ib('upl', 'plus', '사진 올리기', ' data-upl') : `<a class="ib" href="#write" aria-label="글쓰기">${ic('pen')}</a>`) + `<a class="ib" href="#manage/menu/${esc(c.id)}" aria-label="${esc(c.n)} 설정">${ic('dots')}</a>` : ''}</span></div>${c.b && c.b.nt ? `<div class="ntc">${esc(c.b.nt)}</div>` : ''}${c.sub ? `<div class="tabs">${tabsOf(c).map(s => `<a href="#${esc(s.id)}" class="${s.id === h ? 'on' : ''}">${mix(s.n)}</a>`).join('')}<i class="dot"></i></div>` : ''}<div class="pgr"${c.sub ? ` data-i="${idsOf(c).indexOf(h)}"` : ''}><div class="pnl">${bodyOf(c, h)}</div></div>`;
+const listOf = (c, h) => `<div class="h${c.k === 'htm' ? ' hh0' + (db.write ? '' : ' no') : ''}"><h1>${mix(c.n)}</h1><span class="ibs"><i class="cnt">${cnt(c, h)}</i>${db.write && c.b ? (c.k === 'wall' ? ib('upl', 'plus', '사진 올리기', ' data-upl') : `<a class="ib" href="#write/${esc(c.id)}" aria-label="글쓰기">${ic('pen')}</a>`) + `<a class="ib" href="#manage/menu/${esc(c.id)}" aria-label="${esc(c.n)} 설정">${ic('dots')}</a>` : ''}</span></div>${c.b && c.b.nt ? `<div class="ntc">${esc(c.b.nt)}</div>` : ''}${c.sub ? `<div class="tabs">${tabsOf(c).map(s => `<a href="#${esc(s.id)}" class="${s.id === h ? 'on' : ''}">${mix(s.n)}</a>`).join('')}<i class="dot"></i></div>` : ''}<div class="pgr"${c.sub ? ` data-i="${idsOf(c).indexOf(h)}"` : ''}><div class="pnl">${bodyOf(c, h)}</div></div>`;
 const both = (name, l, extra, none) => { const a = l.filter(p => !p.ph), g = l.filter(p => p.ph), [s, m] = cut(a); return `<div class="h"><h1>${name}</h1><span>${extra}${l.length}</span></div><div class="fnd">${a.length ? L.web(s) + m : ''}${g.length ? `<div class="hg">${G.wall(g)}</div>` : ''}${l.length ? '' : empty(none)}</div>`; };
 const NONE = '찾는 글이 없어요.', hearts = () => both('Hearts', db.posts.filter(p => p.hr), '', db.write ? '아직 하트가 없어요.<br>글이나 사진을 꾹 눌러 하트를 달아 보세요.' : '아직 하트가 없어요.');
 const tagged = t => db.posts.filter(p => !isH(p) && (p.tags || []).includes(t));
@@ -216,7 +216,7 @@ const route = () => {
     return { id: 'home', menu: 'home', html: V.home, w: 0, ask: /^(login|write|edit|manage)$/.test(a) && !(db.owner && (a === 'login' || !db.write)) };
 };
 async function go() {
-    const [a, b] = X.parts(); if ((a === 'write' || a === 'edit') && db.write) { openMenu(false); if (!now.id) { await draw({ id: 'home', menu: 'home', html: V.home, w: 0 }); } return X.write(a === 'edit' ? b : ''); }
+    const [a, b] = X.parts(); if ((a === 'write' || a === 'edit') && db.write) { openMenu(false); if (!now.id) { await draw({ id: 'home', menu: 'home', html: V.home, w: 0 }); } return X.write(a === 'edit' ? b : '', a === 'write' ? X.parts().slice(1).join('/') : ''); }
     const r = route(); if (r.ask || !r.p && /^(login|write|edit|manage)$/.test(a) && r.id === 'home') history.replaceState(null, '', location.pathname);
     document.title = (r.t ? r.t + ' · ' : '') + title();
     if (r.c && r.c.sub && now.id !== r.id && here() === r.c && $('.pgr', main) && !main.classList.contains('out')) { more = 0; tagOn = ''; pick.off(); openMenu(false); return slide(r.c, r.id); }

@@ -11,10 +11,10 @@
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=64';
-import * as L from './lock.js?v=64';
-import * as R from './repo.js?v=64';
-import { PACK } from '../skin/pack.js?v=64';
+import { REPO } from './config.js?v=71';
+import * as L from './lock.js?v=71';
+import * as R from './repo.js?v=71';
+import { PACK } from '../skin/pack.js?v=71';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -113,7 +113,7 @@ export async function access(vpw, busy) {
 
 /* ---------- 고치기: 최신 목록을 읽고 → fn(A, B, 파일, 읽기) → 바뀐 것만 저장 ---------- */
 async function must(read, p) { const b = await read(p); if (!b) throw halt('본문 파일을 찾지 못해서 멈췄어요'); return b; }
-const derive = (A, B) => { A.site = clone(B.site); A.boards = clone(B.boards.filter(x => x.id === 'notice' || A.posts.some(p => p.board === x.id))); for (const x of A.boards) { if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); if (x.sub) x.sub = x.sub.filter(y => A.posts.some(p => p.board === x.id && p.sub === y.id)); } };   // 공개 글이 없는 카테고리는 방문자 목록에 이름도 안 넣음
+const derive = (A, B) => { A.site = clone(B.site); delete A.site.wr; A.boards = clone(B.boards.filter(x => x.id === 'notice' || A.posts.some(p => p.board === x.id))); for (const x of A.boards) { if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); if (x.sub) x.sub = x.sub.filter(y => A.posts.some(p => p.board === x.id && p.sub === y.id)); } };   // 공개 글이 없는 카테고리는 방문자 목록에 이름도 안 넣음
 async function raw(fn, busy, step) {
     let A, B, ps;
     const c = await R.commit(REPO, async read => {
@@ -364,4 +364,4 @@ export const refill = (o, step) => change(async (A, B, files) => {
 }, null, 1, step);
 
 /* 임시 저장: 주인 열쇠로 잠가서 이 기기에만 */
-export const draft = { get: async k => { const b = await L.dev.get('d:' + k); return b ? L.openJson(S.b, b) : null; }, set: async (k, v) => L.dev.set('d:' + k, await L.sealJson(S.b, v)), del: k => L.dev.del('d:' + k).catch(() => {}) };
+export const draft = { get: async k => { const b = await L.dev.get('d:' + k); return b ? L.openJson(S.b, b) : null; }, set: async (k, v) => L.dev.set('d:' + k, await L.sealJson(S.b, v)), del: k => L.dev.del('d:' + k).catch(() => {}), list: async () => { const l = []; for (const k of await L.dev.keys()) if (/^d:/.test(k)) { const v = await draft.get(k.slice(2)).catch(() => null); if (v) l.push([k.slice(2), v]); } return l.sort((a, b) => b[1].at - a[1].at); } };

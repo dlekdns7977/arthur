@@ -1,19 +1,19 @@
-/* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 이름 없는 대사의 주인) · 번역 크기 · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
-   저장 = site.cast { who, z, st: [{ tag, code 고친 틀(없으면 처음 틀), off }] } · 처음 것은 모양 묶음 안 (PK.cast) */
-import { esc, $, ic, seg, sw, unfold, pushed } from './kit.js?v=64';
-import * as EX from './sample.js?v=64';
+/* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 글쓰기에 늘 보임 · 이름 없는 대사 색의 주인) · 번역 크기 · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
+   저장 = site.cast { v 2, who, z, st: [{ tag, code 고친 틀(없으면 처음 틀), off }] } · 처음 것은 모양 묶음 안 (PK.cast) */
+import { esc, $, ic, seg, sw, unfold, pushed } from './kit.js?v=71';
+import * as EX from './sample.js?v=71';
 const NEW = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'], MAX = 60000;
 
 export function people(H, { run, off, r, paint }) {
 const PK = H.PK, base = () => PK.cast || { who: [], st: [], demo: {}, ex: [] }, now = () => Txt.cast(); let op = '';
-const edit = (fn, key) => run((A, B) => { const c = B.site.cast = B.site.cast || {}; c.who = c.who || base().who.map(x => ({ ...x })); c.st = c.st || base().st.map(x => ({ tag: x.tag })); fn(c); }, key);
+const edit = (fn, key) => run((A, B) => { const c = B.site.cast = B.site.cast || {}; if (!c.v) { c.who = H.X.cast(c, PK.cast).who.map(x => { const y = { ...x }; delete y.was; delete y.nm; return y; }); c.v = 2; } c.st = c.st || base().st.map(x => ({ tag: x.tag })); fn(c); }, key);
 const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disabled' : off()}>${ic(k)}<span>${n}</span></button>`, dots = (id, on) => `<button type="button" class="ib" data-a="op" aria-label="더 보기" aria-expanded="${on}">${ic('dots')}</button>`;
 const dot = (p, i) => `<label class="cdt" style="--c:${esc(Txt.hue(p) || '#8a867d')}"><input type="color" data-f="c" value="${esc(Txt.hue(p) || '#8a867d')}" aria-label="${esc(p.n || i + 1 + '번째 인물')} 색"${off()}></label>`;
 
 /* ── 인물 ── */
-const whoPan = i => { const l = now().who, p = l[i]; return `<label class="nt0 al0"><span>글 속 이름</span><input data-f="al" value="${esc((p.al || []).join(', '))}" placeholder="쉼표로 나눠요. 예: Rose, 로즈"${off()}></label>${sw('me', '이름 없는 대사는 이 사람 것', p.me, off())}${p.me ? sw('nm', '그 대사에도 이름 보이기', p.nm, off()) : ''}<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${act('del', 'bin', '지우기')}</div>`; };
-const whoRow = (p, i) => `<div class="cg${op === 'w' + i ? ' op' : ''}" data-id="w${i}"><div class="cr">${dot(p, i)}<input value="${esc(p.n)}" data-f="n" maxlength="40" placeholder="이름" aria-label="인물 이름" enterkeyhint="done"${off()}><span class="d">${p.me ? '기본' : ''}</span>${dots(i, op === 'w' + i)}</div><div class="co"><div>${op === 'w' + i ? whoPan(i) : ''}</div></div></div>`;
-const look = () => { const ex = base().ex || [], l = now().who; return l.map((p, i) => { const [a, b] = ex[i % (ex.length || 1)] || ['"…"', '…']; return p.me && !p.nm ? `${a}\n(${b})` : `${p.n || '이름'} | ${a}\n(${b})`; }).join('\n\n'); };
+const whoPan = i => { const l = now().who, p = l[i]; return `<label class="nt0 al0"><span>글 속 이름</span><input data-f="al" value="${esc((p.al || []).join(', '))}" placeholder="쉼표로 나눠요. 예: Rose, 로즈"${off()}></label>${sw('b', '글쓰기에 늘 보이기', p.b, off())}${sw('me', '이름 없는 대사를 이 사람 색으로', p.me, off())}<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${act('del', 'bin', '지우기')}</div>`; };
+const whoRow = (p, i) => `<div class="cg${op === 'w' + i ? ' op' : ''}" data-id="w${i}"><div class="cr">${dot(p, i)}<input value="${esc(p.n)}" data-f="n" maxlength="40" placeholder="이름" aria-label="인물 이름" enterkeyhint="done"${off()}><span class="d">${p.b ? '기본' : ''}</span>${dots(i, op === 'w' + i)}</div><div class="co"><div>${op === 'w' + i ? whoPan(i) : ''}</div></div></div>`;
+const look = () => { const ex = base().ex || [], l = now().who; return l.map((p, i) => { const [a, b] = ex[i % (ex.length || 1)] || ['"…"', '…']; return p.me ? `${a}\n(${b})` : `${p.n || '이름'} | ${a}\n(${b})`; }).join('\n\n'); };
 
 /* ── 상태창 ── */
 const demo = s => (base().demo || {})[s.tag] || `<${s.tag} ${Txt.st.keys(s.code || '').map(k => `${k}="${k}"`).join(' ')} />`, first = s => base().st.find(x => x.tag === s.tag);
@@ -36,7 +36,7 @@ async function click(e) {
     const q = s => e.target.closest(s), g = q('.cg'), id = g && g.dataset.id, i = id && +id.slice(1); let x;
     if (x = q('[data-m=talk]')) { x.disabled = true; H.say('예시 글을 넣는 중이에요', 1); try { await EX.putTalk(H.X, PK, f => H.say('예시 글을 넣는 중이에요', 1, 0, f)); H.sync(); draw(); H.say('Log › Talk 에 넣었어요'); } catch (er) { x.disabled = false; H.oops(er); } return; }
     if (x = q('[data-k=z]')) { if (off()) return; edit(c => { c.z = +x.dataset.v; }); pushed([...x.parentElement.children], y => y === x); return again(); }
-    if (x = q('[data-t]')) { const t = x.dataset.t, y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); edit(c => { const p = c.who[i]; if (t === 'me') c.who.forEach(z => { delete z.me; }); if (y) p[t] = 1; else delete p[t]; }); return t === 'me' ? setTimeout(draw, 260) : again(); }
+    if (x = q('[data-t]')) { const t = x.dataset.t, y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); edit(c => { const p = c.who[i]; if (t === 'me') c.who.forEach(z => { delete z.me; }); if (y) p[t] = 1; else delete p[t]; }); return setTimeout(draw, 260); }
     if (!(x = q('[data-a]'))) return; const a = x.dataset.a;
     if (a === 'op') return toggle(id);
     if (a === 'add') { const n = now().who.length; edit(c => { c.who.push({ n: '', al: [], c: NEW[n % NEW.length] }); }); op = 'w' + n; draw(); const f = $(`#cst [data-id=w${n}] [data-f=n]`); if (f) f.focus(); return; }

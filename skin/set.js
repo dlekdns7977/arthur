@@ -1,8 +1,8 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Character(cast.js) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=64';
-import * as EX from './sample.js?v=64';
-import { people } from './cast.js?v=64';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=71';
+import * as EX from './sample.js?v=71';
+import { people } from './cast.js?v=71';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['cast', 'Character'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -80,7 +80,10 @@ PK0.el.addEventListener('click', e => { const b = e.target.closest('[data-in],[d
 const r = (t, d, a, b, al) => `<div class="st1"><div><b>${t}</b><p>${d}</p></div><button type="button" class="btn" data-m="${a}"${al ? '' : off()}>${b}</button></div>`;
 const bkDay = () => { const d = kept('bk'); return '글, 사진, 음악을 전부 파일로 받고, 그 파일로 되살려요' + (d ? '<br>마지막으로 받은 날 ' + esc(H.dayS(d)) : ''); };
 const home = () => { const s = H.db().site, L = { recent: 1, gallery: 1, ...s.look }, n = picked().length; return `<div class="sheet g" id="hm"><p class="lb">첫 화면</p>${sw('recent', '글 보이기', L.recent)}${L.recent ? `<div class="ln"><span>보일 글</span>${seg('rec', [['', '최신 글'], ['1', '고른 글']], recOf().on ? '1' : '')}</div>${recOf().on ? r('고른 글', n ? n + '개' : '아직 없어서 최신 글이 보여요', 'rec', '고르기') : ''}` : ''}${sw('gallery', '갤러리 보이기', L.gallery)}</div>`; };
-const blog = () => { const s = H.db().site; return `${home()}<div class="sheet g"><label class="f1"><span>블로그 이름</span><input id="sn" value="${esc(H.title())}" maxlength="60"${off()}></label><label class="f1"><span>첫 문장</span><textarea id="sl" rows="3" placeholder="${esc(H.PK.line || '')}"${off()}>${esc(s.sub || '')}</textarea></label>
+/* 새 글의 처음 값 = site.wr { b 메뉴('*' = 보던 메뉴 · 없으면 log), p 0 공개 · 1 비공개 · 2 잠금, t 캐릭터 대사 } */
+const wr = () => H.db().site.wr || {}, spots = () => H.X.flat(bs()), wrName = () => wr().b === '*' ? '보던 메뉴' : (spots().find(x => x.id === (wr().b || 'log')) || { name: 'Log' }).name;
+const fresh = () => `<div class="sheet g" id="wf"><p class="lb">새 글을 쓸 때</p>${r('메뉴', mix(wrName()), 'wrb', '바꾸기')}<div class="ln"><span>누가</span>${seg('wrp', [[0, '공개'], [2, '잠금'], [1, '비공개']], wr().p == null ? 1 : wr().p)}</div>${sw('wrt', '캐릭터 대사', wr().t, off())}</div>`;
+const blog = () => { const s = H.db().site; return `${home()}${fresh()}<div class="sheet g"><label class="f1"><span>블로그 이름</span><input id="sn" value="${esc(H.title())}" maxlength="60"${off()}></label><label class="f1"><span>첫 문장</span><textarea id="sl" rows="3" placeholder="${esc(H.PK.line || '')}"${off()}>${esc(s.sub || '')}</textarea></label>
 <div class="st1"><img class="ico" alt="" src="${iconU || 'icon.png?v=' + (+s.icon || 0)}"><div><b>웹앱 아이콘</b><p>홈 화면에 추가했을 때 보이는 그림이에요. 이 그림만 누구나 볼 수 있어요.</p></div><button type="button" class="btn" data-m="icon"${off()}>바꾸기</button></div>${r('음악', `노래 ${(s.songs || []).length}곡`, 'bgm', '고치기')}${r('디자인', '배경 · 색 · 목록 모양', 'design', '고치기')}${EX.has(H.db()) ? r('예시 글', '예시로 넣은 메뉴와 글, 사진을 한 번에 지워요', 'exout', '예시 지우기') : r('예시 글', '목록 모양마다 글이나 사진을 3개씩 넣어 봐요', 'exin', '예시 넣기')}<div class="st1"><div><b>백업</b><p>${bkDay()}</p></div><span class="ibs"><button type="button" class="ib" data-m="zip" aria-label="백업 받기" title="받기">${ic('save')}</button><button type="button" class="ib" data-m="unzip" aria-label="백업 되살리기" title="되살리기"${off()}>${ic('up')}</button></span></div></div>`; };
 const s0 = () => H.db().site, lkRows = () => { const s = H.db().site, y = D.lockOf('').base; return `<div class="sheet g" id="lkx"><p class="lb">잠긴 글 · 사진</p>${r('기본 비밀번호', y ? '비밀번호를 따로 안 적고 잠근 것은 전부 이걸로 열려요' : '정해 두면 잠글 때마다 안 적어도 돼요', 'lpw', y ? '바꾸기' : '정하기')}${r('문구', esc(D.lkText()).replace(/\n/g, '<br>'), 'lkt', '바꾸기')}<div class="st1">${s.lki ? `<img class="ico lki" alt="" data-pic="${esc(s.lki)}" data-small>` : `<span class="ico lki">${ic('lock')}</span>`}<div><b>대표 사진</b><p>잠긴 사진과 글은 이 그림으로 가려져요</p></div>${s.lki ? `<button type="button" class="btn" data-m="lkx"${off()}>빼기</button>` : ''}<button type="button" class="btn" data-m="lki"${off()}>${s.lki ? '바꾸기' : '고르기'}</button></div></div>`; };
 const key = () => { const w = H.db().write, open = !!D.S.cfg.a.k; return `<div class="sheet g">${r('방문자', open ? '누구나 볼 수 있어요' : '비밀번호를 아는 사람만 볼 수 있어요', 'vpw', open ? '비밀번호 걸기' : '바꾸기')}${open ? '' : r('비밀번호 없애기', '누구나 볼 수 있게 돼요', 'vopen', '없애기')}${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>${lkRows()}`; };
@@ -100,6 +103,7 @@ main.addEventListener('click', async e => {
             const y = m === 'exin'; if (!y && !await UI.yes('예시를 전부 지울까요?\n예시 글을 고쳤어도 같이 지워져요. 직접 쓴 글은 그대로 있어요.', { danger: 1, ok: '지우기' })) return; x.disabled = true; H.say(y ? '예시를 넣는 중이에요' : '예시를 지우는 중이에요', 1);
             try { if (y) await EX.put(H.X, H.PK, (t, f) => H.say(t, 1, 0, f)); else await D.unsample(); H.sync(); paint(); H.say(y ? '예시를 넣었어요. 메뉴에서 둘러보세요' : '예시를 지웠어요'); } catch (er) { x.disabled = false; H.oops(er); } return;
         }
+        if (m === 'wrb') { const v = await UI.ask({ title: '새 글이 들어갈 메뉴', choices: [...spots().map(x => [x.id, x.name]), ['*', '보던 메뉴']] }); if (v && run((A, B) => { B.site.wr = { ...B.site.wr, b: v }; })) paint(); return; }
         if (m === 'rec') { rq = ''; drawRec(); return PK0.open(); }
         if (m === 'lkx') { run((A, B) => { delete B.site.lki; }); return paint(); }
         if (m === 'lki') { const [f] = await pickFile('image/*'); if (!f) return; const o = await UI.photo(1); if (!o) return; try { const [u] = await D.upload([f], (i, n, v) => H.say(sending(i, n), 1, 0, v), o.keep); if (run((A, B) => { B.site.lki = u; })) { H.hush(); paint(); H.say('대표 사진을 바꿨어요'); } } catch (er) { H.oops(er); } return; }
@@ -108,12 +112,17 @@ main.addEventListener('click', async e => {
             const was = D.lockOf('').base, v = await UI.ask({ title: '잠글 때 쓰는 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요. 짧은 숫자는 컴퓨터로 금방 맞힐 수 있어서, 낱말을 이어 쓰면 훨씬 안전해요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
             x.disabled = true; H.say('새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
         }
-        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=64')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=64')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=71')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=71')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }
     if (x = q('[data-add]')) { const k = x.dataset.add, n = await ask(k === 'gal' ? '새 갤러리 메뉴' : k ? '새 HTML 메뉴' : '새 글 메뉴'); if (!n) return; const id = slug(n, bs().map(b => b.id)); redo(() => run((A, B) => { B.boards.push({ id, name: n, ...(k ? { k } : {}) }); })); return; }
+    if (q('#wf') && H.db().write) {
+        if (x = q('[data-t]')) { const y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); run((A, B) => { B.site.wr = { ...B.site.wr, t: y ? 1 : 0 }; }); }
+        if (x = q('[data-k]')) { const v = +x.dataset.v; run((A, B) => { B.site.wr = { ...B.site.wr, p: v }; }); pushed([...x.parentElement.children], y => y === x); }
+        return;
+    }
     if (q('#hm') && H.db().write) {
         if (x = q('[data-t]')) { const t = x.dataset.t, y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); run((A, B) => { B.site.look = { ...B.site.look, [t]: y ? 1 : 0 }; }); return t === 'recent' ? setTimeout(paint, 260) : 0; }
         if (x = q('[data-k=rec]')) { const y = !!x.dataset.v; run((A, B) => { B.site.rec = { ...B.site.rec, on: y ? 1 : 0 }; }); paint(); if (y && !picked().length) { rq = ''; drawRec(); PK0.open(); } return; }

@@ -1,6 +1,6 @@
 /* 글 기호 → 화면. 빈 줄 = 문단 나누기 · 이어진 줄은 한 문단
    Txt.render(글, { chars }) → { html, blocks }   chars = { 이름표: { name 보이는 이름, img, c 색, me 내 쪽 } }
-   talk 1 = 캐릭터 글: 이름 | "대사" · 다음 줄 (번역) · 이름 없는 대사 + 번역 = 기본 인물 · <상태창 …/> (status.js) · 인물 = Txt.cast() → { who: [{ n, al 글 속 이름들, c 색, me 이름 없는 대사의 주인, nm 이름도 보이기 }], z 번역 크기, st 상태창 틀 }
+   talk 1 = 캐릭터 글: 이름 | "대사" · 다음 줄 (번역) · 이름 없는 대사 + 번역 = 기본 인물 색만 (이름은 안 붙임) · <상태창 …/> (status.js) · 인물 = Txt.cast() → { who: [{ n, al 글 속 이름들, c 색, me 이름 없는 대사 색의 주인, b 글쓰기에 늘 보임 }], z 번역 크기, st 상태창 틀 }
    사진 = ![설명](pic:<번호>/<이름>/<열쇠>) · 바깥 주소 사진은 안 그림 */
 (function () {
     'use strict';
@@ -76,7 +76,7 @@
     /* 한 줄 → { n 보일 이름, c 색, t 대사, p 앞 기호 } · 이름 없는 따옴표는 다음에 (번역) 이 있을 때만 */
     function say(t, next) {
         var m = DLG.exec(t); if (m) { var n = (m[1] || m[2]).trim(), p = who(n); return { n: n, c: hue(p) || etc(n), t: m[3], p: t.slice(0, t.length - m[3].length) }; }
-        if (QT.test(t) && TR.test(next || '')) { var b = (cast().who || []).find(function (x) { return x.me; }); return { n: b && b.nm ? b.n : '', c: hue(b), t: t, p: '' }; } return null;
+        if (QT.test(t) && TR.test(next || '')) { var b = (cast().who || []).find(function (x) { return x.me; }); return { n: '', c: hue(b), t: t, p: '' }; } return null;
     }
     var after = function (L, i) { for (var j = i + 1; j < L.length; j++) if (L[j].trim()) return j; return -1; }, nextOf = function (L, i) { var j = after(L, i); return j < 0 ? '' : L[j].trim(); };
     /* 이미지 키워드 {{img::…}} · {{이미지}} 는 여기서 안 씀 → 그림도 글자도 안 나옴 (혼자 있는 줄은 줄째) */
@@ -84,10 +84,21 @@
     var bare = function (s) { return String(s || '').replace(/\r/g, '').replace(PL, '').replace(PI, ''); };
     /* 캐릭터 글인지: { say 대사 수, st 상태창 수, no 등록 안 한 이름들 } (아니면 null) */
     function talkIn(src) {
-        var L = bare(src).split('\n'), o = { say: 0, st: 0, no: [] };
-        for (var i = 0; i < L.length; i++) { var k = window.Txt.st ? window.Txt.st.lines(L, i) : 0; if (k) { o.st++; i += k - 1; continue; } var t = L[i].trim(), m = DLG.exec(t); if (m ? /^["“]/.test(m[3]) : say(t, nextOf(L, i))) { o.say++; if (m && !who(m[1] || m[2]) && o.no.indexOf((m[1] || m[2]).trim()) < 0) o.no.push((m[1] || m[2]).trim()); } }
+        var o = { say: 0, st: 0, no: [] };
+        each(bare(src).split('\n'), function (s, n) { o.say++; if (n && !who(n) && o.no.indexOf(n) < 0) o.no.push(n); }, function () { o.st++; });
         return o.say || o.st ? o : null;
     }
+    /* 대사 줄마다 fn(say 결과, 이름, 줄 번호) · 상태창마다 st() · ``` 안은 건너뜀 */
+    function each(L, fn, st) {
+        var f = false; for (var i = 0; i < L.length; i++) { var t = L[i].trim(); if (/^```/.test(t)) { f = !f; continue; } if (f) continue;
+            var k = window.Txt.st ? window.Txt.st.lines(L, i) : 0; if (k) { if (st) st(); i += k - 1; continue; } var m = DLG.exec(t), s = say(t, nextOf(L, i)); if (s && (!m || /^["“]/.test(m[3]))) fn(s, m ? (m[1] || m[2]).trim() : '', i); }
+    }
+    /* 글에 나온 사람: { none 이름 없는 대사 수, l: [{ n 이름, c 색, k 대사 수 }] } */
+    function castIn(src) {
+        var o = { none: 0, l: [] }; each(String(src || '').split('\n'), function (s, n) { if (!n) { o.none++; return; } var p = who(n), nm = p ? p.n : n, x = o.l.find(function (y) { return y.n === nm; }); if (x) x.k++; else o.l.push({ n: nm, c: s.c, k: 1 }); }); return o;
+    }
+    /* 이름 없는 대사를 전부 n 의 대사로 */
+    function named(src, n) { var L = String(src || '').split('\n'); each(L, function (s, m, i) { if (!m) L[i] = L[i].replace(/^\s*/, '$&' + n.replace(/\$/g, '$$$$') + ' | '); }); return L.join('\n'); }
 
     // 나레이션 문단을 끊는 줄 (다른 덩어리의 시작)
     var SPECIAL = /^(```|\+\+\+(\s|$)|-{3,}$|\*{3,}$|_{3,}$|#{1,3}(?!#)\S|#{1,3}\s|@@|!\[[^\]]*\]\([^)\s]+\)$|♪\s|>(\s|$)|\[[^:\]\n]{1,20}[:：]|[-•]\s|\*\s)/;
@@ -213,5 +224,5 @@
         return { html: out.join('\n'), blocks: blocks };
     }
 
-    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, bare: bare, cast: function () { return null; } };
+    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, castIn: castIn, named: named, bare: bare, cast: function () { return null; } };
 })();

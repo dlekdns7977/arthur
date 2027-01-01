@@ -43,4 +43,4 @@ async function tx(mode, fn, again) {
     try { const d = await soon(box()); return await new Promise((ok, no) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); }
     catch (e) { db = null; if (again === 2) throw e; await new Promise(r => setTimeout(r, 250)); return tx(mode, fn, (again || 0) + 1); }   // 아이폰: 오래 뒤에 있다 오면 연결이 끊겨 있음
 }
-export const dev = { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)) };
+export const dev = { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), keys: () => tx('readonly', s => s.getAllKeys()) };
