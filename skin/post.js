@@ -1,8 +1,8 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=57';
-import * as M from '../engine/marks.js?v=57';
+import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=60';
+import * as M from '../engine/marks.js?v=60';
 const DEF = { f: 'ko', s: 15.5, l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];
@@ -44,8 +44,8 @@ async function act(a) {
     if (a === 'view') return openView(); if (a === 'brush') return pinBar(!pinned); if (a === 'up') return scrollTo({ top: 0, behavior: 'smooth' });
     if (a === 'bin') return H.kill([p.id], () => { location.hash = H.cid(p); });
     if (a === 'more') {
-        const c = await UI.ask({ title: p.title, choices: [['hide', p.hidden || p.at ? '공개로 바꾸기' : '비공개로 바꾸기'], ['move', '카테고리 옮기기'], ['pin', p.pin ? '맨 위 고정 풀기' : '목록 맨 위에 고정'], ['heart', p.hr ? '하트 빼기' : '하트'], ['link', '주소 복사']] }); if (!c) return;
-        if (c === 'hide') return H.hide([p.id], !(p.hidden || p.at)); if (c === 'move') return H.move([p.id]);
+        const c = await UI.ask({ title: p.title, choices: [['who', '공개 · 잠금 · 비공개'], ['move', '카테고리 옮기기'], ['pin', p.pin ? '맨 위 고정 풀기' : '목록 맨 위에 고정'], ['heart', p.hr ? '하트 빼기' : '하트'], ['link', '주소 복사']] }); if (!c) return;
+        if (c === 'who') return H.who([p.id]); if (c === 'move') return H.move([p.id]);
         if (c === 'pin' || c === 'heart') { const k = c === 'pin' ? 'pin' : 'hr', on = !p[k]; try { D.patch([p.id], { [k]: on ? 1 : 0 }); H.sync(); H.say(c === 'pin' ? on ? '맨 위에 고정했어요' : '고정을 풀었어요' : on ? '하트했어요' : '하트를 뺐어요'); } catch (e) { H.oops(e); } }
         if (c === 'link') { const u = location.href.split('#')[0] + '#' + p.board + '/' + p.n; try { await navigator.clipboard.writeText(u); H.say('주소를 복사했어요'); } catch (e) { UI.say(u); } }
     }

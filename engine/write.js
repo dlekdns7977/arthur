@@ -130,8 +130,8 @@
                     '<input class="wr-chk" value="' + esc(k) + '" placeholder="이름표"><input class="wr-chn" value="' + esc(c.name || '') + '" placeholder="보이는 이름"><input type="color" class="wr-chc" value="' + esc(/^#[0-9a-f]{6}$/i.test(c.c || '') ? c.c : '#666666') + '" aria-label="대사 색"><button type="button" class="wr-chm' + (c.me ? ' on' : '') + '" data-a="chme">내 쪽</button><button type="button" class="wr-chx" data-a="chdel" aria-label="빼기">' + ic('x') + '</button></div>';
             }).join('');
             $('.wr-set').innerHTML =
-                '<div class="wr-sr"><label>누가</label><div class="wr-seg"><button type="button" data-a="pub0"' + (!S.hidden && !S.lock ? ' class="on"' : '') + '>공개</button><button type="button" data-a="pub2"' + (S.lock ? ' class="on"' : '') + '>잠금</button><button type="button" data-a="pub1"' + (S.hidden ? ' class="on"' : '') + '>비공개</button></div>' + (S.lock ? '' : '<small>비공개는 주인만 볼 수 있어요</small>') + '</div>' +
-                (S.lock ? '<div class="wr-sr wr-lk"><label>비밀번호</label><div><input class="wr-pw" value="' + esc(S.pw) + '" placeholder="' + (C.basePw() ? '비워 두면 기본 비밀번호' : '이 글을 열 비밀번호') + '" aria-label="이 글의 비밀번호" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><small>제목과 날짜는 모두에게 보이고, 본문은 비밀번호를 넣어야 열려요</small></div></div>' : '') +
+                '<div class="wr-sr"><label>누가</label>' + whoSeg('pub', S) + (S.lock ? '' : '<small>비공개는 주인만 볼 수 있어요</small>') + '</div>' +
+                (S.lock ? pwRow('wr-pw', S.pw, '이 글을 열 비밀번호', '제목과 날짜는 모두에게 보이고, 본문은 비밀번호를 넣어야 열려요') : '') +
                 '<div class="wr-sr"><label>어디</label><div class="wr-where"><select class="wr-board">' + boards().map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === S.board ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
                     '<button type="button" class="wr-sq" data-a="newboard" title="카테고리 추가">' + ic('plus') + '</button><input type="date" class="wr-date" value="' + esc(S.date) + '"></div></div>' +
                 '<div class="wr-sr"><label>표시</label><div class="wr-chips"><button type="button" data-a="pin"' + (S.pin ? ' class="on"' : '') + '>고정</button><button type="button" data-a="sched"' + (S.at ? ' class="on"' : '') + '>시간 지정</button>' +
@@ -155,7 +155,7 @@
             var l = Object.keys(n).filter(function (t) { return S.tags.indexOf(t) < 0 && t.toLowerCase().indexOf(q) > -1; }).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 10);
             bx.hidden = !l.length; bx.innerHTML = l.map(function (t) { return '<button type="button" data-a="tagadd" data-t="' + esc(t) + '">#' + esc(t) + '</button>'; }).join('');
         }
-        W.addEventListener('input', function (e) { var t = e.target.classList; if (t.contains('gp-at')) GO.at = e.target.value; if (t.contains('gp-m')) GO.keep = !e.target.checked; if (t.contains('gp-d')) GO.date = e.target.value; if (t.contains('gp-g')) GO.tags = e.target.value; if (e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); });   // 갤러리 칸은 쓰던 글과 따로
+        W.addEventListener('input', function (e) { var t = e.target.classList; if (t.contains('gp-at')) GO.at = e.target.value; if (t.contains('gp-m')) GO.keep = !e.target.checked; if (t.contains('gp-d')) GO.date = e.target.value; if (t.contains('gp-g')) GO.tags = e.target.value; if (t.contains('gp-pw')) GO.pw = e.target.value; if (e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); });   // 갤러리 칸은 쓰던 글과 따로
         ['focusin', 'focusout', 'change', 'keydown'].forEach(function (n) { W.addEventListener(n, function (e) { if (e.target.closest && e.target.closest('[data-pane="up"]')) e.stopImmediatePropagation(); }); });
         W.addEventListener('focusin', function (e) { if (e.target.classList.contains('wr-tagin')) tagHint(); });
         W.addEventListener('pointerdown', function (e) { if (e.target.closest('.wr-tagsg')) e.preventDefault(); });
@@ -254,7 +254,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=57'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=60'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;
@@ -321,8 +321,12 @@
         }
         if (C.press) C.press(W, '.wr-gi', function (b) { goPost(b.getAttribute('data-p'), b).catch(function (er) { UI.say(er.message); }); });
 
+        // 공개 · 잠금 · 비공개 (글 · 사진 같이 씀)
+        function whoSeg(k, o) { return '<div class="wr-seg">' + [[0, '공개', !o.hidden && !o.lock], [2, '잠금', o.lock], [1, '비공개', o.hidden]].map(function (x) { return '<button type="button" data-a="' + k + x[0] + '"' + (x[2] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
+        function pwRow(c, v, t, s) { return '<div class="wr-sr wr-lk"><label>비밀번호</label><div><input class="' + c + '" value="' + esc(v) + '" placeholder="' + (C.basePw() ? '비워 두면 기본 비밀번호' : t) + '" aria-label="' + t + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><small>' + s + '</small></div></div>'; }
+
         /* ---------- 갤러리에 올리기 ---------- */
-        var GP = [], GO = { keep: false, cover: 0, pile: false, hidden: false, date: C.today(), tags: '', at: '' };
+        var GP = [], GO = { keep: false, cover: 0, pile: false, hidden: false, lock: false, pw: '', date: C.today(), tags: '', at: '' };
         function galPics() {
             $('.wr-gp').innerHTML = GP.map(function (x, i) { return '<div class="gp' + (GO.pile && GP.length > 1 && i === GO.cover ? ' on' : '') + '" data-i="' + i + '"><button type="button" data-a="gcov" aria-label="' + (i + 1) + '번째 사진"><img alt="" src="' + x.u + '"></button><button type="button" class="gp-x" data-a="gdel" aria-label="빼기">' + ic('x') + '</button></div>'; }).join('') +
                 '<button type="button" class="gp-add' + (GP.length ? '' : ' big') + '" data-a="gadd">' + ic('plus') + '<span>' + (GP.length ? '더' : '사진 고르기') + '</span></button>';
@@ -333,7 +337,7 @@
             var pl = C.places(); if (!pl.some(function (x) { return x[0] === GO.at; })) GO.at = pl[0][0];
             var seg = function (k, on, a, b) { return '<div class="wr-seg"><button type="button" data-a="' + k + '0"' + (on ? '' : ' class="on"') + '>' + a + '</button><button type="button" data-a="' + k + '1"' + (on ? ' class="on"' : '') + '>' + b + '</button></div>'; };
             $('.gp-set').innerHTML = '<div class="wr-sr"><label>어디</label><div class="wr-where"><select class="gp-at">' + pl.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === GO.at ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select><input type="date" class="gp-d" value="' + esc(GO.date) + '"></div></div>' +
-                '<div class="wr-sr"><label>누가</label>' + seg('ghid', GO.hidden, '공개', '비공개') + '</div>' +
+                '<div class="wr-sr"><label>누가</label>' + whoSeg('gw', GO) + '</div>' + (GO.lock ? pwRow('gp-pw', GO.pw, '이 사진을 열 비밀번호', '목록에는 대표 사진이 보이고, 진짜 사진은 비밀번호를 넣어야 열려요') : '') +
                 '<div class="wr-sr gp-pile"><label>묶기</label>' + seg('gpil', GO.pile, '한 장씩', '하나로 묶기') + (GO.pile ? '<small>위에서 누른 사진이 표지가 돼요</small>' : '') + '</div>' +
                 '<div class="wr-sr"><label>태그</label><div class="wr-tags"><input class="wr-tagin gp-g" placeholder="태그 (선택) · 쉼표로 나눠요" autocomplete="off" value="' + esc(GO.tags) + '"></div></div>' +
                 '<label class="ck"><input type="checkbox" class="gp-m"' + (GO.keep ? '' : ' checked') + '><em>메타데이터 지우기</em><small>' + UI.meta + '</small></label>';
@@ -341,9 +345,9 @@
         }
         function galAdd(fs) { fs.forEach(function (f) { GP.push({ f: f, u: URL.createObjectURL(f) }); }); galPics(); }
         async function galSend() {
-            if (saving) return; if (!GP.length) return run('gadd'); saving = true; W.classList.add('busy'); var n = GP.length, me = W, say = function (t) { if (W === me) $('.wr-upst').textContent = t; };
+            if (saving) return; if (!GP.length) return run('gadd'); if (GO.lock && !GO.pw.trim() && !C.basePw()) { $('.gp-pw').focus(); $('.wr-upst').textContent = '잠글 비밀번호를 넣어 주세요'; return; } saving = true; W.classList.add('busy'); var n = GP.length, me = W, say = function (t) { if (W === me) $('.wr-upst').textContent = t; };
             try {
-                var h = await C.gallery(GP.map(function (x) { return x.f; }), { at: GO.at, date: GO.date || C.today(), hidden: GO.hidden, pile: GO.pile && n > 1, cover: GO.cover, keep: GO.keep, title: $('.gp-t').value.trim(), summary: $('.gp-s').value.trim(), tags: GO.tags.split(',').map(function (t) { return t.trim().replace(/^#/, ''); }).filter(Boolean) }, function (i, m, f) { say('올리는 중 ' + i + '/' + m); gauge(f); });
+                var h = await C.gallery(GP.map(function (x) { return x.f; }), { at: GO.at, date: GO.date || C.today(), hidden: GO.hidden, lock: GO.lock, pw: GO.pw.trim(), pile: GO.pile && n > 1, cover: GO.cover, keep: GO.keep, title: $('.gp-t').value.trim(), summary: $('.gp-s').value.trim(), tags: GO.tags.split(',').map(function (t) { return t.trim().replace(/^#/, ''); }).filter(Boolean) }, function (i, m, f) { say('올리는 중 ' + i + '/' + m); gauge(f); });
                 saving = false; if (W === me) await leave(h, '사진 ' + n + '장을 올렸어요');
             } catch (er) { console.error('[gallery]', er); saving = false; if (W !== me) return; gauge(); W.classList.remove('busy'); galPics(); UI.say('올리지 못했어요.\n' + er.message); }
         }
@@ -388,7 +392,8 @@
             if (a === 'pub') return TAB === 'up' ? galSend() : publish();
             if (a === 'gadd') return pickFiles('image/*', true, galAdd);
             if (a === 'gdel' || a === 'gcov') { var gi = +b.closest('.gp').getAttribute('data-i'); if (a === 'gcov') { if (GO.pile) GO.cover = gi; } else { URL.revokeObjectURL(GP[gi].u); GP.splice(gi, 1); if (GO.cover > gi || GO.cover >= GP.length) GO.cover = Math.max(0, GO.cover - 1); } return galPics(); }
-            if (/^g(hid|pil)[01]$/.test(a)) { GO[a.slice(0, 4) === 'ghid' ? 'hidden' : 'pile'] = a.slice(-1) === '1'; return galSet(); }
+            if (/^gpil[01]$/.test(a)) { GO.pile = a.slice(-1) === '1'; return galSet(); }
+            if (/^gw[012]$/.test(a)) { GO.hidden = a === 'gw1'; GO.lock = a === 'gw2'; galSet(); if (GO.lock) $('.gp-pw').focus(); return; }
             if (a === 'set') { var sp = $('.wr-set'); sp.hidden = !sp.hidden; b.classList.toggle('on', !sp.hidden); if (!sp.hidden) setPanel(); return; }
             // 발행 설정
             if (/^pub[012]$/.test(a)) { S.hidden = a === 'pub1'; S.lock = a === 'pub2'; upd(); if (S.lock) $('.wr-pw').focus(); return; }

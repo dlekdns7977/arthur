@@ -1,16 +1,16 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=57';
-import { tools } from './post.js?v=57';
-import { setting, SEED } from './set.js?v=57';
-import { music } from './bgm.js?v=57';
-import { picker } from './pick.js?v=57';
-import { prof2 } from './sample.js?v=57';
-import { duo, ID } from './duo.js?v=57';
-import { prm, PID } from './prm.js?v=57';
-import { banner } from './bnr.js?v=57';
-import { face } from '../engine/card.js?v=57';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=60';
+import { tools } from './post.js?v=60';
+import { setting, SEED } from './set.js?v=60';
+import { music } from './bgm.js?v=60';
+import { picker } from './pick.js?v=60';
+import { prof2 } from './sample.js?v=60';
+import { duo, ID } from './duo.js?v=60';
+import { prm, PID } from './prm.js?v=60';
+import { banner } from './bnr.js?v=60';
+import { face } from '../engine/card.js?v=60';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -80,7 +80,7 @@ menu.addEventListener('click', e => {
 });
 
 /* ── 화면들 ── */
-const did = p => ` data-id="${esc(p.id)}"`, cov = p => p.lk ? site().lki || '' : p.img, np = p => !cov(p) || ((cat(p.board) || {}).b || {}).np, hrt = p => p.hr ? `<span class="hh" aria-label="하트">${ic('heart')}</span>` : '', pin = p => p.pin ? `<span class="hh p" aria-label="고정">${ic('pin')}</span>` : '';
+const did = p => ` data-id="${esc(p.id)}"`, shutP = p => p.lk && p.ph && !p.img, cov = p => p.lk && (!p.ph || !p.img) ? site().lki || '' : p.img, np = p => !cov(p) || ((cat(p.board) || {}).b || {}).np, hrt = p => p.hr ? `<span class="hh" aria-label="하트">${ic('heart')}</span>` : '', pin = p => p.pin ? `<span class="hh p" aria-label="고정">${ic('pin')}</span>` : '';
 const thumb = (p, x) => pic({ img: cov(p) }, x), go1 = (p, c) => `<a class="${c}"${did(p)} href="${esc(href(p))}"`;   // 글로 가는 줄
 const item = (p, at) => `${go1(p, np(p) ? 'item no' : 'item')}><div><b>${esc(p.title)}${pv(p)}${pin(p)}${hrt(p)}</b><div class="mt"><span class="d">${dayS(p.date)}</span>${at === cid(p) ? '' : `<span class="d">${esc(cname(p))}</span>`}</div>${sum(p) ? `<p>${esc(sum(p))}</p>` : ''}</div>${np(p) ? '' : `<div class="im">${thumb(p)}</div>`}</a>`;
 const lineHtml = () => line().split('\n').map((l, i) => `<b style="--i:${i}">${esc(l) || '&nbsp;'}</b>`).join('');
@@ -94,17 +94,18 @@ const L = {
 };
 /* HTML 메뉴: 빗금 띠 하나 + 한 사람에 한 칸 (칸 = 글의 맨 윗부분 · 못 만든 글은 사진 + 이름) */
 const prof = l => `<div class="hp0"><i class="tape"></i><div class="two">${l.map(p => `${go1(p, p.cd ? 'who' : 'who pl0')} aria-label="${esc(p.title)}">${p.cd ? face(p.cd, p.ai ? '' : p.img) : `<span class="im">${cov(p) ? thumb(p, 'data-full') : p.lk ? `<span class="no">${ic('lock')}</span>` : ''}</span><b>${esc(p.title)}</b>${p.summary ? `<span class="s">${esc(p.summary)}</span>` : ''}`}${p.hidden || p.at || p.lk || p.pin || p.hr ? `<span class="fl">${pv(p)}${pin(p)}${hrt(p)}</span>` : ''}</a>`).join('')}</div></div>`;
-const bdg = p => (p._c > 1 ? `<span class="cn">${ic('pile')}${p._c}</span>` : '') + (p.hr ? `<span class="hh">${ic('heart')}</span>` : '');
-const phb = (p, x) => `<button class="ph"${did(p)} type="button" data-n="${p.n}" aria-label="${esc(p.title || '사진')} 크게 보기">${x}</button>`;
-const ph = p => phb(p, `<img alt="${esc(p.title)}" data-pic="${esc(p.img)}" data-small${p.w ? ` style="aspect-ratio:${+p.w}/${+p.h}"` : ''}>${bdg(p)}`);
-const cph = p => phb(p, `<span class="im">${pic(p)}${bdg(p)}</span><span class="pc"><b>${esc(p.title)}</b><span class="d">${dayS(p.date)}</span></span>`);
+const bdg = p => { const f = p.hidden ? 'eyex' : p.lk && !shutP(p) ? 'lock' : ''; return f || p._c > 1 ? `<span class="cn">${f ? ic(f) : ''}${p._c > 1 ? ic('pile') + p._c : ''}</span>` : ''; }, hb = p => bdg(p) + (p.hr ? `<span class="hh">${ic('heart')}</span>` : '');
+const phb = (p, x) => `<button class="ph"${did(p)} type="button" data-n="${p.n}" aria-label="${esc(p.title || '사진')} ${shutP(p) ? '비밀번호로 열기' : '크게 보기'}">${x}</button>`;
+const key0 = p => shutP(p) ? `<span class="kl${cov(p) ? '' : ' no'}">${ic('lock')}</span>` : '', face0 = p => cov(p) ? thumb(p) : '';   // 잠긴 사진 = 대표 사진 + 자물쇠
+const ph = p => phb(p, shutP(p) ? face0(p) + key0(p) + hb(p) : `<img alt="${esc(p.title)}" data-pic="${esc(p.img)}" data-small${p.w ? ` style="aspect-ratio:${+p.w}/${+p.h}"` : ''}>${hb(p)}`);
+const cph = p => phb(p, `<span class="im">${face0(p)}${key0(p)}${hb(p)}</span><span class="pc"><b>${esc(p.title)}</b><span class="d">${dayS(p.date)}</span></span>`);
 const G = {
     wall: l => `<div class="wall">${l.map(ph).join('')}</div>`, title: l => `<div class="pg pt">${l.map(cph).join('')}</div>`, grid: l => `<div class="pg pq">${l.map(ph).join('')}</div>`, frame: l => `<div class="pg pf">${l.map(cph).join('')}</div>`, large: l => `<div class="pg pl">${l.map(cph).join('')}</div>`,
-    slide: l => `<div class="pr" tabindex="0" aria-label="옆으로 넘기는 사진">${l.map(cph).join('')}</div><div class="pn">${l.slice(0, 40).map((p, i) => `<button type="button" data-to="${i}" aria-label="${esc(p.title || '사진 ' + (i + 1))}"${i ? '' : ' class="on"'}>${pic(p)}</button>`).join('')}</div>`
+    slide: l => `<div class="pr" tabindex="0" aria-label="옆으로 넘기는 사진">${l.map(cph).join('')}</div><div class="pn">${l.slice(0, 40).map((p, i) => `<button type="button" data-to="${i}" aria-label="${esc(p.title || '사진 ' + (i + 1))}"${i ? '' : ' class="on"'}>${face0(p)}${key0(p)}</button>`).join('')}</div>`
 };
 /* 목록에 나올 것: 카테고리마다 정한 순서 · 고른 태그(tagOn) · 묶은 사진은 표지 한 장으로 */
 let tagOn = '';
-const raw = (c, h) => { const b = c.b || {}, l = db.posts.filter(p => p.board === c.id && (!h || h === c.id || cid(p) === h) && (c.k !== 'wall' || p.img)); if (b.old) l.reverse(); if (b.ord) { const o = new Map(b.ord.map((x, i) => [x, i + 1])); l.sort((x, y) => (o.get(x.id) || 0) - (o.get(y.id) || 0)); } return b.old || b.ord ? l.filter(p => p.pin).concat(l.filter(p => !p.pin)) : l; };
+const raw = (c, h) => { const b = c.b || {}, l = db.posts.filter(p => p.board === c.id && (!h || h === c.id || cid(p) === h) && (c.k !== 'wall' || p.img || p.ph)); if (b.old) l.reverse(); if (b.ord) { const o = new Map(b.ord.map((x, i) => [x, i + 1])); l.sort((x, y) => (o.get(x.id) || 0) - (o.get(y.id) || 0)); } return b.old || b.ord ? l.filter(p => p.pin).concat(l.filter(p => !p.pin)) : l; };
 const album = p => { const l = db.posts.filter(x => x.al && x.al === p.al), i = l.findIndex(x => x.al1); if (i > 0) l.unshift(l.splice(i, 1)[0]); return l; };
 const inList = (c, h) => { let l = raw(c, h); if (tagOn) l = l.filter(p => tagOn === '♥' ? p.hr : (p.tags || []).includes(tagOn)); if (c.k !== 'wall') return l; const seen = new Set(), out = []; for (const p of l) { if (!p.al) { out.push(p); continue; } if (seen.has(p.al)) continue; seen.add(p.al); const a = album(p); out.push(Object.assign(Object.create(a[0]), { _c: a.length })); } return out; };
 let more = 0; const per = () => { const c = here(); return c && c.b && +c.b.per || 30; }, cut = l => { const n = per() + more; return l.length > n ? [l.slice(0, n), '<button type="button" class="more" data-more>More</button>'] : [l, '']; };
@@ -242,9 +243,9 @@ async function draw(r) {
     clearTimeout(draw.t); waitOn(false); B.classList.remove('boot'); if (spot && !same) scrollTo(0, last = spot); main.classList.remove('out'); if (fly) land(fly); setTimeout(() => { if (me === turn) near(); }, 700);
 }
 /* 잠긴 글: 비밀번호를 넣으면 그 자리에서 열림 */
-function lockBox(box, p) {
-    box.innerHTML = `<form class="lkb">${ic('lock')}<p id="pm" role="status">비밀번호를 넣으면 볼 수 있어요</p><div><input id="pp" type="password" aria-label="이 글의 비밀번호" autocomplete="off"><button type="submit" aria-label="열기">${ic('go')}</button></div></form>`;
-    $('form', box).onsubmit = async e => { e.preventDefault(); const f = e.target, i = $('#pp', f), m = $('#pm', f); if (!i.value || f._w) return; f._w = 1; m.textContent = '여는 중이에요'; try { await X.D.unlock(p, i.value); if (!cur || cur.id !== p.id) return; i.blur(); main.classList.add('out'); await nap(260); fresh(); await draw(route()); } catch (er) { m.textContent = er.name === 'OperationError' ? '비밀번호가 맞지 않아요' : er.message; shake(i); } f._w = 0; };
+function lockBox(box, p, still = () => cur && cur.id === p.id, done = async () => { main.classList.add('out'); await nap(260); fresh(); await draw(route()); }) {
+    box.innerHTML = `<form class="lkb">${ic('lock')}<p id="pm" role="status">${esc(X.D.lkText())}</p><div><input id="pp" type="password" aria-label="비밀번호" autocomplete="off"><button type="submit" aria-label="열기">${ic('go')}</button></div></form>`;
+    $('form', box).onsubmit = async e => { e.preventDefault(); const f = e.target, i = $('#pp', f), m = $('#pm', f); if (!i.value || f._w) return; f._w = 1; m.textContent = '여는 중이에요'; try { await X.D.unlock(p, i.value); if (!still()) return; i.blur(); await done(); } catch (er) { m.textContent = er.name === 'OperationError' ? '비밀번호가 맞지 않아요' : er.message; shake(i); } f._w = 0; };
 }
 /* 목록 사진이 글 머리 사진 자리로 */
 const land = f => {
@@ -284,12 +285,15 @@ addEventListener('save', e => { const { t, e: er } = e.detail; if (!db) return; 
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && db && db.write && !e.target.closest('input,textarea,[contenteditable]') && !$('.wr')) { e.preventDefault(); undo(e.shiftKey); } });
 /* ── 글 여러 개: 지우기 · 옮기기 · 공개 바꾸기 ── */
 const kill = async (ids, then) => { if (!await UI.yes((ids.length > 1 ? ids.length + '개를' : '이것을') + ' 지울까요?\n휴지통에서 30일 동안 되살릴 수 있어요', { danger: 1, ok: '지우기' })) return; say('지우는 중이에요', 1); try { await X.D.remove(ids); sync(); then(); say('휴지통으로 옮겼어요', 0, 1); } catch (e) { oops(e); } };
-const hide = async (ids, y) => { say('바꾸는 중이에요', 1); try { await X.D.hide(ids, y); sync(); await draw(route()); say(y ? '나만 볼 수 있게 했어요' : '공개했어요', 0, 1); } catch (e) { oops(e); } };
+const askPw = async (v = '') => { const b = X.D.lockOf('').base, r = await UI.ask({ title: '비밀번호', msg: b ? '비워 두면 기본 비밀번호로 잠겨요.' : '', fields: [{ value: v, raw: 1 }], ok: '잠그기' }); if (!r) return null; if (r[0].trim() || b) return r[0].trim(); await UI.say('잠글 비밀번호를 넣어 주세요.'); return null; };
+const who = async ids => {
+    const l = db.posts.filter(p => ids.includes(p.id)), of = p => p.hidden || p.at ? 'own' : p.lk ? 'lock' : 'pub', c = of(l[0]), one = l.every(p => of(p) === c), k = await UI.ask({ title: '누가 볼 수 있게 할까요?', msg: one ? '지금은 ' + { pub: '공개', lock: '잠금', own: '비공개' }[c] + '예요.' + (c === 'pub' ? ' 공개했던 것은 그동안 본 사람이 있을 수 있어요.' : '') : '', choices: [['pub', '공개'], ['lock', '잠금 (비밀번호를 넣으면 보여요)'], ['own', '비공개 (나만 보여요)']] }); if (!k) return;
+    const pw = k === 'lock' ? await askPw(X.D.lockOf(ids[0]).pw) : ''; if (pw == null) return; say('바꾸는 중이에요', 1); try { await X.D.who(ids, k, pw); sync(); await draw(route()); say({ pub: '공개했어요', lock: '잠갔어요', own: '나만 볼 수 있게 했어요' }[k], 0, 1); } catch (e) { oops(e); } };
 const move = async ids => { const p = db.posts.find(x => x.id === ids[0]), l = set.places((cat(p.board) || {}).k === 'wall', cid(p)); if (!l.length) return UI.say('옮길 다른 메뉴가 없어요.\nSetting 에서 먼저 만들어 주세요.'); const to = await UI.ask({ title: '어디로 옮길까요?', choices: l }); if (!to) return false; const [b, s] = to.split('/'); try { X.D.patch(ids, { board: b, sub: s || '' }); sync(); say('옮겼어요', 0, 1); if (cur && ids.includes(cur.id)) { history.replaceState(null, '', href(cur)); now.id = b + '/' + cur.n; const k = $('.back', main); k.href = '#' + cid(cur); $('.e', k).innerHTML = mix(cname(cur)); mark(now.menu = cid(cur)); } else draw(route()); return true; } catch (e) { oops(e); } };
 
 /* ── 사진 올리기 · 크게 보기 ── */
 async function upload() {
-    const h = now.id, c = here(), fs = await pickFile('image/*', 1); if (!fs.length || !c) return; const o = await UI.photo(fs.length); if (!o) return;
+    const h = now.id, c = here(), fs = await pickFile('image/*', 1); if (!fs.length || !c) return; const o = await UI.photo(fs.length, 1); if (!o) return; if (o.lock && !X.D.lockOf('').base && !(o.pw = await askPw())) return;
     try {
         await X.D.photos(fs, { ...o, board: c.id, sub: h.split('/')[1] || '', date: ymd(new Date()) }, (i, n, f) => say(sending(i, n), 1, 0, f)); sync(); say(`사진 ${fs.length}장을 올렸어요`, 0, 1); if (now.id === h) draw(route());
     } catch (e) { oops(e); }
@@ -297,9 +301,12 @@ async function upload() {
 let bigL = [], bigI = 0;
 const big = async (l, p) => {
     bigL = l; bigI = Math.max(0, l.indexOf(p)); p = l[bigI]; if (!p) return; const at = p.n;
-    dlg.innerHTML = `<img alt="${esc(p.title)}"${p.w ? ` style="aspect-ratio:${+p.w}/${+p.h}" width="${+p.w}"` : ''}><button class="x" type="button" data-b="x" aria-label="닫기">${ic('x')}</button><div class="cap"><div class="ct">${p.title ? `<b>${esc(p.title)}</b>` : ''}${p.summary ? `<p>${esc(p.summary)}</p>` : ''}<span class="d">${dayS(p.date)}${(p.tags || []).map(t => ' #' + esc(t)).join('')}${l.length > 1 ? ` · ${bigI + 1}/${l.length}` : ''}</span></div>${db.write && !p.src || l.length > 1 ? `<span class="ibs">${l.length > 1 ? `<button type="button" class="ib" data-b="l" aria-label="앞 사진">${ic('l')}</button>` : ''}${db.write && !p.src ? `<button type="button" class="ib" data-b="heart" aria-label="하트" aria-pressed="${!!p.hr}">${ic('heart')}</button><button type="button" class="ib" data-b="pen" aria-label="이름 · 글 · 태그 고치기">${ic('pen')}</button><button type="button" class="ib" data-b="save" aria-label="기기에 저장">${ic('save')}</button><button type="button" class="ib" data-b="bin" aria-label="사진 지우기">${ic('bin')}</button>` : ''}${l.length > 1 ? `<button type="button" class="ib" data-b="r" aria-label="다음 사진">${ic('r')}</button>` : ''}</span>` : ''}</div>`;
-    if (!dlg.open) dlg.showModal(); const im = $('img', dlg); for (const s of [1, 0]) try { const u = await (p.src ? p.src(s) : X.D.pic(p.img, s)); if (bigL[bigI] && bigL[bigI].n === at && im.isConnected) im.src = u; } catch (e) {}
+    const no = shutP(p); dlg.innerHTML = `${no ? '' : `<img alt="${esc(p.title)}"${p.w ? ` style="aspect-ratio:${+p.w}/${+p.h}" width="${+p.w}"` : ''}>`}<button class="x" type="button" data-b="x" aria-label="닫기">${ic('x')}</button>${no ? '<div class="lkd"></div>' : ''}<div class="cap"><div class="ct">${p.title ? `<b>${esc(p.title)}</b>` : ''}${p.summary ? `<p>${esc(p.summary)}</p>` : ''}<span class="d">${dayS(p.date)}${(p.tags || []).map(t => ' #' + esc(t)).join('')}${l.length > 1 ? ` · ${bigI + 1}/${l.length}` : ''}</span></div>${db.write && !p.src || l.length > 1 ? `<span class="ibs">${l.length > 1 ? `<button type="button" class="ib" data-b="l" aria-label="앞 사진">${ic('l')}</button>` : ''}${db.write && !p.src ? `<button type="button" class="ib" data-b="heart" aria-label="하트" aria-pressed="${!!p.hr}">${ic('heart')}</button><button type="button" class="ib" data-b="pen" aria-label="이름 · 글 · 태그 고치기">${ic('pen')}</button><button type="button" class="ib" data-b="save" aria-label="기기에 저장">${ic('save')}</button><button type="button" class="ib" data-b="bin" aria-label="사진 지우기">${ic('bin')}</button>` : ''}${l.length > 1 ? `<button type="button" class="ib" data-b="r" aria-label="다음 사진">${ic('r')}</button>` : ''}</span>` : ''}</div>`;
+    if (!dlg.open) dlg.showModal(); if (no) return lockBox($('.lkd', dlg), p, () => bigL[bigI] && bigL[bigI].n === at, () => unveil(at)); const im = $('img', dlg); for (const s of [1, 0]) try { const u = await (p.src ? p.src(s) : X.D.pic(p.img, s)); if (bigL[bigI] && bigL[bigI].n === at && im.isConnected) im.src = u; } catch (e) {}
 };
+// 잠긴 사진이 열리면: 그 사진부터 보이고, 같은 비밀번호로 잠근 다른 사진도 뒤에서 같이 열림
+const reL = () => { sync(); bigL = bigL.map(x => db.posts.find(y => y.id === x.id) || x); here() && $('.pgr', main) ? body2() : draw(route()); };
+async function unveil(at) { const shown = () => dlg.open && bigL[bigI] && bigL[bigI].n === at; if (!shown()) return reL(); reL(); big(bigL, bigL[bigI]); if (!await X.D.reopen()) return; const w = bigL[bigI], was = w && shutP(w); reL(); if (was && dlg.open && $('.lkd', dlg)) big(bigL, bigL[bigI]); }
 const step = k => big(bigL, bigL[(bigI + k + bigL.length) % bigL.length]);
 dlg.onclick = async e => {
     const t = e.target.closest('[data-b]'), b = t && t.dataset.b, p = bigL[bigI] && db.posts.find(x => x.id === bigL[bigI].id); if (b === 'l') return step(-1); if (b === 'r') return step(1); if (!b && (e.target !== dlg || Date.now() - swT < 400)) return;
@@ -313,10 +320,10 @@ const keepPic = async (ref, name) => { const u = await X.D.pic(ref), f = imgFile
 const imgFile = (u, n) => { const b = X.D.blobOf(u), t = b.type.slice(6); return new File([b], n.replace(/[\\/:*?"<>|]/g, '') + '.' + (t === 'jpeg' ? 'jpg' : t), { type: b.type }); };
 /* 손가락으로 넘기기 · 내려서 닫기 */
 let sw0 = null, swT = 0;
-dlg.addEventListener('touchstart', e => { const im = $('img', dlg); sw0 = $('.cap', dlg) && e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.05) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, im } : null; }, { passive: true });
+dlg.addEventListener('touchstart', e => { const im = $('img', dlg); sw0 = $('.cap', dlg) && im && e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.05) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, im } : null; }, { passive: true });
 dlg.addEventListener('touchmove', e => { if (!sw0 || e.touches.length > 1) return; const dx = e.touches[0].clientX - sw0.x, dy = e.touches[0].clientY - sw0.y; if (!sw0.d) { if (Math.hypot(dx, dy) < 8) return; sw0.d = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; } if (e.cancelable) e.preventDefault(); sw0.v = sw0.d === 'x' ? dx : Math.max(0, dy); sw0.im.style.transform = sw0.d === 'x' ? `translateX(${bigL.length > 1 ? dx : dx * .2}px)` : `translateY(${sw0.v}px)`; }, { passive: false });
 dlg.addEventListener('touchend', () => { const s = sw0; sw0 = null; if (!s || !s.d) return; swT = Date.now(); if (s.d === 'x' && Math.abs(s.v) > 60 && bigL.length > 1) return step(s.v < 0 ? 1 : -1); if (s.d === 'y' && s.v > 90) return dlg.close(); s.im.animate([{ transform: s.im.style.transform }, { transform: 'none' }], { duration: 300, easing: FLICK }); s.im.style.transform = ''; });
-dlg.onkeydown = e => { if (!bigL.length || !$('.cap', dlg)) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
+dlg.onkeydown = e => { if (!bigL.length || !$('.cap', dlg) || e.target.nodeName === 'INPUT') return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
 
 /* ── 로그인 · 로그아웃 · 잠깐 잠그기 ── */
 const shake = i => { i.select(); i.parentElement.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' }); };
@@ -434,7 +441,7 @@ const settle = () => { mode = 'petal'; };
 const ashes = y => { if (y) { mode = 'ash'; white = 0; bits = Array.from({ length: phone() ? 46 : 80 }, () => mote()); raf = raf || requestAnimationFrame(tick); } else if (mode === 'ash') settle(); };
 
 /* ── 시작 ── */
-const H = { X, PK, main, empty, isH, seedBtn: () => seedBtn() + profBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, hide, move, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
+const H = { X, PK, main, empty, isH, seedBtn: () => seedBtn() + profBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, who, move, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
 bgm = music(H); post = tools(H); set = setting(H); pick = picker(H); bnr = banner(H); { const K = { db: () => db, PK, img, say, hush, oops, sync, big: l => big(l, l[0]) }; two = [PK.duo && duo(X, K), PK.prm && prm(X, K)].filter(Boolean); }
 size(); if (phone()) menu.inert = true; let first = true;
 const playScene = () => { ashes(true); let done = 0; const evs = ['pointerdown', 'wheel', 'keydown'], open = () => { if (done++) return; B.classList.remove('opening'); settle(); evs.forEach(e => removeEventListener(e, open)); }; setTimeout(open, 2900); evs.forEach(e => addEventListener(e, open, { passive: true })); };

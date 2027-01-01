@@ -1,6 +1,6 @@
 /* 확인 · 입력 · 알림 창 (브라우저 기본 창 대신 이것만)
    UI.yes(글) → true/false · UI.say(글) · UI.get(제목, 값, { ph, raw, ok }) → 글/null
-   UI.photo(몇 장) → { keep: 원본 그대로 } / null(취소) · 사진을 올릴 때는 늘 이것으로 물음 (처음엔 늘 '메타데이터 지우기' 켜짐)
+   UI.photo(몇 장, 잠그기도 물을지) → { keep: 원본 그대로, lock } / null(취소) · 사진을 올릴 때는 늘 이것으로 물음 (처음엔 늘 '메타데이터 지우기' 켜짐)
    UI.ask({ title, msg, fields: [{ label, value, ph, hint, area, raw }], choices, extra: [[값, 더 둘 단추]], ok, no, danger, must }) */
 (function () {
     if (window.UI) return;
@@ -114,7 +114,7 @@
     function split(t) { t = String(t == null ? '' : t); var i = t.indexOf('\n'); return i < 0 ? { msg: t } : { title: t.slice(0, i), msg: t.slice(i + 1).trim() }; }
     window.UI = {
         ask: ask,
-        photo: function (n) { return ask({ title: '사진 ' + n + '장을 올릴까요?', ok: '올리기', fields: [{ check: 1, value: true, label: '메타데이터 지우기', hint: UI.meta }] }).then(function (r) { return r ? { keep: !r[0] } : null; }); },
+        photo: function (n, lk) { return ask({ title: '사진 ' + n + '장을 올릴까요?', ok: '올리기', fields: [{ check: 1, value: true, label: '메타데이터 지우기', hint: UI.meta }].concat(lk ? [{ check: 1, value: false, label: '잠그기', hint: '비밀번호를 넣어야 볼 수 있어요.' }] : []) }).then(function (r) { return r ? { keep: !r[0], lock: !!r[1] } : null; }); },
         meta: '끄면 위치 · 찍은 시각 · AI 정보까지 원본 그대로 올라가고, 방문자도 볼 수 있어요.',
         yes: function (t, o) { return ask(Object.assign(split(t), o)).then(function (v) { return v === true; }); },
         say: function (t, o) {

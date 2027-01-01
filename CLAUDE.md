@@ -14,12 +14,12 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - Notice 안의 검은 탭 = Profile(`skin/duo.js`) · Prompt(`skin/prm.js`) · 둘이 같이 쓰는 읽기 · 고치기 · HTML 올리기 = `skin/slab.js`: 기본 글 · 그림은 잠긴 모양 묶음(`duo` `prm`)에 있어서 메뉴 · 예시를 지워도 남음(지워지게 바꾸지 말 것) · 고친 글은 탭마다 파일 하나(`site.duo` `site.prm`) · 고치기 = 탭 바로 밑 연필 하나로 그림과 글을 한 번에(칸마다 연필을 만들지 말 것) · 배경은 온통 검정(`html.noir`)
 - 오른쪽 위 메뉴의 Banner = `skin/bnr.js`: 칸 셋(이 블로그 = 주소 복사 · 그림 저장 아이콘 / 내 다른 블로그 / 친구 · 뒤의 둘은 연필 화면에서 한 칸으로 합칠 수 있음) · 칸 이름과 배너 고치기 = 제목 옆 연필 하나로 (사용자 뜻) · 자료 `site.bnr`, 한 번도 안 고쳤으면 모양 묶음에 든 것 · 그림은 자르지 말 것 · 하트 모아 보기(`#tag/♥`)는 메뉴에서만 뺌
 - 사진 올리기: 처음엔 늘 '메타데이터 지우기' 켜짐(새로 그려서 버림) · 사용자가 그때 끄면 그 사진만 원본 바이트 그대로(`upload` 의 keep) · 끈 것을 기억하지 말 것 · 바로 올리는 곳은 `UI.photo` 창, 갤러리 칸 · Notice 고치기는 그 자리 체크 · 표지 · 인물 사진 · HTML 속 사진 · 디자인 배경은 늘 지움
-- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` · `meta.js` · `fold.js` · `banner.js` · `backup.js` · `restore.js` · `lock.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
+- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` · `meta.js` · `fold.js` · `banner.js` · `backup.js` · `restore.js` · `lock.js` · `veil.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
 - 빨리 열기 = `index.html` 의 modulepreload(새 파일을 만들면 한 줄 더함) + `engine/data.js` `ahead`(처음에 필요한 자료를 한꺼번에 받기 시작) → 차례로 기다리게 되돌리지 말 것
 - 나중에 저장되는 것(`D.quick`)에 넘기는 함수는 최신 자료에 **다시 실행됨** → 그 안에서 나중에 바뀔 수 있는 바깥 값(지금 보는 목록 등)을 읽지 말고 미리 잡아 둘 것
 - 백업(설정 › Blog › 아래 화살표) = `engine/backup.js`: 주인만 · 누를 때만 불러옴(미리 받기에 안 넣음) · 저장하는 자료의 모양(글 줄 · 본문 · 새 파일)이 늘면 여기도 같이 · 열쇠 · 토큰은 넣지 말 것 · 못 받은 것은 꼭 세어서 알림
 - 되살리기(위 화살표) = `engine/restore.js` + `data.js refill`: 지금 있는 것을 지우지 않음 · 저장하는 자료의 모양이 늘면 여기도 같이 · 사진은 저장소에 남아 있으면 그대로 씀
-- 잠긴 글(`lk`) = `data.js` '잠긴 글': 목록에는 제목 · 날짜 · 태그만. 글 줄에 새 칸을 더할 때 내용이 비치는 것이면 `LKX` 에도 넣을 것 · 비밀번호는 `B.lk` 에만 (`site` 는 방문자도 봄)
+- 잠긴 글 · 사진(`lk`) = `data.js` '잠긴 글': 목록에는 제목 · 날짜 · 태그만. 줄에 새 칸을 더할 때 내용이 비치는 것이면 `LKX` 에도 넣을 것 · 사진은 주소 안에 열쇠가 있어서 `img` 가 방문자 목록에 나가면 안 됨 · 비밀번호는 `B.lk` 에만 (`site` 는 방문자도 봄) · 화면으로만 가리는 잠금은 만들지 말 것 (`veil.js` 가 저장소를 통째로 풀어 보고 확인) · 공개 바꾸기 = `who(ids, pub|lock|own)`
 - 움직임은 어느 기기든 늘 켜 둠 (사용자 뜻 · 윈도우에서 '애니메이션 효과'를 꺼 둔 컴퓨터가 딱딱하게 보였음 → `prefers-reduced-motion` 으로 끄는 코드 넣지 말 것)
 - 목록 줄 = 제목(+ 작은 아이콘) 밑에 날짜 · 하위 이름 · Days 는 본문까지 전부
 - 글쓰기는 어디서 닫든 `engine/write.js` `off` 하나 (임시 저장 · 나가기 경고 떼기)

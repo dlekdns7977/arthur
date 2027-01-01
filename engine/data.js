@@ -11,10 +11,10 @@
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=57';
-import * as L from './lock.js?v=57';
-import * as R from './repo.js?v=57';
-import { PACK } from '../skin/pack.js?v=57';
+import { REPO } from './config.js?v=60';
+import * as L from './lock.js?v=60';
+import * as R from './repo.js?v=60';
+import { PACK } from '../skin/pack.js?v=60';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -119,8 +119,10 @@ async function raw(fn, busy, step) {
     const c = await R.commit(REPO, async read => {
         const [a, b] = await Promise.all([must(read, at(0, 'index')), must(read, at(1, 'index'))]), files = {};
         try { A = await L.openJson(S.a, a); } catch (e) { throw e.name === 'OperationError' ? halt('다른 기기에서 설정이 바뀌었어요. 새로고침해 주세요.') : e; }
-        B = await L.openJson(S.b, b); const was = [JSON.stringify(A), JSON.stringify(B)];
-        await fn(A, B, files, read); ps = Object.keys(files);
+        B = await L.openJson(S.b, b); const was = [JSON.stringify(A), JSON.stringify(B)], x0 = clone(B.lk && B.lk.x || {});
+        await fn(A, B, files, read);
+        for (const p of A.posts) { const f = p.lk && p.f && at(0, p.f), x = f && extra(B, p.id); if (x && x0[p.id] && !(f in files) && JSON.stringify(x) !== JSON.stringify(x0[p.id])) files[f] = await L.sealJson(S.a, await shut(B, p, await peel(await L.openJson(S.a, await must(read, f))))); }   // 잠긴 것의 소개 · 꾸민 곳을 고쳤으면 잠근 파일에도
+        ps = Object.keys(files);
         for (const f in NEWPIC) B.pics[f] = NEWPIC[f];
         derive(A, B);
         if (JSON.stringify(A) !== was[0]) files[at(0, 'index')] = await L.sealJson(S.a, A);
@@ -184,30 +186,37 @@ export async function publish(e, text, board, busy) {
     BODY.set(f, Promise.resolve(body)); return id;
 }
 /* 잠긴 글 */
-const LKX = ['summary', 'x', 'img', 'ai', 'mk'], extra = (B, id) => B && B.lk && B.lk.x && B.lk.x[id], whole = (p, B) => p.lk ? { ...p, ...sans(extra(B, p.id), 'pw'), ...(OPEN.get(p.id) || {}) } : p;   // whole = 가려 둔 것까지 합친 줄 (주인 · 비밀번호를 넣은 방문자)
-function hideAway(B, p, pw) { const x = tidy({ pw }); for (const k of LKX) if (p[k]) { x[k] = p[k]; delete p[k]; } delete p.cd; p.lk = 1; B.lk = B.lk || {}; (B.lk.x = B.lk.x || {})[p.id] = x; }
-async function shut(B, p, body) {
-    const x = extra(B, p.id) || {}, pw = x.pw || B.lk && B.lk.pw; if (!pw) throw halt('잠글 비밀번호를 넣어 주세요. 기본 비밀번호는 Setting 의 Key 에서 정할 수 있어요.');
-    const raw = L.rand(32), k = await L.key(raw), z = L.b64(await L.sealJson(k, { ...body, m: tidy({ summary: x.summary, img: x.img, ai: x.ai }) })), out = { lk: await L.wrap(raw, pw), o: await L.wrapKey(S.b, raw), z }; raw.fill(0); return out;
+const LKX = ['summary', 'x', 'img', 'ai', 'mk', 'cd', 'w', 'h'], extra = (B, id) => B && B.lk && B.lk.x && B.lk.x[id], whole = (p, B) => p.lk ? { ...p, ...sans(extra(B, p.id), 'pw'), ...(OPEN.get(p.id) || {}) } : p;   // whole = 가려 둔 것까지 합친 줄 (주인 · 비밀번호를 넣은 방문자)
+function hideAway(B, p, pw) { const x = tidy({ pw }); for (const k of LKX) if (p[k]) { x[k] = p[k]; delete p[k]; } p.lk = 1; B.lk = B.lk || {}; (B.lk.x = B.lk.x || {})[p.id] = x; }
+const noPw = () => halt('잠글 비밀번호를 넣어 주세요. 기본 비밀번호는 Setting 의 Key 에서 정할 수 있어요.');
+async function shut(B, p, body) {   // 사진도 같음 (본문은 비어 있고 사진 주소와 열쇠가 m 에)
+    const x = extra(B, p.id) || {}, pw = x.pw || B.lk && B.lk.pw; if (!pw) throw noPw(); B.lk.s = B.lk.s || L.b64(L.rand(16));
+    const raw = L.rand(32), k = await L.key(raw), z = L.b64(await L.sealJson(k, { ...body, m: sans(x, 'pw') })), out = { lk: await L.wrapIn(raw, pw, B.lk.s), o: await L.wrapKey(S.b, raw), z }; raw.fill(0); return out;
 }
 const unshut = async (o, raw) => L.openJson(await L.key(raw), L.unb64(o.z)), peel = async o => o.lk && S.b ? unshut(o, await L.unwrapKey(S.b, o.o)) : o;
 const OPEN = new Map(), KNOWN = [];   // 이 창에서 비밀번호를 넣은 글 · 맞았던 비밀번호 (새로고침하면 비움)
-const opened = async (p, o, pw) => { const b = await unshut(o, await L.unwrap(o.lk, pw)); OPEN.set(p.id, b.m || {}); BODY.set(p.f, Promise.resolve(b)); if (!KNOWN.includes(pw)) KNOWN.unshift(pw); return b; };
+const opened = async (p, o, pw) => { const b = await unshut(o, await L.unwrapIn(o.lk, pw)); OPEN.set(p.id, b.m || {}); BODY.set(p.f, Promise.resolve(b)); if (!KNOWN.includes(pw)) KNOWN.unshift(pw); return b; };
 export const unlock = async (p, pw) => { const o = await body(p); return o.lk ? opened(p, o, pw) : o; };
+export async function reopen() {   // 비밀번호 하나로 열리는 잠긴 사진은 같이 → 연 장수
+    const l = db().posts.filter(p => p.ph && p.lk && !p.img); let n = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (l.length) { const o = await body(l.pop()).catch(() => null); if (o && !o.lk) n++; } })); return n;
+}
+export const lkText = () => db().site.lkt || LKT, LKT = '비밀번호를 넣으면 볼 수 있어요';
 export const lockOf = id => ({ base: S.B && S.B.lk && S.B.lk.pw || '', pw: (extra(S.B, id) || {}).pw || '' });
 export const lockPw = (pw, busy) => change(async (A, B, files, read) => {   // 기본 비밀번호 바꾸기 = 그걸 쓰는 글도 새 비밀번호로 다시 잠금
     const l = [...A.posts.map(p => [p, 0]), ...B.posts.map(p => [p, 1]), ...B.trash.map(x => [x.p, 1])].filter(([p]) => p.lk && !(extra(B, p.id) || {}).pw); if (!pw && l.length) throw halt('기본 비밀번호로 잠근 글이 ' + l.length + '개 있어서 지울 수 없어요');
     B.lk = { ...B.lk, pw }; for (const [p, own] of l) { const k = own ? S.b : S.a, b = await peel(await L.openJson(k, await must(read, at(own, p.f)))); files[at(own, p.f)] = null; p.f = L.name(); files[at(own, p.f)] = await L.sealJson(k, await shut(B, p, b)); }
 }, busy);
-// 사진 갤러리에 올리기: o { board, sub, date, title, summary, tags, hidden, pile(하나로 묶기), keep(메타데이터 남기기), cover(표지 번호), nb(새 메뉴) }
+const put = async (B, p, b, files) => { const own = !!p.hidden; p.f = L.name(); files[at(own, p.f)] = await L.sealJson(own ? S.b : S.a, p.lk ? await shut(B, p, b) : b); };
+// 사진 갤러리에 올리기: o { board, sub, date, title, summary, tags, hidden, lock · pw(잠그기), pile(하나로 묶기), keep(메타데이터 남기기), cover(표지 번호), nb(새 메뉴) }
 export async function photos(files, o, step) {
+    if (o.lock && !o.pw && !lockOf('').base) throw noPw();
     const size = []; for (const f of files) { const b = await bitmap(f); size.push([b.width, b.height]); if (b.close) b.close(); }
     const refs = await upload(files, step, o.keep), al = o.pile && files.length > 1 ? uid() : '';
-    await change((A, B) => { if (o.nb && !B.boards.some(b => b.id === o.nb.id)) B.boards.push(o.nb); for (let i = refs.length; i--;) (o.hidden ? B : A).posts.push(tidy({ id: uid(), n: ++B.seq, board: o.board, sub: o.sub, title: o.title || '', summary: o.summary, tags: (o.tags || []).slice(), date: o.date, img: refs[i], w: size[i][0], h: size[i][1], ph: 1, al, al1: al && i === (o.cover || 0) ? 1 : '', hidden: o.hidden ? 1 : '' })); });
+    await change(async (A, B, fs) => { if (o.nb && !B.boards.some(b => b.id === o.nb.id)) B.boards.push(o.nb); for (let i = refs.length; i--;) { const p = tidy({ id: uid(), n: ++B.seq, board: o.board, sub: o.sub, title: o.title || '', summary: o.summary, tags: (o.tags || []).slice(), date: o.date, img: refs[i], w: size[i][0], h: size[i][1], ph: 1, al, al1: al && i === (o.cover || 0) ? 1 : '', hidden: o.hidden ? 1 : '' }); if (o.lock && !o.hidden) { hideAway(B, p, o.pw || ''); await put(B, p, { b: '' }, fs); } (o.hidden ? B : A).posts.push(p); } });
 }
 // 이 사진이 들어간 글 (표지 먼저, 그다음 본문을 하나씩 열어 봄)
 export async function where(ref) {
-    const id = (REF.exec(ref) || [])[2], l = db().posts, hit = new Set(l.filter(p => (p.img || '').includes(id))), q = l.filter(p => p.f && !hit.has(p));
+    const id = (REF.exec(ref) || [])[2], l = db().posts, hit = new Set(l.filter(p => (p.img || '').includes(id))), q = l.filter(p => p.f && !p.ph && !hit.has(p));
     const look = async () => { while (q.length) { const p = q.shift(), o = await body(p).catch(() => null); if (o && JSON.stringify(o).includes(id)) hit.add(p); } }; await Promise.all(Array.from({ length: 6 }, look)); return l.filter(p => hit.has(p));
 }
 // 예시 글 · 메뉴 (smp 표시) 한꺼번에 넣기 · 지우기
@@ -228,7 +237,11 @@ export const patch = (ids, o, key) => quick((A, B) => { for (const p of A.posts.
     const v = { ...(typeof o === 'function' ? o(p) : o) }, x = p.lk && extra(B, p.id); if (x) { for (const k of LKX) if (k in v) { x[k] = v[k]; delete v[k]; } tidy(x); } tidy(Object.assign(p, v));   // 잠긴 글의 소개 · 꾸민 곳은 방문자 목록에 안 나가게
 } }, key);
 export const remove = (ids, busy) => change(async (A, B, files, read) => { for (const id of ids) { const a = pull(A.posts, id), p = a || pull(B.posts, id); if (!p) continue; await move(p, !a, true, files, read); B.trash.unshift({ p, d: Date.now(), o: a ? 1 : 0 }); } }, busy);
-export const hide = (ids, y, busy) => change(async (A, B, files, read) => { for (const id of ids) { const p = pull(y ? A.posts : B.posts, id); if (!p) continue; await move(p, !y, y, files, read); delete p.at; if (y) p.hidden = 1; else delete p.hidden; (y ? B : A).posts.push(p); } }, busy);
+export const who = (ids, k, pw, busy) => change(async (A, B, files, read) => { for (const id of ids) {   // k: pub 모두 · lock 비밀번호 · own 나만 (pw 비움 = 기본 비밀번호)
+    const wa = pull(A.posts, id), p0 = wa || pull(B.posts, id); if (!p0) continue; const x = extra(B, id), f = p0.f && at(!wa, p0.f), b = f ? await peel(await L.openJson(wa ? S.a : S.b, await must(read, f))) : { b: '' }; if (f) files[f] = null;
+    const p = sans({ ...p0, ...sans(x, 'pw') }, 'lk', 'f', 'at', 'hidden'); if (x) delete B.lk.x[id]; delete b.m; if (k === 'own') p.hidden = 1; if (k === 'lock') hideAway(B, p, pw || '');
+    if (!p.ph || p.lk) await put(B, p, b, files); (p.hidden ? B : A).posts.push(p);
+} }, busy);
 export const restore = id => change(async (A, B, files, read) => { const i = B.trash.findIndex(x => x.p.id === id); if (i < 0) return; const x = B.trash.splice(i, 1)[0]; if (!B.boards.some(b => b.id === x.p.board)) B.boards.push({ id: x.p.board, name: x.p.board }); if (x.o) await move(x.p, true, false, files, read); (x.o ? A : B).posts.push(x.p); });
 const dump = (B, files, is) => { B.trash = B.trash.filter(x => { if (!is(x)) return true; if (x.p.f) files[at(1, x.p.f)] = null; if (B.lk && B.lk.x) delete B.lk.x[x.p.id]; return false; }); };
 export const purge = ids => change((A, B, files) => dump(B, files, x => ids.includes(x.p.id)));
@@ -243,9 +256,10 @@ export async function due() {
 const order = (a, b) => (b.pin || 0) - (a.pin || 0) || (a.date < b.date ? 1 : a.date > b.date ? -1 : b.n - a.n);
 export const db = () => { const B = S.B; return { site: B ? B.site : S.A.site, boards: B ? B.boards : S.A.boards, posts: S.A.posts.concat(B ? B.posts : []).map(p => whole(p, B)).sort(order) }; };
 const BODY = new Map();
-export function body(p) {
+export async function body(p) { const o = await bodyAt(p); if (o.lk) for (const pw of KNOWN) try { return await opened(p, o, pw); } catch (e) {} return o; }
+function bodyAt(p) {
     const own = !S.A.posts.some(x => x.id === p.id);
-    if (!BODY.has(p.f)) { const j = (async () => { const f = at(own, p.f), b = await get(f); if (!b) throw new Error('본문이 아직 준비되지 않았어요. 1~2분 뒤에 다시 열어 주세요.'); const o = await peel(await L.openJson(own ? S.b : S.a, b)); if (o.lk) for (const pw of KNOWN) try { return await opened(p, o, pw); } catch (e) {} return o; })(); BODY.set(p.f, j); j.catch(() => BODY.delete(p.f)); }
+    if (!BODY.has(p.f)) { const j = (async () => { const f = at(own, p.f), b = await get(f); if (!b) throw new Error('본문이 아직 준비되지 않았어요. 1~2분 뒤에 다시 열어 주세요.'); return peel(await L.openJson(own ? S.b : S.a, b)); })(); BODY.set(p.f, j); j.catch(() => BODY.delete(p.f)); }
     return BODY.get(p.f);
 }
 
@@ -343,7 +357,7 @@ export const refill = (o, step) => change(async (A, B, files) => {
         if (had) { pull(wa ? A.posts : B.posts, q.id); if (had.f) files[at(!wa, had.f)] = null; } dump(B, files, x => x.p.id === q.id);
         const lk = q.lk, p = sans(clone(q), 'own', 'lk', 'gone', 'was', 'body', 'lost', 'f'), all = A.posts.concat(B.posts, B.trash.map(x => x.p)); if (had) p.n = had.n; else if (!p.n || all.some(x => x.n === p.n)) p.n = ++B.seq; B.seq = Math.max(B.seq, p.n);
         const pw = oldX && oldX.pw || '', can = lk && !p.hidden && (pw || B.lk && B.lk.pw); if (lk && !can && !p.hidden) { p.hidden = 1; hid++; }   // 비밀번호를 모르면 나만 보게
-        const mine = !!(p.hidden || later(p)); if (can) hideAway(B, p, pw); if (b) { p.f = L.name(); files[at(mine, p.f)] = await L.sealJson(mine ? S.b : S.a, can ? await shut(B, p, b) : b); }
+        const mine = !!(p.hidden || later(p)); if (can) hideAway(B, p, pw); if (b || can) { p.f = L.name(); files[at(mine, p.f)] = await L.sealJson(mine ? S.b : S.a, can ? await shut(B, p, b || { b: '' }) : b); }
         (mine ? B : A).posts.push(tidy(p)); n++;
     }
     o.n = n; o.hid = hid;

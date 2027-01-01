@@ -1,9 +1,9 @@
 /* 백업: 글 · 사진 · 음악을 전부 받아서 파일(zip)로 (설정 > Blog · 주인만)
    열어 보기.html 목록 · 글/ 읽기용 · 원문/ 쓴 그대로 · 사진/ · 음악/ · 자료.json 전부(되살리기 = restore.js · 사진 자리는 파일 이름으로 바꿔 둠)
    열쇠 · 토큰은 안 들어감 · 풀린 글이라 받기 전에 꼭 알림 · 못 받은 것은 세어서 알림 · 크면 여러 개로 나눔(MAX) */
-import * as D from './data.js?v=57';
-import * as M from './marks.js?v=57';
-import { esc, ymd, keep, mk } from '../skin/kit.js?v=57';
+import * as D from './data.js?v=60';
+import * as M from './marks.js?v=60';
+import { esc, ymd, keep, mk } from '../skin/kit.js?v=60';
 const MAX = 350 * 1048576, REFS = /(?:pic|snd):\d+\/[0-9a-f]{20}\/[\w-]{43}|art:[\w-]+/g, enc = s => new TextEncoder().encode(s);
 
 /* ---------- 압축 파일 (줄이지 않고 담기만) ---------- */
@@ -47,12 +47,12 @@ function read(p, o, name, up) {   // 글 하나 → 읽기용 html (HTML 글은 
 const many = async (l, n, fn) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < l.length) await fn(l[i++]); })); };
 async function gather(H, step) {
     const { A, B, read: bodyOf } = await D.everything(), site = B.site, now = new Date(), title = plain(H.title()) || 'Blog', top = title + ' ' + ymd(now), PK = H.PK, miss = { text: 0, pic: 0 };
-    const posts = [...A.posts.map(p => ({ p, own: 0 })), ...B.posts.map(p => ({ p, own: 1 })), ...B.trash.map(x => ({ p: x.p, own: 1, gone: x.d, was: x.o }))], T = posts.filter(x => x.p.f), tabs = {}; let n = 0;
+    const posts = [...A.posts.map(p => ({ p, own: 0 })), ...B.posts.map(p => ({ p, own: 1 })), ...B.trash.map(x => ({ p: x.p, own: 1, gone: x.d, was: x.o }))], T = posts.filter(x => x.p.f && !x.p.ph), tabs = {}; let n = 0;
     await many(T, 5, async x => { try { x.o = await bodyOf(x.own, x.p.f); } catch (e) { miss.text++; } step(.2 * ++n / T.length); });
     for (const k of ['duo', 'prm']) try { tabs[k] = site[k] ? await bodyOf(0, site[k]) : PK[k] ? await H.X.D.artJson(PK[k]) : null; } catch (e) { miss.text++; }
     tabs.bnr = site.bnr || PK.bnr || null;
     const dirOf = x => x.gone ? '휴지통' : plain((B.boards.find(b => b.id === x.p.board) || {}).name || x.p.board) || '그 밖', day = p => [p.date, plain(p.title)].filter(Boolean).join(' ') || '제목 없음';
-    const data = { v: 1, at: now.toISOString(), title, site, boards: B.boards, seq: B.seq, tabs, posts: posts.map(x => { const { f, ...p } = x.p; return { ...p, ...(x.own && !x.gone ? { own: 1 } : x.gone ? { gone: x.gone, was: x.was } : {}), ...(x.o ? { body: x.o } : f ? { lost: 1 } : {}) }; }), songs: site.songs || [], pics: Object.values(B.pics), from: {} }, sums = Object.fromEntries(Object.entries(B.pics).map(([k, v]) => [v, k]));
+    const data = { v: 1, at: now.toISOString(), title, site, boards: B.boards, seq: B.seq, tabs, posts: posts.map(x => { const { f, ...p } = x.p; return { ...p, ...(x.own && !x.gone ? { own: 1 } : x.gone ? { gone: x.gone, was: x.was } : {}), ...(x.o ? { body: x.o } : f && !p.ph ? { lost: 1 } : {}) }; }), songs: site.songs || [], pics: Object.values(B.pics), from: {} }, sums = Object.fromEntries(Object.entries(B.pics).map(([k, v]) => [v, k]));
     // 사진 · 음악: 처음 나온 글의 이름으로
     const at = {}, name = {}, call = names(), see = (v, dir, n) => { for (const r of (JSON.stringify(v) || '').match(REFS) || []) if (!at[r] && (r[0] !== 'a' || D.hasArt(r.slice(4)))) at[r] = [dir, n]; };
     for (const s of site.songs || []) see(s, '음악', plain(s.t) || '노래'); posts.forEach(x => see([x.p.img, x.p, x.o], '사진/' + dirOf(x), day(x.p))); for (const k in tabs) see(tabs[k], '사진/' + { duo: 'Profile', prm: 'Prompt', bnr: 'Banner' }[k], k === 'bnr' ? '배너' : '사진'); see([site, data.pics], '사진/그 밖', '사진');

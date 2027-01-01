@@ -30,6 +30,9 @@ async function kek(pw, salt, iter) {
 }
 export async function wrap(raw, pw) { const salt = rand(16); return { i: ITER, s: b64(salt), w: b64(await enc(await kek(pw, salt, ITER), raw)) }; }
 export const unwrap = async (o, pw) => dec(await kek(pw, unb64(o.s), o.i), unb64(o.w));
+// 잠긴 글 · 사진: 같은 비밀번호로 여럿을 잠그고 열 때 한 번만 계산하게 (소금 하나를 같이 씀 · 계산한 것은 이 창 메모리에만)
+const KEK = new Map(), same = (pw, s, i) => { const k = JSON.stringify([pw, s, i]); if (!KEK.has(k)) KEK.set(k, kek(pw, unb64(s), i)); return KEK.get(k); };
+export const wrapIn = async (raw, pw, s) => ({ i: ITER, s, w: b64(await enc(await same(pw, s, ITER), raw)) }), unwrapIn = async (o, pw) => dec(await same(pw, o.s, o.i), unb64(o.w));
 export const wrapKey = async (k, raw) => b64(await enc(k, raw));
 export const unwrapKey = (k, s) => dec(k, unb64(s));
 
