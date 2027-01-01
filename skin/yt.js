@@ -15,7 +15,7 @@ export const tube = (box, on) => {
         if (ev === 'onReady') { ready = true; if (next) { const n = next; next = ''; p.cmd('loadVideoById', n); } else p.cmd('playVideo'); return; } if (ev === 'onError') return on('err', i);
         if (!i || typeof i !== 'object' || i.videoData && i.videoData.video_id !== id) return; if (i.playerState != null && i.playerState !== st) { st = i.playerState; on('st', st); }
     };
-    return { get id() { return id; }, play(n) { if (n === id && p) { if (ready) p.cmd('playVideo'); return; } id = n; st = null; if (!p) p = frame(box, n + '?autoplay=1', hear); else if (ready) p.cmd('loadVideoById', n); else next = n; }, stop() { if (p) p.cmd('pauseVideo'); }, seek(t) { if (p) p.cmd('seekTo', t, true); }, end() { if (p) p.end(); p = null; id = next = ''; ready = false; } };
+    return { get id() { return id; }, play(n) { if (n === id && p) { if (ready) p.cmd('playVideo'); return; } id = n; st = null; if (!p) p = frame(box, n + '?autoplay=1', hear); else if (ready) p.cmd('loadVideoById', n); else next = n; }, stop() { if (p) p.cmd('pauseVideo'); }, vol(v) { if (p && ready) p.cmd('setVolume', v); }, seek(t) { if (p) p.cmd('seekTo', t, true); }, end() { if (p) p.end(); p = null; id = next = ''; ready = false; } };
 };
 export const look = async (text, step) => {
     const { v, l } = ids(text), out = [], box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-600px;top:0;width:300px;height:200px;opacity:0;pointer-events:none'; box.setAttribute('aria-hidden', 'true'); document.body.append(box);

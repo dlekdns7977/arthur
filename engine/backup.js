@@ -1,9 +1,9 @@
 /* 백업: 글 · 사진 · 음악을 전부 받아서 파일(zip)로 (설정 > Blog · 주인만)
-   열어 보기.html 목록 · 글/ 읽기용 · 원문/ 쓴 그대로 · 사진/ · 음악/ · 자료.json 전부(되살릴 때 쓸 것 · 사진 자리는 파일 이름으로 바꿔 둠)
+   열어 보기.html 목록 · 글/ 읽기용 · 원문/ 쓴 그대로 · 사진/ · 음악/ · 자료.json 전부(되살리기 = restore.js · 사진 자리는 파일 이름으로 바꿔 둠)
    열쇠 · 토큰은 안 들어감 · 풀린 글이라 받기 전에 꼭 알림 · 못 받은 것은 세어서 알림 · 크면 여러 개로 나눔(MAX) */
-import * as D from './data.js?v=54';
-import * as M from './marks.js?v=54';
-import { esc, ymd, keep, mk } from '../skin/kit.js?v=54';
+import * as D from './data.js?v=57';
+import * as M from './marks.js?v=57';
+import { esc, ymd, keep, mk } from '../skin/kit.js?v=57';
 const MAX = 350 * 1048576, REFS = /(?:pic|snd):\d+\/[0-9a-f]{20}\/[\w-]{43}|art:[\w-]+/g, enc = s => new TextEncoder().encode(s);
 
 /* ---------- 압축 파일 (줄이지 않고 담기만) ---------- */
@@ -52,7 +52,7 @@ async function gather(H, step) {
     for (const k of ['duo', 'prm']) try { tabs[k] = site[k] ? await bodyOf(0, site[k]) : PK[k] ? await H.X.D.artJson(PK[k]) : null; } catch (e) { miss.text++; }
     tabs.bnr = site.bnr || PK.bnr || null;
     const dirOf = x => x.gone ? '휴지통' : plain((B.boards.find(b => b.id === x.p.board) || {}).name || x.p.board) || '그 밖', day = p => [p.date, plain(p.title)].filter(Boolean).join(' ') || '제목 없음';
-    const data = { v: 1, at: now.toISOString(), title, site, boards: B.boards, seq: B.seq, tabs, posts: posts.map(x => { const { f, ...p } = x.p; return { ...p, ...(x.own && !x.gone ? { own: 1 } : x.gone ? { gone: x.gone, was: x.was } : {}), ...(x.o ? { body: x.o } : f ? { lost: 1 } : {}) }; }), songs: site.songs || [], pics: Object.values(B.pics) };
+    const data = { v: 1, at: now.toISOString(), title, site, boards: B.boards, seq: B.seq, tabs, posts: posts.map(x => { const { f, ...p } = x.p; return { ...p, ...(x.own && !x.gone ? { own: 1 } : x.gone ? { gone: x.gone, was: x.was } : {}), ...(x.o ? { body: x.o } : f ? { lost: 1 } : {}) }; }), songs: site.songs || [], pics: Object.values(B.pics), from: {} }, sums = Object.fromEntries(Object.entries(B.pics).map(([k, v]) => [v, k]));
     // 사진 · 음악: 처음 나온 글의 이름으로
     const at = {}, name = {}, call = names(), see = (v, dir, n) => { for (const r of (JSON.stringify(v) || '').match(REFS) || []) if (!at[r] && (r[0] !== 'a' || D.hasArt(r.slice(4)))) at[r] = [dir, n]; };
     for (const s of site.songs || []) see(s, '음악', plain(s.t) || '노래'); posts.forEach(x => see([x.p.img, x.p, x.o], '사진/' + dirOf(x), day(x.p))); for (const k in tabs) see(tabs[k], '사진/' + { duo: 'Profile', prm: 'Prompt', bnr: 'Banner' }[k], k === 'bnr' ? '배너' : '사진'); see([site, data.pics], '사진/그 밖', '사진');
@@ -63,13 +63,14 @@ async function gather(H, step) {
     const swap = s => s.replace(REFS, r => name[r] || (no.has(r) ? '(못 받은 파일)' : r)), pg = names();
     for (const b of B.boards) sec.set(plain(b.name) || b.id, []);
     for (const x of posts) {
-        const d = dirOf(x), p = x.p, l = sec.get(d) || sec.set(d, []).get(d), it = { p, own: x.own && !x.gone }; l.push(it); if (!x.o) continue;
+        const d = dirOf(x), p = x.p, l = sec.get(d) || sec.set(d, []).get(d), it = { p, own: x.own && !x.gone ? ' 비공개' : p.lk ? ' 잠긴 글' : '' }; l.push(it); if (!x.o) continue;
         it.to = pg('글/' + d, day(p), 'html'); text(it.to, read(p, x.o, name, '../../')); text(it.to.replace(/^글/, '원문').replace(/html$/, x.o.html ? 'html.txt' : 'txt'), swap(x.o.b));
     }
     const say = v => v && typeof v === 'object' ? Object.values(v).map(say).filter(Boolean).join('\n') + '\n' : typeof v === 'string' && !/^(art|pic):/.test(v) ? v : ''; for (const [k, t] of [['duo', 'Profile'], ['prm', 'Prompt']]) if (tabs[k]) text('원문/Notice/' + t + ' 탭.txt', say(tabs[k]).replace(/\n{3,}/g, '\n\n'));
-    const one = ({ p, own, to }) => { const t = esc(p.title || (p.ph ? '' : '제목 없음')), m = `<small>${esc(p.date || '')}${own ? ' 비공개' : ''}</small>`; return p.ph ? `<figure>${name[p.img] ? `<a href="${href(name[p.img])}"><img loading="lazy" alt="" src="${href(name[p.img])}"></a>` : ''}${t} ${m}</figure>` : `<li>${to ? `<a href="${href(to)}">${t}</a>` : t + ' (못 받은 글) '}${m}</li>`; };
+    const one = ({ p, own, to }) => { const t = esc(p.title || (p.ph ? '' : '제목 없음')), m = `<small>${esc(p.date || '')}${own}</small>`; return p.ph ? `<figure>${name[p.img] ? `<a href="${href(name[p.img])}"><img loading="lazy" alt="" src="${href(name[p.img])}"></a>` : ''}${t} ${m}</figure>` : `<li>${to ? `<a href="${href(to)}">${t}</a>` : t + ' (못 받은 글) '}${m}</li>`; };
     const newest = (a, b) => a.p.date < b.p.date ? 1 : a.p.date > b.p.date ? -1 : b.p.n - a.p.n, box = l => { const g = l.filter(x => x.p.ph), t = l.filter(x => !x.p.ph); return (t.length ? `<ul class="l">${t.map(one).join('')}</ul>` : '') + (g.length ? `<div class="g">${g.map(one).join('')}</div>` : ''); };
     text('열어 보기.html', page(title, CSS, `<h1>${esc(H.title())}</h1><p class="m">${ymd(now)} 백업</p>${[...sec].filter(([, l]) => l.length).map(([d, l]) => `<h2>${esc(d)}</h2>${box(l.sort(newest))}`).join('')}`));
+    for (const r in name) data.from[name[r]] = r[0] === 'a' ? r : D.placeOf(r) + (sums[r] ? ' ' + sums[r] : '');   // 되살릴 때 저장소에 남아 있으면 다시 안 올리게 (열쇠는 아님)
     text('자료.json', swap(JSON.stringify(data, null, 1)));
     const live = posts.filter(x => !x.gone), N = refs.filter(r => name[r]);
     return { files: Z.map((z, i) => z.file(top + (Z.length > 1 ? ' (' + (i + 1) + ')' : '') + '.zip')), miss, count: [['글', live.filter(x => !x.p.ph).length, '개'], ['사진', N.filter(r => r[0] !== 's').length, '장'], ['음악', N.filter(r => r[0] === 's').length, '곡']] };

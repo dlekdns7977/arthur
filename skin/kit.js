@@ -3,7 +3,7 @@
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const mix = s => String(s).split(/([ㄱ-ㅎㅏ-ㅣ가-힣]+)/).map((t, i) => i % 2 ? `<span class="ko">${t}</span>` : esc(t)).join('');
-export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = () => innerWidth < 900, wide = () => document.documentElement.clientWidth, touch = matchMedia('(hover: none)').matches;
+export const phone = () => innerWidth < 900, wide = () => document.documentElement.clientWidth, touch = matchMedia('(hover: none)').matches;
 export const EASE = 'cubic-bezier(.4,.02,.12,1)', FLICK = 'cubic-bezier(.22,.7,.2,1)', pad = x => ('0' + x).slice(-2);
 export const keep = (k, v) => { try { v == null ? localStorage.removeItem('ar_' + k) : localStorage.setItem('ar_' + k, JSON.stringify(v)); } catch (e) {} }, kept = k => { try { return JSON.parse(localStorage.getItem('ar_' + k)); } catch (e) { return null; } };
 export const pickFile = (accept, multi) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multi; i.onchange = () => ok([...i.files]); i.oncancel = () => ok([]); i.click(); });
@@ -15,8 +15,8 @@ export const btn = (c, name, fn, icon) => { const b = mk('button', c, icon ? nul
 export const strip = id => { const e = mk('div', 'strip0'); e.id = id; e.inert = true; document.body.append(e); return e; };
 export const pict = async u => { const m = new Image(); m.src = u; await m.decode(); return m; };
 /* 스르르 나타나기 · 아래에서 살짝 올라오기 · 눌림 표시 */
-export const fade = (e, ms = 420) => { if (!calm) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' }); };
-export const rise = (e, ms) => { if (!calm) e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: ms, easing: FLICK }); };
+export const fade = (e, ms = 420) => { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' }); };
+export const rise = (e, ms) => { e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: ms, easing: FLICK }); };
 export const pushed = (l, is) => l.forEach(b => b.setAttribute('aria-pressed', !!is(b)));
 export const copy = async t => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.className = 'pm-x'; a.value = t; document.body.append(a); a.select(); const y = document.execCommand('copy'); a.remove(); if (!y) throw new Error('복사하지 못했어요. 글을 꾹 눌러서 복사해 주세요'); } };
 const I = {
@@ -29,6 +29,7 @@ const I = {
     rub: '<path d="M7 14.500h8M4 10.800l6-6a1.2 1.2 0 011.7 0l2.5 2.500a1.2 1.2 0 010 1.700L8.8 14.500H6.900L4 11.900a.8.8 0 010-1.100zM7.3 7.600l4.2 4.2"/>', tag: '<path d="M3 3.500h5.500l6.3 6.300a1 1 0 010 1.400l-3.6 3.600a1 1 0 01-1.4 0L3 8.500z"/><circle cx="6" cy="6.5" r=".7"/>', save: '<path d="M9 3v8.500M5.5 8L9 11.5 12.5 8M3.5 14.800h11"/>', pile: '<path d="M3 6h9v9H3zM6 3.500h9v9"/>', un: '<path d="M3 3h5v5H3zM10 10h5v5h-5z"/>',
     list: '<path d="M3 5h12M3 9h12M3 13h7"/>', link: '<path d="M7.5 10.500a2.7 2.7 0 003.8 0l2.7-2.700A2.7 2.7 0 0010.2 4l-.8.800M10.5 7.500a2.7 2.7 0 00-3.8 0L4 10.200A2.7 2.7 0 007.8 14l.8-.8"/>',
     copy: '<rect x="6" y="6" width="9" height="9" rx="1.6"/><path d="M12 3.600A1.4 1.4 0 0010.600 3H4.400A1.4 1.4 0 003 4.400v6.200A1.4 1.4 0 003.600 12"/>', dn1: '<path d="M5 7.500l4 4 4-4"/>',
+    lock: '<rect x="4" y="8" width="10" height="7" rx="1.6"/><path d="M6.200 8V6a2.800 2.800 0 015.600 0v2"/>', time: '<circle cx="9" cy="9" r="6"/><path d="M9 5.600V9l2.300 1.500"/>',
     ok: '<path d="M3.5 9.500l3.7 3.7 7.3-8"/>', pin: '<path d="M6.5 3h5l-.6 4.5 2.1 2.300H5l2.1-2.300zM9 9.800V15"/>'
 };
 export const ic = k => `<svg class="i ic-${k}" viewBox="0 0 18 18" aria-hidden="true">${I[k]}</svg>`;
@@ -66,14 +67,14 @@ export function drag(box, grip, done) {
         const mv = v => { y = v.clientY; lay(); }, end = () => {
             if (gone++) return; cancelAnimationFrame(raf); h.removeEventListener('pointermove', mv); let d = 0; if (to > from) for (let i = from + 1; i <= to; i++) d += R[i].h; else for (let i = to; i < from; i++) d -= R[i].h;
             it.style.transition = 'transform .26s ' + FLICK; it.style.transform = `translateY(${d}px)`;
-            setTimeout(() => { all.forEach(c => { c.style.transition = 'none'; c.style.transform = ''; }); it.classList.remove('lift'); if (to !== from) { all.splice(to, 0, all.splice(from, 1)[0]); all.forEach(c => box.append(c)); } box.offsetHeight; all.forEach(c => { c.style.transition = ''; }); if (to !== from) done(all.map(c => c.dataset.id)); }, calm ? 0 : 270);
+            setTimeout(() => { all.forEach(c => { c.style.transition = 'none'; c.style.transform = ''; }); it.classList.remove('lift'); if (to !== from) { all.splice(to, 0, all.splice(from, 1)[0]); all.forEach(c => box.append(c)); } box.offsetHeight; all.forEach(c => { c.style.transition = ''; }); if (to !== from) done(all.map(c => c.dataset.id)); }, 270);
         };
         h.addEventListener('pointermove', mv); h.addEventListener('pointerup', end, { once: true }); h.addEventListener('pointercancel', end, { once: true });
     });
 }
 /* 바뀐 줄이 제자리로 미끄러지게: was = tops(상자) → 다시 그린 뒤 slip(상자, was) */
 export const tops = (box, s) => new Map($$(s, box).map(e => [e.dataset.id, e.getBoundingClientRect().top]));
-export const slip = (box, s, was) => { if (calm) return; $$(s, box).forEach(e => { const a = was.get(e.dataset.id), b = e.getBoundingClientRect().top; if (a == null) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 }); else if (Math.abs(a - b) > 1) e.animate([{ transform: `translateY(${a - b}px)` }, { transform: 'none' }], { duration: 420, easing: EASE }); }); };
+export const slip = (box, s, was) => { $$(s, box).forEach(e => { const a = was.get(e.dataset.id), b = e.getBoundingClientRect().top; if (a == null) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 }); else if (Math.abs(a - b) > 1) e.animate([{ transform: `translateY(${a - b}px)` }, { transform: 'none' }], { duration: 420, easing: EASE }); }); };
 /* 꾹 누르기 → fn(요소) · 뒤따르는 톡은 먹음 */
 export function press(box, s, fn, ok) {
     let t = 0, x = 0, y = 0, ate = 0; const off = () => { clearTimeout(t); t = 0; };
@@ -85,7 +86,7 @@ export function press(box, s, fn, ok) {
 /* 펴고 접기: 자리는 한 번에 바꾸고 보이는 것만 transform 으로 미끄러짐 (높이를 조금씩 바꾸면 아이폰에서 드르륵거림)
    glide(누른 것, [모양이 바뀌는 칸들], 바꾸는 일) · 칸이 .dz-w 면 .on 에 따라 펴지고 접힘 · 누른 것은 손가락 밑에 그대로 */
 export const glide = (key, at, fn) => {
-    const main = $('#main'), ws = at.filter(n => n.classList.contains('dz-w')), top = e => e.getBoundingClientRect().top; if (calm) return fn();
+    const main = $('#main'), ws = at.filter(n => n.classList.contains('dz-w')), top = e => e.getBoundingClientRect().top;
     const all = [], walk = n => { if (at.includes(n)) return; if (!at.some(x => n.contains(x))) return all.push(n); [...n.children].forEach(walk); }; walk(main);
     const k0 = key && top(key), was = all.map(top), box = w => { const a = w.firstElementChild, i = a.firstElementChild; return { w, a, i, t: top(i), v: Math.max(0, a.getBoundingClientRect().bottom - top(i)), o: +getComputedStyle(a).opacity }; }, b0 = ws.map(w => { const y = w.classList.contains('on') || w._c, b = box(w); if (!y) b.v = b.o = 0; b.wd = w.offsetWidth; return b; });
     all.concat(...b0.map(b => [b.a, b.i])).forEach(e => { if (e._g) { e._g.cancel(); e._g = null; } }); ws.forEach(w => { w.classList.remove('cl'); w.style.width = ''; w._c = 0; });

@@ -17,5 +17,4 @@ button:disabled { opacity: .4; }
 /* 기다리는 동안: 가는 선 하나가 숨 쉼 (모든 화면 같이) */
 .wait { position: fixed; z-index: 60; left: 50%; top: 50%; width: 54px; height: 1px; margin-left: -27px; background: #8b857a; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 .wt .wait { opacity: .75; transition: opacity .5s ease .35s; } .wt .wait { background: linear-gradient(90deg, transparent, #8b857a, transparent); animation: wait 1.3s ease-in-out infinite alternate; } @keyframes wait { from { transform: scaleX(.3); } to { transform: scaleX(1.25); } }
-@media (prefers-reduced-motion: reduce) { .wt .wait { animation: none; } }
 #app > .card { animation: cardin .6s ease both; } @keyframes cardin { from { opacity: 0; } }

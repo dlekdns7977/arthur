@@ -18,6 +18,7 @@ function gh(q, u) {
     if (p.startsWith('/git/blobs/')) { const b = Object.values(g.blobs).find(x => SHA(x) === p.slice(11)); return b ? J(200, { content: b.toString('base64').replace(/.{60}/g, '$&\n'), encoding: 'base64' }) : J(404, {}); }
     if (p === '/git/ref/heads/main') return J(200, { object: { sha: g.head } }); if (p.startsWith('/git/commits/')) return J(200, { tree: { sha: g.commits[p.slice(13)].tree } });
     if (p === '/git/blobs') { const s = id(); g.blobs[s] = Buffer.from(d.content, d.encoding === 'base64' ? 'base64' : 'utf8'); return J(201, { sha: s }); }
+    if (p.startsWith('/git/trees/')) return J(200, { tree: Object.keys(now(r)).map(path => ({ path, type: 'blob' })) });
     if (p === '/git/trees') { const s = id(), t = { ...g.trees[d.base_tree] }; for (const x of d.tree) x.sha ? t[x.path] = x.sha : delete t[x.path]; g.trees[s] = t; return J(201, { sha: s }); }
     if (p === '/git/commits') { const s = id(); g.commits[s] = { ...d, parent: d.parents[0] }; g.log.push(d); return J(201, { sha: s }); }
     if (p === '/git/refs/heads/main') { if (F.clash) { F.clash--; const s = id(); g.commits[s] = { tree: g.commits[g.head].tree, parent: g.head }; g.head = s; } if (d.force || g.commits[d.sha].parent !== g.head) return J(422, {}); g.head = d.sha; return J(200, {}); }

@@ -47,7 +47,7 @@
         if (id && !old) return C.fail('글을 찾지 못했어요');
         var p = JSON.parse(JSON.stringify(old || { board: (C.board && C.board()) || (DB.boards[0] || {}).id, date: C.today() }));   // 새 글: 보던 카테고리 (툴바 글쓰기)
         var S = {   // 지금 고르고 있는 값
-            board: p.board, date: p.date || C.today(), hidden: old ? !!p.hidden : true, pin: !!p.pin, at: p.at || '',
+            board: p.board, date: p.date || C.today(), hidden: old ? !!p.hidden : true, lock: !!p.lock && !p.hidden, pw: p.pw || '', pin: !!p.pin, at: p.at || '',
             tags: (p.tags || []).slice(), chars: JSON.parse(JSON.stringify(p.chars || {})), img: p.img || '',
             html: !!p.html, newBoard: null
         };
@@ -119,7 +119,7 @@
         var boards = function () { return DB.boards.concat(S.newBoard ? [S.newBoard] : []); };
         var cur = function () { return boards().find(function (y) { return y.id === S.board; }) || {}; };
         function line() {
-            $('.wr-line').innerHTML = '<b>' + esc(cur().name || S.board) + '</b> · ' + (S.hidden ? '비공개' : '공개') + (S.pin ? ' · 고정' : '') +
+            $('.wr-line').innerHTML = '<b>' + esc(cur().name || S.board) + '</b> · ' + (S.hidden ? '비공개' : S.lock ? '잠금' : '공개') + (S.pin ? ' · 고정' : '') +
                 ' · ' + esc((S.date || '').replace(/-/g, '.')) + (S.at ? ' ' + esc(S.at.slice(11, 16)) + ' 예약' : '') + ' · ' +
                 (S.tags.length ? esc(S.tags.map(function (t) { return '#' + t; }).join(' ')) : '<span class="mute">태그 없음</span>') + (S.html ? ' · HTML' : '');
         }
@@ -130,7 +130,8 @@
                     '<input class="wr-chk" value="' + esc(k) + '" placeholder="이름표"><input class="wr-chn" value="' + esc(c.name || '') + '" placeholder="보이는 이름"><input type="color" class="wr-chc" value="' + esc(/^#[0-9a-f]{6}$/i.test(c.c || '') ? c.c : '#666666') + '" aria-label="대사 색"><button type="button" class="wr-chm' + (c.me ? ' on' : '') + '" data-a="chme">내 쪽</button><button type="button" class="wr-chx" data-a="chdel" aria-label="빼기">' + ic('x') + '</button></div>';
             }).join('');
             $('.wr-set').innerHTML =
-                '<div class="wr-sr"><label>누가</label><div class="wr-seg"><button type="button" data-a="pub0"' + (!S.hidden ? ' class="on"' : '') + '>공개</button><button type="button" data-a="pub1"' + (S.hidden ? ' class="on"' : '') + '>비공개</button></div><small>비공개는 주인만 볼 수 있어요</small></div>' +
+                '<div class="wr-sr"><label>누가</label><div class="wr-seg"><button type="button" data-a="pub0"' + (!S.hidden && !S.lock ? ' class="on"' : '') + '>공개</button><button type="button" data-a="pub2"' + (S.lock ? ' class="on"' : '') + '>잠금</button><button type="button" data-a="pub1"' + (S.hidden ? ' class="on"' : '') + '>비공개</button></div>' + (S.lock ? '' : '<small>비공개는 주인만 볼 수 있어요</small>') + '</div>' +
+                (S.lock ? '<div class="wr-sr wr-lk"><label>비밀번호</label><div><input class="wr-pw" value="' + esc(S.pw) + '" placeholder="' + (C.basePw() ? '비워 두면 기본 비밀번호' : '이 글을 열 비밀번호') + '" aria-label="이 글의 비밀번호" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><small>제목과 날짜는 모두에게 보이고, 본문은 비밀번호를 넣어야 열려요</small></div></div>' : '') +
                 '<div class="wr-sr"><label>어디</label><div class="wr-where"><select class="wr-board">' + boards().map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === S.board ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
                     '<button type="button" class="wr-sq" data-a="newboard" title="카테고리 추가">' + ic('plus') + '</button><input type="date" class="wr-date" value="' + esc(S.date) + '"></div></div>' +
                 '<div class="wr-sr"><label>표시</label><div class="wr-chips"><button type="button" data-a="pin"' + (S.pin ? ' class="on"' : '') + '>고정</button><button type="button" data-a="sched"' + (S.at ? ' class="on"' : '') + '>시간 지정</button>' +
@@ -253,7 +254,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=54'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=57'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;
@@ -286,9 +287,9 @@
             g.innerHTML = l.length ? l.map(function (f) { return '<button type="button" class="wr-gi" data-a="galpick" data-p="' + esc(f) + '" data-bg="' + esc(f) + '"></button>'; }).join('') : '<p class="wr-mute">아직 올린 사진이 없어요</p>';
             fill(g);
         }
-        var TAB = 'write', YS = {}, CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var TAB = 'write', YS = {};
         function pane(t) { return $('[data-pane="' + t + '"]'); }
-        function fade(el, a, b, ms) { if (CALM) return Promise.resolve(); var m = el.animate([{ opacity: a }, { opacity: b }], { duration: ms, easing: 'ease', fill: 'forwards' }); return m.finished.catch(function () {}).then(function () { if (b) m.cancel(); return m; }); }
+        function fade(el, a, b, ms) { var m = el.animate([{ opacity: a }, { opacity: b }], { duration: ms, easing: 'ease', fill: 'forwards' }); return m.finished.catch(function () {}).then(function () { if (b) m.cancel(); return m; }); }
         async function tab(t, ready) {   // 스르르 바뀜 · 보던 자리 기억 · ready = 보이기 바로 전에 할 일
             if (t === TAB) return; var me = W, was = pane(TAB), to = pane(t); YS[TAB] = W.scrollTop; TAB = t;
             $$('.wr-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
@@ -357,10 +358,11 @@
         window.addEventListener('beforeunload', guard);
         async function publish() {
             if (saving) return;
+            if (S.lock && !S.pw.trim() && !C.basePw()) { var bx = $('.wr-set'); if (bx.hidden) $('.wr-setbtn').click(); $('.wr-pw').focus(); return state('잠글 비밀번호를 넣어 주세요', 'err'); }
             sync(); saving = true; W.classList.add('busy'); state('발행 중…', 'busy');
             try {
                 var chars = {}; Object.keys(S.chars).forEach(function (k) { var c = S.chars[k] || {}, o = {}; if (!k.trim()) return; ['name', 'img', 'c', 'me'].forEach(function (x) { if (c[x]) o[x] = c[x]; }); chars[k.trim()] = o; });
-                var nid = await C.publish({ id: old ? old.id : '', board: S.board, tags: S.tags, title: $('.wr-title').value.trim() || '(제목 없음)', summary: $('.wr-sum').value.trim(), date: S.date || C.today(), img: S.img, chars: chars, html: S.html, hidden: S.hidden, pin: S.pin, at: S.at },
+                var nid = await C.publish({ id: old ? old.id : '', board: S.board, tags: S.tags, title: $('.wr-title').value.trim() || '(제목 없음)', summary: $('.wr-sum').value.trim(), date: S.date || C.today(), img: S.img, chars: chars, html: S.html, hidden: S.hidden, lock: S.lock, pw: S.pw.trim(), pin: S.pin, at: S.at },
                     S.html ? ta.value : ta.value.replace(/\r/g, '').replace(/\s+$/, '') + '\n', S.newBoard, function (s) { state('GitHub 대기 ' + s + '초…', 'busy'); });
                 clearTimeout(draftT); await C.draft.del(draftKey);
                 dirty = false; off(); C.back(nid);
@@ -389,7 +391,7 @@
             if (/^g(hid|pil)[01]$/.test(a)) { GO[a.slice(0, 4) === 'ghid' ? 'hidden' : 'pile'] = a.slice(-1) === '1'; return galSet(); }
             if (a === 'set') { var sp = $('.wr-set'); sp.hidden = !sp.hidden; b.classList.toggle('on', !sp.hidden); if (!sp.hidden) setPanel(); return; }
             // 발행 설정
-            if (a === 'pub0' || a === 'pub1') { S.hidden = a === 'pub1'; return upd(); }
+            if (/^pub[012]$/.test(a)) { S.hidden = a === 'pub1'; S.lock = a === 'pub2'; upd(); if (S.lock) $('.wr-pw').focus(); return; }
             if (a === 'pin') { S.pin = !S.pin; return upd(); }
             if (a === 'sched') { if (S.at) S.at = ''; else { var d = new Date(Date.now() + 3600e3), z = function (n) { return ('0' + n).slice(-2); }; S.at = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':00'; } return upd(); }
             if (a === 'tagdel') { S.tags.splice(+b.getAttribute('data-i'), 1); return upd(); }
@@ -482,6 +484,7 @@
             if (t === ta) { grow(); return changed(); }
             if (t.classList.contains('wr-title') || t.classList.contains('wr-sum')) return changed();
             if (t.classList.contains('wr-tagin')) return tagHint();
+            if (t.classList.contains('wr-pw')) { S.pw = t.value; return changed(); }
             if (t.classList.contains('wr-chc')) { person(t, { c: t.value }); return changed(); }
             if (t.classList.contains('wr-chn')) { person(t, { name: t.value }); return changed(); }
             if (t.classList.contains('wr-fq')) { found(E ? E.find(t.value) : t.value ? cnt(t.value) : 0); if (!t.value) $('.wr-fn').textContent = ''; }

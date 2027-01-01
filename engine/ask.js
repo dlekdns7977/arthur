@@ -38,8 +38,7 @@
 .cv-askb .ok { background: #111; color: #fff; }
 .cv-askb .ok.danger { background: #e5484d; }
 .cv-askb button:active { transform: scale(.97); }
-.cv-askb button:focus-visible, .cv-askch button:focus-visible { box-shadow: 0 0 0 2px rgba(120,120,128,.5); }
-@media (prefers-reduced-motion: reduce) { .cv-ask, .cv-ask .cv-askc { animation-duration: .01s !important; } }`;
+.cv-askb button:focus-visible, .cv-askch button:focus-visible { box-shadow: 0 0 0 2px rgba(120,120,128,.5); }`;
     document.head.appendChild(st);
 
     var EV = ['click', 'dblclick', 'contextmenu', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'keyup', 'keypress'];

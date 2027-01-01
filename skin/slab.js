@@ -3,8 +3,8 @@
    글 { …탭마다 다름, h(HTML), on: 'h' 면 HTML 로 보임 } · 사진 = pic:…(올린 것) · art:…(모양 묶음) · File(고르기만 하고 아직 저장 전)
    slab(X, H, { key, id, cls, html(글), ready(칸, 글), form(글, F) → 요소들, pics(글) → [[묶음, 자리]], check(글) → 모자란 것, read(HTML 글) → 칸에 채울 것, first(글) → 먼저 받을 사진 })
    F: one 글 칸 · sec 접히는 묶음 · list 늘리고 줄이고 끌어서 옮기는 줄들 · head 작은 제목 · dirty() */
-import { $, $$, ic, ib, mk, btn, calm, fade, pushed, sending, pickFile, drag, glide } from './kit.js?v=54';
-import { intake } from '../engine/card.js?v=54';
+import { $, $$, ic, ib, mk, btn, fade, pushed, sending, pickFile, drag, glide } from './kit.js?v=57';
+import { intake } from '../engine/card.js?v=57';
 const PIC = /^(pic:|data:)/, parse = t => new DOMParser().parseFromString(t, 'text/html'), holes = d => $$('img', d).filter(i => !PIC.test(i.getAttribute('src') || ''));   // holes = 주소가 바깥이라 안 보이는 사진
 let uid = 0;
 export function slab(X, H, o) {
@@ -40,7 +40,7 @@ export function slab(X, H, o) {
         },
         list: (arr, make, add, blank, empty) => {
             const box = mk('div', 'ed-l'), IDS = new Map(); box.dataset.drag = '';
-            const row = x => { const id = 'x' + ++uid; IDS.set(id, x); const e = make(x, async () => { if (!empty(x) && !await UI.yes('이걸 뺄까요?', { ok: '빼기' })) return; arr.splice(arr.indexOf(x), 1); IDS.delete(id); held.op.delete(x); F.dirty(); if (calm) return e.remove(); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease', fill: 'forwards' }).finished.then(() => glide(null, [e], () => e.remove())); }); e.dataset.id = id; return e; };
+            const row = x => { const id = 'x' + ++uid; IDS.set(id, x); const e = make(x, async () => { if (!empty(x) && !await UI.yes('이걸 뺄까요?', { ok: '빼기' })) return; arr.splice(arr.indexOf(x), 1); IDS.delete(id); held.op.delete(x); F.dirty(); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease', fill: 'forwards' }).finished.then(() => glide(null, [e], () => e.remove())); }); e.dataset.id = id; return e; };
             box.append(...arr.map(row)); drag(box, '.ed-g', ids => { arr.splice(0, arr.length, ...ids.map(i => IDS.get(i))); F.dirty(); });
             return mk('div', '', box, btn('ed-a', add, () => { const x = blank(); arr.push(x); F.dirty(); const e = row(x); glide(null, [box], () => box.append(e)); e.open(); const t = $('textarea', e); if (t) t.focus({ preventScroll: true }); }));
         },

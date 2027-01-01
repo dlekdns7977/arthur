@@ -1,7 +1,7 @@
 /* 음악: 떠 있는 재생기 (목록 → 한 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 주인은 설정, 방문자는 노래 목록 + 끄기)
    노래 = site.songs [{ t, by, f }] (f = 올린 파일 · 유튜브는 'yt:영상번호' = yt.js) · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off, rep } · 이 기기 = ar_bgm { on, form, x, y, pl } · 유튜브 영상은 안 보이게 (소리만) */
-import { esc, $, $$, ic, ib, mk, rise, pan, head, seg, sw, drag, keep, kept, pickFile, press, calm, FLICK } from './kit.js?v=54';
-import { isY, ids, tube, look } from './yt.js?v=54';
+import { esc, $, $$, ic, ib, mk, rise, pan, head, seg, sw, rng, fillR, touch, drag, keep, kept, pickFile, press, FLICK } from './kit.js?v=57';
+import { isY, ids, tube, look } from './yt.js?v=57';
 export function music(H) {
 const D = H.X.D, FORMS = ['list', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
 let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, sig = '';
@@ -14,7 +14,7 @@ let miss = 0, slow = 0, nag = 0; const onY = () => isY(song);
 const Y = tube(YB, (k, v) => {
     if (!onY() || 'yt:' + Y.id !== song) return;
     if (k === 'err') { clearTimeout(slow); playing = false; draw(); H.say('이 영상은 유튜브에서만 볼 수 있어요'); if (++miss < list().length) setTimeout(() => { if (onY() && !playing && S.on) step(1); }, 1600); return; }
-    if (v === 1) { clearTimeout(slow); miss = nag = 0; E.classList.remove('see'); playing = true; draw(); } else if (v === 2) { playing = false; draw(); } else if (v === 0) step(1, 1);
+    if (v === 1) { clearTimeout(slow); miss = nag = 0; E.classList.remove('see'); playing = true; Y.vol(vol()); draw(); } else if (v === 2) { playing = false; draw(); } else if (v === 0) step(1, 1);
 });
 const asleep = me => { if (me !== turn || !onY()) return; playing = false; if (++nag > 1) { if (form() !== 'list') shape('list'); E.classList.add('see'); H.say('영상을 한 번 눌러 주세요'); } else H.say('한 번 더 눌러 주세요'); draw(); };   // 아이폰: 첫 소리는 직접 눌러야 남 → 재생을 한 번 더 · 그래도 안 되면 그때만 영상을 보여 줌
 async function play(s) {
@@ -28,16 +28,18 @@ const stop = () => { turn++; clearTimeout(slow); playing = false; au.pause(); Y.
 const step = (d, auto) => { const l = list(), i = l.findIndex(x => x.f === (cur() || {}).f); if (!l.length) return; if (auto && (rep() === 'one' || l.length === 1 && onY())) { if (onY()) { Y.seek(0); return play(cur()); } au.currentTime = 0; au._f = song; return play(cur()); } if (rep() === 'mix' && l.length > 1) { let k; do k = Math.random() * l.length | 0; while (k === i); return play(l[k]); } play(l[(i + d + l.length) % l.length]); };
 const media = s => { try { const m = navigator.mediaSession, on = { nexttrack: () => step(1), previoustrack: () => step(-1), play: () => play(cur()), pause: stop }; m.metadata = new MediaMetadata({ title: s.t, artist: s.by || H.title() }); for (const k in on) m.setActionHandler(k, on[k]); } catch (e) {} };
 au.onended = () => { if (au._f) step(1, 1); }; au.onpause = () => { if (playing && au._f && !au.ended) { playing = false; draw(); } };
+const vol = () => S.vol == null ? 100 : S.vol, loud = () => { au.volume = vol() / 100; if (Y.id) Y.vol(vol()); };   // 소리 크기 (컴퓨터만 · 아이폰은 기기 단추로)
+loud(); const volBar = () => touch ? '' : rng('vol', '소리', vol(), 0, 100, 1, vol()), menuB = () => touch ? '' : ib('m', 'list', '노래 목록 · 소리');
 const eq = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>', pp = () => ib('p', playing ? 'stop' : 'play', playing ? '멈추기' : '듣기');
 const tabs = (on, more) => `<div class="chips">${[{ id: '', n: '전체' }, ...lists()].map(x => `<button type="button" data-pl="${esc(x.id)}" aria-pressed="${(on || '') === x.id}">${esc(x.n)}</button>`).join('')}${more || ''}</div>`;
 const rows = () => `${lists().length ? tabs(S.pl) : ''}<div class="bl">${list().map(x => `<button type="button" data-s="${esc(x.f)}" class="${cur() && x.f === cur().f ? 'on' : ''}"><span>${esc(x.t)}</span>${x.by ? `<i>${esc(x.by)}</i>` : ''}</button>`).join('')}</div>`;
 function draw() {
     const s = cur(), f = form(), has = all().length; bb.hidden = !(own() || has && !set().off); bb.classList.toggle('play', playing); bb.setAttribute('aria-expanded', !!S.on); E.hidden = !S.on || bb.hidden || !has; E.className = 'g f-' + f + (playing ? ' play' : '') + (s && isY(s.f) && Y.id ? ' yt' : '') + (E.classList.contains('see') ? ' see' : ''); if (E.hidden && Y.id) { clearTimeout(slow); Y.end(); if (onY()) playing = false; } if (W.on() && !own()) guest(); if (E.hidden) return;
     const g = JSON.stringify([f, s && s.f, s && s.t, playing, S.pl, all().length, lists()]); if (g === sig) return; sig = g;
-    I.innerHTML = f === 'dot' ? eq + ic('note') : `<div class="bh">${eq}${ic('note')}<b class="bt">${esc(s.t)}</b>${pp()}${ib('n', 'next', '다음 노래')}</div>${f === 'list' ? rows() : ''}`;
+    I.innerHTML = f === 'dot' ? eq + ic('note') : `<div class="bh">${eq}${ic('note')}<b class="bt">${esc(s.t)}</b>${pp()}${ib('n', 'next', '다음 노래')}${menuB()}</div>${f === 'list' ? rows() : ''}`;
 }
 const place = () => { const x = S.x == null ? 16 : S.x, y = S.y == null ? -20 : S.y; E.style.left = x >= 0 ? x + 'px' : 'auto'; E.style.right = x < 0 ? -x + 'px' : 'auto'; E.style.top = y >= 0 ? y + 'px' : 'auto'; E.style.bottom = y < 0 ? `max(${-y}px,env(safe-area-inset-bottom))` : 'auto'; };
-const shape = f => { const a = E.getBoundingClientRect(); S.form = f; save(); draw(); place(); const b = E.getBoundingClientRect(); if (!calm) E.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: FLICK }); };
+const shape = f => { const a = E.getBoundingClientRect(); S.form = f; save(); draw(); place(); const b = E.getBoundingClientRect(); E.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: FLICK }); };
 bb.onclick = () => { if (!all().length) return own() && open(); if (!S.on) { S.on = 1; if (form() === 'dot') S.form = 'line'; save(); draw(); place(); rise(E, 380); return play(cur()); } if (!playing) return play(cur()); shape(form() === 'dot' ? 'list' : 'dot'); };
 
 /* 끌기 · 톡 · 두 번 톡 · 꾹 */
@@ -48,21 +50,23 @@ const up = e => { const q = m; m = null; if (!q) return; if (q.go) { const w = i
 E.addEventListener('pointerup', up); E.addEventListener('pointercancel', up); E.addEventListener('click', e => { if (Date.now() - (E._drag || 0) < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
 E.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const { a, s, pl } = b.dataset;
-    if (s) return play(song1(s)); if (pl != null) { S.pl = pl; save(); return draw(); } if (a === 'p') return playing ? stop() : play(cur()); if (a === 'n') return step(1);
+    if (s) return play(song1(s)); if (pl != null) { S.pl = pl; save(); return draw(); } if (a === 'm') return open(); if (a === 'p') return playing ? stop() : play(cur()); if (a === 'n') return step(1);
 });
 
 /* 설정 (주인만) */
 const W = pan('mu', '음악'); let pl = '';
 const offB = () => ib('off', 'power', '음악 끄기'), quit = () => { S.on = 0; save(); stop(); W.close(); };
-const guest = () => { const y = ($('.bl', W.el) || {}).scrollTop || 0; W.el.innerHTML = head('Music', offB()) + `<div class="pb1">${rows()}</div>`; $('.bl', W.el).scrollTop = y; };   // 방문자가 꾹 = 노래 목록 + 끄기만
+const guest = () => { const y = ($('.bl', W.el) || {}).scrollTop || 0; W.el.innerHTML = head('Music', offB()) + `<div class="pb1">${volBar()}${rows()}</div>`; $('.bl', W.el).scrollTop = y; };   // 방문자가 꾹 = 노래 목록 + 끄기만
 const run = (fn, key) => { try { D.quick(fn, key); H.sync(); return true; } catch (e) { H.oops(e); } }, redo = fn => { if (run(fn)) sheet(); }, tune = fn => redo((A, B) => fn(B.site.bgm = { ...B.site.bgm })), inL = fn => { const id = pl; return (A, B) => { const x = (B.site.lists || []).find(x => x.id === id); if (x) fn(x); }; };   // redo = 고치고 판도 다시 · tune = 음악 설정 · inL = 누른 때 보던 목록 (저장은 조금 뒤라 그 사이 다른 목록으로 넘어가도)
 const sheet = () => {
     const l = listOf(pl), g = set(), y = ($('.pb1', W.el) || {}).scrollTop || 0;
-    W.el.innerHTML = head('Music', S.on ? offB() : '') + `<div class="pb1"><div class="ln"><span>처음 모양</span>${seg('form', [['list', '목록'], ['line', '한 줄'], ['dot', '동그라미']], FORMS.includes(g.form) ? g.form : 'line')}</div><div class="ln"><span>반복</span>${seg('rep', [['', '차례로'], ['one', '한 곡'], ['mix', '섞어서']], g.rep || '')}</div>${sw('off', '방문자에게 보이기', !g.off)}${tabs(pl, `<button type="button" data-a="nl" aria-label="목록 만들기">${ic('plus')}</button>`)}${l ? `<div class="lk"><button type="button" data-a="ln">이름 고치기</button><button type="button" data-a="ls">노래 고르기</button><button type="button" data-a="ld">목록 지우기</button></div>` : ''}
+    W.el.innerHTML = head('Music', S.on ? offB() : '') + `<div class="pb1"><div class="ln"><span>처음 모양</span>${seg('form', [['list', '목록'], ['line', '한 줄'], ['dot', '동그라미']], FORMS.includes(g.form) ? g.form : 'line')}</div><div class="ln"><span>반복</span>${seg('rep', [['', '차례로'], ['one', '한 곡'], ['mix', '섞어서']], g.rep || '')}</div>${volBar()}${sw('off', '방문자에게 보이기', !g.off)}${tabs(pl, `<button type="button" data-a="nl" aria-label="목록 만들기">${ic('plus')}</button>`)}${l ? `<div class="lk"><button type="button" data-a="ln">이름 고치기</button><button type="button" data-a="ls">노래 고르기</button><button type="button" data-a="ld">목록 지우기</button></div>` : ''}
 <div class="ol0" data-drag="song">${songs(pl).map(x => `<div class="or" data-id="${esc(x.f)}"><button type="button" class="ib gp" aria-label="끌어서 옮기기">${ic('grip')}</button><b>${esc(x.t)}${x.by ? ` <span class="d">${esc(x.by)}</span>` : ''}</b><button type="button" class="ib" data-a="song" aria-label="${esc(x.t)} 고치기">${ic('dots')}</button></div>`).join('') || '<p class="hint">아직 노래가 없어요.</p>'}</div></div><footer><button type="button" class="btn" data-a="add">파일 넣기</button><button type="button" class="btn" data-a="yt">유튜브 넣기</button><button type="button" class="btn" data-close>끝</button></footer>`; $('.pb1', W.el).scrollTop = y;
     drag($('.ol0', W.el), '.gp', ids => run(pl ? inL(x => { x.s = ids; }) : (A, B) => { B.site.songs.sort((a, b) => ids.indexOf(a.f) - ids.indexOf(b.f)); }));
 };
 const open = () => { if (!own()) { guest(); return W.open(); } pl = listOf(S.pl) ? S.pl : ''; sheet(); W.open(); };
+W.el.addEventListener('input', e => { const t = e.target; if (t.dataset.r !== 'vol') return; S.vol = +t.value; fillR(t); t.nextElementSibling.textContent = t.value; loud(); save(); });
+if (!touch) for (const x of [E, bb]) x.addEventListener('contextmenu', e => { if (e.target.closest('.bl')) return; e.preventDefault(); if (own() || all().length) open(); });   // 컴퓨터: 오른쪽 클릭 = 꾹
 W.el.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const { a, k, v, t } = b.dataset, o = listOf(pl);
     if (a === 'off') return quit(); if (!own()) { const { s } = b.dataset; if (s) { S.on = 1; save(); play(song1(s)); place(); return guest(); } if (b.dataset.pl != null) { S.pl = b.dataset.pl; save(); draw(); guest(); } return; }

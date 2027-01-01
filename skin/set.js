@@ -1,7 +1,7 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=54';
-import * as EX from './sample.js?v=54';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, EASE } from './kit.js?v=57';
+import * as EX from './sample.js?v=57';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -56,7 +56,7 @@ async function menuAct(a, id) {
     }
 }
 const toggle = id => {   // 부드럽게 펴고 접기
-    const el = $(`.cg[data-id="${CSS.escape(id)}"]`, main), was = op && $(`.cg[data-id="${CSS.escape(op)}"]`, main), co = e => e.querySelector(':scope>.co'), go = (e, y) => { const c = co(e), d = c.firstElementChild, h0 = c.offsetHeight; if (y) d.innerHTML = panelOf(e.dataset.id); e.classList.toggle('op', y); $('[data-a=op]', e).setAttribute('aria-expanded', y); const h1 = c.offsetHeight; const an = calm ? null : c.animate([{ height: h0 + 'px', opacity: y ? 0 : 1 }, { height: h1 + 'px', opacity: y ? 1 : 0 }], { duration: 420, easing: EASE }); if (an) an.onfinish = () => { if (!e.classList.contains('op')) d.innerHTML = ''; }; else if (!y) d.innerHTML = ''; };
+    const el = $(`.cg[data-id="${CSS.escape(id)}"]`, main), was = op && $(`.cg[data-id="${CSS.escape(op)}"]`, main), co = e => e.querySelector(':scope>.co'), go = (e, y) => { const c = co(e), d = c.firstElementChild, h0 = c.offsetHeight; if (y) d.innerHTML = panelOf(e.dataset.id); e.classList.toggle('op', y); $('[data-a=op]', e).setAttribute('aria-expanded', y); const h1 = c.offsetHeight; const an = c.animate([{ height: h0 + 'px', opacity: y ? 0 : 1 }, { height: h1 + 'px', opacity: y ? 1 : 0 }], { duration: 420, easing: EASE }); an.onfinish = () => { if (!e.classList.contains('op')) d.innerHTML = ''; }; };
     op = op === id ? '' : id; if (was) go(was, false); if (op) go(el, true);
 };
 const panelOf = id => { const [a, b] = id.split('/'), x = find(a); return panel(x, b && x.sub.find(y => y.id === b)); };
@@ -67,17 +67,27 @@ const orderPan = b => {
     draw(); O.open(); O.el.onclick = e => { if (e.target.closest('[data-a=rs]')) { edit(b.id, y => { delete y.ord; }); draw(); } };
 };
 
+/* 첫 화면에 보일 글 고르기: 위 = 고른 글 (끌어서 순서) · 아래 = 찾아서 누르면 들어감 */
+const PK0 = pan('rp', '첫 화면에 보일 글'), MAXR = 12; let rq = '';
+const recOf = () => H.db().site.rec || {}, can = p => !p.ph && !p.hidden && !p.at && p.board !== 'notice' && !H.isH(p), picked = () => (recOf().l || []).map(i => H.db().posts.find(p => p.id === i && can(p))).filter(Boolean), setRec = l => run((A, B) => { B.site.rec = { on: 1, l }; });
+const recRows = () => { const got = recOf().l || [], k = rq.trim().toLowerCase(), l = H.db().posts.filter(p => can(p) && !got.includes(p.id) && (!k || (p.title + ' ' + (p.tags || []).join(' ')).toLowerCase().includes(k))); return l.slice(0, 60).map(p => `<button type="button" class="or" data-in="${esc(p.id)}"><b>${esc(p.title || '제목 없음')}</b><span class="d">${H.dayS(p.date)}</span>${ic('plus')}</button>`).join('') || '<p class="hint">넣을 글이 없어요.</p>'; };
+const drawRec = () => { const l = picked(), y = ($('.pb1', PK0.el) || {}).scrollTop || 0; PK0.el.innerHTML = head('Picks') + `<div class="pb1">${l.length ? '' : `<p class="hint">아래에서 글을 누르면 들어가요. ${MAXR}개까지 고를 수 있어요.</p>`}<div class="ol0">${l.map(p => `<div class="or" data-id="${esc(p.id)}"><button type="button" class="ib gp" aria-label="끌어서 옮기기">${ic('grip')}</button><b>${esc(p.title || '제목 없음')}</b><button type="button" class="ib" data-rm="${esc(p.id)}" aria-label="빼기">${ic('x')}</button></div>`).join('')}</div><input class="rq" type="search" placeholder="글 찾기" aria-label="글 찾기" value="${esc(rq)}"><div class="rl">${recRows()}</div></div><footer><button type="button" class="btn" data-close>끝</button></footer>`; $('.pb1', PK0.el).scrollTop = y; drag($('.ol0', PK0.el), '.gp', setRec); };
+PK0.el.addEventListener('input', e => { if (e.target.matches('.rq')) { rq = e.target.value; $('.rl', PK0.el).innerHTML = recRows(); } });
+PK0.el.addEventListener('click', e => { const b = e.target.closest('[data-in],[data-rm]'); if (!b) return; const l = picked().map(p => p.id), { in: i, rm } = b.dataset; if (i && l.length >= MAXR) return H.say(MAXR + '개까지 고를 수 있어요'); if (setRec(i ? [...l, i] : l.filter(x => x !== rm))) { drawRec(); paint(); } });
+
 /* ── 나머지 ── */
 const r = (t, d, a, b, al) => `<div class="st1"><div><b>${t}</b><p>${d}</p></div><button type="button" class="btn" data-m="${a}"${al ? '' : off()}>${b}</button></div>`;
-const bkDay = () => { const d = kept('bk'); return '글, 사진, 음악을 전부 파일로 받아요' + (d ? '<br>마지막으로 받은 날 ' + esc(H.dayS(d)) : ''); };
-const blog = () => { const s = H.db().site; return `<div class="sheet g"><label class="f1"><span>블로그 이름</span><input id="sn" value="${esc(H.title())}" maxlength="60"${off()}></label><label class="f1"><span>첫 문장</span><textarea id="sl" rows="3" placeholder="${esc(H.PK.line || '')}"${off()}>${esc(s.sub || '')}</textarea></label>
-<div class="st1"><img class="ico" alt="" src="${iconU || 'icon.png?v=' + (+s.icon || 0)}"><div><b>웹앱 아이콘</b><p>홈 화면에 추가했을 때 보이는 그림이에요. 이 그림만 누구나 볼 수 있어요.</p></div><button type="button" class="btn" data-m="icon"${off()}>바꾸기</button></div>${r('음악', `노래 ${(s.songs || []).length}곡`, 'bgm', '고치기')}${r('디자인', '배경 · 색 · 목록 모양', 'design', '고치기')}${EX.has(H.db()) ? r('예시 글', '예시로 넣은 메뉴와 글, 사진을 한 번에 지워요', 'exout', '예시 지우기') : r('예시 글', '목록 모양마다 글이나 사진을 3개씩 넣어 봐요', 'exin', '예시 넣기')}${r('백업', bkDay(), 'zip', '받기', 1)}</div>`; };
-const key = () => { const w = H.db().write, open = !!D.S.cfg.a.k; return `<div class="sheet g">${r('방문자', open ? '누구나 볼 수 있어요' : '비밀번호를 아는 사람만 볼 수 있어요', 'vpw', open ? '비밀번호 걸기' : '바꾸기')}${open ? '' : r('비밀번호 없애기', '누구나 볼 수 있게 돼요', 'vopen', '없애기')}${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>`; };
+const bkDay = () => { const d = kept('bk'); return '글, 사진, 음악을 전부 파일로 받고, 그 파일로 되살려요' + (d ? '<br>마지막으로 받은 날 ' + esc(H.dayS(d)) : ''); };
+const home = () => { const s = H.db().site, L = { recent: 1, gallery: 1, ...s.look }, n = picked().length; return `<div class="sheet g" id="hm"><p class="lb">첫 화면</p>${sw('recent', '글 보이기', L.recent)}${L.recent ? `<div class="ln"><span>보일 글</span>${seg('rec', [['', '최신 글'], ['1', '고른 글']], recOf().on ? '1' : '')}</div>${recOf().on ? r('고른 글', n ? n + '개' : '아직 없어서 최신 글이 보여요', 'rec', '고르기') : ''}` : ''}${sw('gallery', '갤러리 보이기', L.gallery)}</div>`; };
+const blog = () => { const s = H.db().site; return `${home()}<div class="sheet g"><label class="f1"><span>블로그 이름</span><input id="sn" value="${esc(H.title())}" maxlength="60"${off()}></label><label class="f1"><span>첫 문장</span><textarea id="sl" rows="3" placeholder="${esc(H.PK.line || '')}"${off()}>${esc(s.sub || '')}</textarea></label>
+<div class="st1"><img class="ico" alt="" src="${iconU || 'icon.png?v=' + (+s.icon || 0)}"><div><b>웹앱 아이콘</b><p>홈 화면에 추가했을 때 보이는 그림이에요. 이 그림만 누구나 볼 수 있어요.</p></div><button type="button" class="btn" data-m="icon"${off()}>바꾸기</button></div>${r('음악', `노래 ${(s.songs || []).length}곡`, 'bgm', '고치기')}${r('디자인', '배경 · 색 · 목록 모양', 'design', '고치기')}${EX.has(H.db()) ? r('예시 글', '예시로 넣은 메뉴와 글, 사진을 한 번에 지워요', 'exout', '예시 지우기') : r('예시 글', '목록 모양마다 글이나 사진을 3개씩 넣어 봐요', 'exin', '예시 넣기')}<div class="st1"><div><b>백업</b><p>${bkDay()}</p></div><span class="ibs"><button type="button" class="ib" data-m="zip" aria-label="백업 받기" title="받기">${ic('save')}</button><button type="button" class="ib" data-m="unzip" aria-label="백업 되살리기" title="되살리기"${off()}>${ic('up')}</button></span></div></div>`; };
+const lkRows = () => { const s = H.db().site, y = D.lockOf('').base; return `<div class="sheet g" id="lkx"><p class="lb">잠긴 글</p>${r('기본 비밀번호', y ? '비밀번호를 따로 안 적은 잠긴 글은 전부 이걸로 열려요' : '정해 두면 글마다 비밀번호를 안 적어도 돼요', 'lpw', y ? '바꾸기' : '정하기')}<div class="st1">${s.lki ? `<img class="ico lki" alt="" data-pic="${esc(s.lki)}" data-small>` : `<span class="ico lki">${ic('lock')}</span>`}<div><b>대표 사진</b><p>잠긴 글은 목록에서 이 사진으로 보여요</p></div>${s.lki ? `<button type="button" class="btn" data-m="lkx"${off()}>빼기</button>` : ''}<button type="button" class="btn" data-m="lki"${off()}>${s.lki ? '바꾸기' : '고르기'}</button></div></div>`; };
+const key = () => { const w = H.db().write, open = !!D.S.cfg.a.k; return `<div class="sheet g">${r('방문자', open ? '누구나 볼 수 있어요' : '비밀번호를 아는 사람만 볼 수 있어요', 'vpw', open ? '비밀번호 걸기' : '바꾸기')}${open ? '' : r('비밀번호 없애기', '누구나 볼 수 있게 돼요', 'vopen', '없애기')}${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>${lkRows()}`; };
 const trash = () => { const l = D.S.B.trash; return l.length ? `<div class="sheet g">${l.map(x => `<div class="st1"><div><b>${esc(x.p.title || (x.p.ph ? '사진' : '제목 없음'))}</b><p>${H.dayS(x.p.date)}</p></div><button type="button" class="btn" data-m="back" data-id="${esc(x.p.id)}"${off()}>되살리기</button><button type="button" class="btn" data-m="gone" data-id="${esc(x.p.id)}"${off()}>지우기</button></div>`).join('')}</div><p class="hint">30일이 지나면 저절로 지워져요.</p>` : H.empty('비어 있어요.'); };
 const BODY = { menu, blog, key, trash };
 const html = t => { sel = BODY[t] ? t : 'menu'; return `<div class="set"><div class="h"><h1>Setting</h1><span class="ibs">${H.undoBtns()}</span></div><div class="tabs">${TABS.map(([k, n]) => `<a href="#manage/${k}" class="${k === sel ? 'on' : ''}">${n}</a>`).join('')}<i class="dot"></i></div><div id="sb">${BODY[sel]()}</div></div>`; };
 const wire = () => { if (sel === 'menu' && $('#bs')) { drag($('#bs'), '.gp', ids => { order($('#bs'), ids); }); $$('.cs2', main).forEach(x => drag(x, '.gp', ids => order(x, ids))); } };
-const paint = () => { const x = $('#sb'); if (!x) return; x.innerHTML = BODY[sel](); const u = $('.set .ibs'); if (u) u.innerHTML = H.undoBtns(); wire(); };
+const paint = () => { const x = $('#sb'); if (!x) return; x.innerHTML = BODY[sel](); H.X.paint(x); const u = $('.set .ibs'); if (u) u.innerHTML = H.undoBtns(); wire(); };
 
 main.addEventListener('click', async e => {
     if (!$('.set', main)) return; const q = s => e.target.closest(s); let x;
@@ -87,11 +97,23 @@ main.addEventListener('click', async e => {
             const y = m === 'exin'; if (!y && !await UI.yes('예시를 전부 지울까요?\n예시 글을 고쳤어도 같이 지워져요. 직접 쓴 글은 그대로 있어요.', { danger: 1, ok: '지우기' })) return; x.disabled = true; H.say(y ? '예시를 넣는 중이에요' : '예시를 지우는 중이에요', 1);
             try { if (y) await EX.put(H.X, H.PK, (t, f) => H.say(t, 1, 0, f)); else await D.unsample(); H.sync(); paint(); H.say(y ? '예시를 넣었어요. 메뉴에서 둘러보세요' : '예시를 지웠어요'); } catch (er) { x.disabled = false; H.oops(er); } return;
         }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=54')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'rec') { rq = ''; drawRec(); return PK0.open(); }
+        if (m === 'lkx') { run((A, B) => { delete B.site.lki; }); return paint(); }
+        if (m === 'lki') { const [f] = await pickFile('image/*'); if (!f) return; const o = await UI.photo(1); if (!o) return; try { const [u] = await D.upload([f], (i, n, v) => H.say(sending(i, n), 1, 0, v), o.keep); if (run((A, B) => { B.site.lki = u; })) { H.hush(); paint(); H.say('대표 사진을 바꿨어요'); } } catch (er) { H.oops(er); } return; }
+        if (m === 'lpw') {
+            const was = D.lockOf('').base, v = await UI.ask({ title: '잠긴 글 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
+            x.disabled = true; H.say('잠긴 글에 새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
+        }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=57')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=57')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }
     if (x = q('[data-add]')) { const k = x.dataset.add, n = await ask(k === 'gal' ? '새 갤러리 메뉴' : k ? '새 HTML 메뉴' : '새 글 메뉴'); if (!n) return; const id = slug(n, bs().map(b => b.id)); redo(() => run((A, B) => { B.boards.push({ id, name: n, ...(k ? { k } : {}) }); })); return; }
+    if (q('#hm') && H.db().write) {
+        if (x = q('[data-t]')) { const t = x.dataset.t, y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); run((A, B) => { B.site.look = { ...B.site.look, [t]: y ? 1 : 0 }; }); return t === 'recent' ? setTimeout(paint, 260) : 0; }
+        if (x = q('[data-k=rec]')) { const y = !!x.dataset.v; run((A, B) => { B.site.rec = { ...B.site.rec, on: y ? 1 : 0 }; }); paint(); if (y && !picked().length) { rq = ''; drawRec(); PK0.open(); } return; }
+    }
     const g = q('.cg'); if (!g) return; const id = g.dataset.id;
     if (x = q('[data-a]')) return menuAct(x.dataset.a, id);
     if (x = q('[data-st]')) { const no = id.includes('/') && x.getAttribute('aria-pressed') === 'true'; edit(id, b => { if (no) delete b.st; else b.st = x.dataset.st; }); return pushed($$('[data-st]', x.parentElement), y => y === x && !no); }

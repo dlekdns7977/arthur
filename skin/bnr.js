@@ -1,7 +1,7 @@
 /* Banner 화면: 칸 셋 = 지금 이 블로그(크게 · 방문자가 주소 복사 · 그림 저장) · 내 다른 블로그 · 친구 (작게 두 줄 · 누르면 새 창 · 주소가 없으면 그림만)
    자료 = site.bnr { t: [칸 이름 셋], l: [{ id, g 칸 0~2, n 이름, u 주소, img, w, h, o 원본 그대로 }], one: 다른 블로그와 친구를 한 칸으로 (배너의 g 는 그대로 → 끄면 다시 나뉨) } · 한 번도 안 고쳤으면 모양 묶음에 든 것(PK.bnr) → 고치면 통째로 옮겨 적힘
    주인: 제목 옆 연필 하나 → 칸 이름은 그 자리에서 적고 · 배너는 줄로 (+ 넣기 · 끌어서 순서 · 그림을 누르면 바꾸기 · 연필 = 이름 · 주소 · 칸 옮기기 · 빼기) */
-import { esc, $, $$, ic, ib, mix, sw, calm, fade, pickFile, drag, tops, slip, copy } from './kit.js?v=54';
+import { esc, $, $$, ic, ib, mix, sw, fade, pickFile, drag, tops, slip, copy } from './kit.js?v=57';
 const T = ['Mine', 'My Blogs', 'Friends'];
 /* 적은 주소 → 진짜 주소 (http · https 만) */
 const web = s => { try { const u = new URL(/^[a-z]+:\/\//i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) && /\.[^.]/.test(u.hostname) && !u.username ? u.href : ''; } catch (e) { return ''; } };
@@ -52,7 +52,7 @@ export function banner(H) {
     };
     const out = async b => { if (!await UI.yes('이 배너를 뺄까요?', { ok: '빼기' })) return; change(o => { o.l = o.l.filter(x => x.id !== b.id); }); done('배너를 뺐어요'); };
     H.main.addEventListener('click', async e => {
-        const s = e.target.closest('.bnr [data-t=one]'); if (s && own()) { flush(); try { change(o => { if (o.one) delete o.one; else o.one = 1; }); s.setAttribute('aria-checked', !!box().one); setTimeout(paint, calm ? 0 : 240); H.say(box().one ? '한 칸으로 합쳤어요' : '다시 나눴어요', 0, 1); } catch (er) { H.oops(er); } return; }
+        const s = e.target.closest('.bnr [data-t=one]'); if (s && own()) { flush(); try { change(o => { if (o.one) delete o.one; else o.one = 1; }); s.setAttribute('aria-checked', !!box().one); setTimeout(paint, 240); H.say(box().one ? '한 칸으로 합쳤어요' : '다시 나눴어요', 0, 1); } catch (er) { H.oops(er); } return; }
         const x = e.target.closest('.bnr [data-a],#bn-ed [data-a]'); if (!x) return; const a = x.dataset.a, q = x.closest('[data-id]'), b = q && box().l.find(y => y.id === q.dataset.id); flush();
         try {
             if (a === 'save') return await H.keepPic(b.img, H.title());
