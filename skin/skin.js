@@ -1,20 +1,20 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=97';
-import { tools } from './post.js?v=97';
-import { setting, SEED } from './set.js?v=97';
-import { music } from './bgm.js?v=97';
-import { picker } from './pick.js?v=97';
-import { prof2, putBub } from './sample.js?v=97';
-import { rim } from '../engine/bub.js?v=97';
-import { duo, ID } from './duo.js?v=97';
-import { prm, PID } from './prm.js?v=97';
-import { banner } from './bnr.js?v=97';
-import { stickers } from './stk.js?v=97';
-import { threads } from './thr.js?v=97';
-import { talks } from './talk.js?v=97';
-import { face } from '../engine/card.js?v=97';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=99';
+import { tools } from './post.js?v=99';
+import { setting, SEED } from './set.js?v=99';
+import { music } from './bgm.js?v=99';
+import { picker } from './pick.js?v=99';
+import { prof2, putBub } from './sample.js?v=99';
+import { rim } from '../engine/bub.js?v=99';
+import { duo, ID } from './duo.js?v=99';
+import { prm, PID } from './prm.js?v=99';
+import { banner } from './bnr.js?v=99';
+import { stickers } from './stk.js?v=99';
+import { threads } from './thr.js?v=99';
+import { talks } from './talk.js?v=99';
+import { face } from '../engine/card.js?v=99';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -104,6 +104,7 @@ const L = {
 const prof = l => `<div class="hp0"><i class="tape"></i><div class="two">${l.map(p => `${go1(p, p.cd ? 'who' : 'who pl0')} aria-label="${esc(p.title)}">${p.cd ? face(p.cd, p.ai ? '' : p.img) : `<span class="im">${cov(p) ? thumb(p, 'data-full') : p.lk ? `<span class="no">${ic('lock')}</span>` : ''}</span><b>${esc(p.title)}</b>${p.summary ? `<span class="s">${esc(p.summary)}</span>` : ''}`}${p.hidden || p.at || p.lk || p.pin || p.hr ? `<span class="fl">${pv(p)}${pin(p)}${hrt(p)}</span>` : ''}</a>`).join('')}</div></div>`;
 const bdg = p => { const f = p.hidden ? 'eyex' : p.lk && !shutP(p) ? 'lock' : ''; return f || p._c > 1 ? `<span class="cn">${f ? ic(f) : ''}${p._c > 1 ? ic('pile') + p._c : ''}</span>` : ''; }, hb = p => bdg(p) + (p.hr ? `<span class="hh">${ic('heart')}</span>` : '');
 const phb = (p, x) => `<button class="ph"${did(p)} type="button" data-n="${p.n}" aria-label="${esc(p.title || '사진')} ${shutP(p) ? '비밀번호로 열기' : '크게 보기'}">${x}</button>`;
+const side = (p, t) => p ? `<a href="${esc(href(p))}">${np(p) ? '' : thumb(p)}<span><em>${t}</em><b>${esc(p.title)}</b></span></a>` : '<i></i>';   // 글 끝 이전 · 다음 (사진은 있는 쪽만)
 const key0 = p => shutP(p) ? `<span class="kl${cov(p) ? '' : ' no'}">${ic('lock')}</span>` : '', face0 = p => cov(p) ? thumb(p) : '';   // 잠긴 사진 = 대표 사진 + 자물쇠
 const ph = p => phb(p, shutP(p) ? face0(p) + key0(p) + hb(p) : `<img alt="${esc(p.title)}" data-pic="${esc(p.img)}" data-small${p.w ? ` style="aspect-ratio:${+p.w}/${+p.h}"` : ''}>${hb(p)}`);
 const cph = p => phb(p, `<span class="im">${face0(p)}${key0(p)}${hb(p)}</span><span class="pc"><b>${esc(p.title)}</b><span class="d">${dayS(p.date)}</span></span>`);
@@ -147,7 +148,7 @@ ${D.gallery && gl ? `<section data-s="gallery"><div class="h"><h2>${mix(gl[0].n)
         return `<article class="post"><header>${backTo(p)}<h1>${esc(p.title)}</h1><div class="pb0"><span class="d">${pv(p)} ${dayL(p.date)}</span>${post.bar(p)}</div></header>
 ${p.img && !p.ai ? `<div class="lead">${pic(p, 'data-full')}</div>` : ''}<div class="tx" id="body"></div>
 ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map(t => `<a href="#tag/${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
-<div class="near">${o ? `<a class="g" href="${esc(href(o))}"><span class="meta">이전 글</span><b>${esc(o.title)}</b></a>` : '<i></i>'}${n ? `<a class="g" href="${esc(href(n))}"><span class="meta">다음 글</span><b>${esc(n.title)}</b></a>` : '<i></i>'}</div></article>`;
+${o || n ? `<div class="near">${side(o, 'Previous')}${side(n, 'Next')}</div>` : ''}</article>`;
     },
     marks: () => {   // 형광펜 모아 보기
         const l = words().filter(p => inks(p).length); return `<div class="h"><h1>Marks</h1><span>${l.reduce((n, p) => n + inks(p).length, 0)}</span></div>${l.length ? `<div class="sheet g">${l.map(p => `<div class="mk0"><a href="${esc(href(p))}"><b>${esc(p.title)}</b> <span class="d">${dayS(p.date)}</span></a>${inks(p).sort((a, b) => a.n - b.n).map(m => `<a class="mk1" href="${esc(href(p))}" data-jump="${esc(m.id)}"><span style="--c:${/#[0-9a-f]{6}$/i.test(m.k) ? m.k.slice(3) : '#f0cd62'}">${esc(m.t)}</span></a>`).join('')}</div>`).join('')}</div>` : empty('아직 형광펜으로 칠한 글이 없어요.')}`;
