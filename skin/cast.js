@@ -1,7 +1,7 @@
 /* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 이름 없는 대사의 주인) · 번역 크기 · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
    저장 = site.cast { who, z, st: [{ tag, code 고친 틀(없으면 처음 틀), off }] } · 처음 것은 모양 묶음 안 (PK.cast) */
-import { esc, $, ic, seg, sw, unfold, pushed } from './kit.js?v=63';
-import * as EX from './sample.js?v=63';
+import { esc, $, ic, seg, sw, unfold, pushed } from './kit.js?v=64';
+import * as EX from './sample.js?v=64';
 const NEW = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'], MAX = 60000;
 
 export function people(H, { run, off, r, paint }) {

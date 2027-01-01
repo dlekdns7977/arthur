@@ -1,6 +1,6 @@
 /* 상태창: 글 속 <이름표 칸="값" … /> → HTML 틀에 값을 채움 (text.js 다음에 불러옴 · 모양 원본은 여기 없음)
    틀 = HTML + {{칸}} · {{#칸}}있을 때만{{/칸}} · {{^칸}}없을 때만{{/칸}} · {{*칸}}한 줄마다 {{n}} {{.}}{{/칸}} · {{*칸|posts}}빈 줄로 나뉜 덩어리마다 {{name}} {{.}}{{/칸}}
-   칸 뒤에 |모양 = d(D+숫자) pc(0~100%) md(달.날) q(따옴표 빼기) p(괄호 빼기) on(ON · OFF) num(숫자가 있을 때만) ok(없음 · N/A 는 빈 것으로) fit:다른칸(둘의 길이로 글자 크기) · 목록은 |숫자 = 몇 줄까지
+   칸 뒤에 |모양 = d(D+숫자) pc(0~100%) md(달.날) one(줄바꿈 없이 한 줄로) q(따옴표 빼기) p(괄호 빼기) on(ON · OFF) num(숫자가 있을 때만) ok(없음 · N/A 는 빈 것으로) fit:다른칸(둘의 길이로 글자 크기) · 목록은 |숫자 = 몇 줄까지
    값은 늘 글자로만 들어감 · 스크립트는 안 돎 · 그림자 칸(shadow) 안이라 블로그 모양과 안 섞임 */
 (function () {
     'use strict';
@@ -21,11 +21,12 @@
         if (!/^\s*<[A-Z]/.test(L[i])) return 0; var s = L.slice(i, i + 400).join('\n'), a = s.search(/\S/), r = read(s.slice(a)); if (!r) return 0;
         var k = a + r.n; while (k < s.length && s[k] !== '\n') { if (/\S/.test(s[k])) return 0; k++; } return s.slice(0, k).split('\n').length;
     }
+    var one = function (s) { return s.replace(/\s*\n\s*/g, ' '); };
     var F = {
         d: function (s) { return !s ? '-' : /^d\s*\+/i.test(s) ? s.replace(/^d\s*\+\s*/i, 'D+') : /^\d+$/.test(s) ? 'D+' + s : s; },
         pc: function (s) { var n = parseInt(s.replace(/[^0-9-]/g, ''), 10); return isNaN(n) ? '-' : Math.max(0, Math.min(100, n)) + '%'; },
         md: function (s) { return s.replace(/^\d{4}\s*[-./년]\s*/, '').replace(/^(\d{1,2})\s*[-/월]\s*(\d{1,2})일?/, '$1.$2'); },
-        q: function (s) { return s.replace(/^["“”']+|["“”']+$/g, ''); }, p: function (s) { return s.replace(/^[(（]+|[)）]+$/g, ''); },
+        one: one, q: function (s) { return one(s).replace(/^["“”']+|["“”']+$/g, ''); }, p: function (s) { return one(s).replace(/^[(（]+|[)）]+$/g, ''); },
         on: function (s) { return /^(착용|on|true|1|o|yes)$/i.test(s) ? 'ON' : 'OFF'; }, num: function (s) { return /[1-9]/.test(s) ? s : ''; }, ok: function (s) { return /^(n\/?a|-|없음|sfw)$/i.test(s) ? '' : s; },
         fit: function (s, v, k) { var n = s.length + (v[k] || '').length; return String(n > 12 ? 14 : n > 8 ? 16 : 19); }
     };

@@ -1,8 +1,8 @@
 /* 주인 일: 처음 만들기 · 들어가기(방문자 비밀번호가 있을 때) · 비밀번호 · 토큰 · 복구 키 · 휴지통 (설정 화면 모양은 skin/skin.js) */
-import * as D from './data.js?v=63';
-import * as L from './lock.js?v=63';
-import { esc } from '../skin/kit.js?v=63';
-import { go } from './app.js?v=63';
+import * as D from './data.js?v=64';
+import * as L from './lock.js?v=64';
+import { esc } from '../skin/kit.js?v=64';
+import { go } from './app.js?v=64';
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 const pw = (n, ph, cur) => `<input type="password" name="${n}" placeholder="${ph}" autocomplete="${cur ? 'current' : 'new'}-password">`, err = '<p class="err" role="alert"></p>';
 function bad(a, b, who) { return !a ? who + '를 넣어 주세요' : a !== b ? '두 번 쓴 ' + who + '가 달라요' : ''; }

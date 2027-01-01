@@ -1,8 +1,8 @@
 /* 백업 되살리기 (backup.js 가 만든 zip 하나 또는 나뉜 것 여러 개 · 주인 + 토큰 있는 기기만)
    빠진 글만 채우기 = 지금 없는 글만 더함 · 백업 때로 되돌리기 = 같은 글은 백업 내용으로 (그 뒤에 새로 쓴 글은 그대로)
    지금 있는 것을 지우지 않음 · 백업 때 휴지통에 있던 글은 안 넣음 · 사진은 저장소에 남아 있으면 다시 안 올림 · 커밋 하나라 되돌리기 됨 */
-import * as D from './data.js?v=63';
-import { pickFile, sending } from '../skin/kit.js?v=63';
+import * as D from './data.js?v=64';
+import { pickFile, sending } from '../skin/kit.js?v=64';
 const nfc = s => s.normalize('NFC'), TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', mp3: 'audio/mpeg', m4a: 'audio/mp4' }, REF = /^(?:pic:\d+\/[0-9a-f]{20}\/[\w-]{43}|art:[\w-]+)$/;
 
 /* ---------- 압축 파일 읽기: 목록만 먼저, 내용은 쓸 때 (줄인 것도 읽음 = 다시 압축한 파일) ---------- */
