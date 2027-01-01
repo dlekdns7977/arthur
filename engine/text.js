@@ -81,7 +81,9 @@
     var after = function (L, i) { for (var j = i + 1; j < L.length; j++) if (L[j].trim()) return j; return -1; }, nextOf = function (L, i) { var j = after(L, i); return j < 0 ? '' : L[j].trim(); };
     /* 이미지 키워드 {{img::…}} · {{이미지}} 는 여기서 안 씀 → 그림도 글자도 안 나옴 (혼자 있는 줄은 줄째) */
     var PICK = '\\{\\{\\s*(?:img|image|pic|photo|이미지|사진|그림)\\s*(?:[:：|=][^{}\\n]*)?\\}\\}', PL = new RegExp('^[ \\t]*(?:' + PICK + '[ \\t]*)+(?:\\n|$)', 'gim'), PI = new RegExp('[ \\t]?' + PICK, 'gi');
-    var bare = function (s) { return String(s || '').replace(/\r/g, '').replace(PL, '').replace(PI, ''); };
+    /* 번역 앞에 붙어 오는 <br> 은 줄바꿈으로 ("…"<br>(번역) · 다음 줄 <br>(번역)) */
+    var BR = /(^|["”][*_]{0,3})[ \t]*(?:<br\s*\/?>\s*)+(?=[(（])/gim;
+    var bare = function (s) { return String(s || '').replace(/\r/g, '').replace(PL, '').replace(PI, '').replace(BR, function (a, q) { return q ? q + '\n' : ''; }); };
     /* 캐릭터 글인지: { say 대사 수, st 상태창 수, no 등록 안 한 이름들 } (아니면 null) */
     function talkIn(src) {
         var o = { say: 0, st: 0, no: [] };
@@ -95,10 +97,10 @@
     }
     /* 글에 나온 사람: { none 이름 없는 대사 수, l: [{ n 이름, c 색, k 대사 수 }] } */
     function castIn(src) {
-        var o = { none: 0, l: [] }; each(String(src || '').split('\n'), function (s, n) { if (!n) { o.none++; return; } var p = who(n), nm = p ? p.n : n, x = o.l.find(function (y) { return y.n === nm; }); if (x) x.k++; else o.l.push({ n: nm, c: s.c, k: 1 }); }); return o;
+        var o = { none: 0, l: [] }; each(bare(src).split('\n'), function (s, n) { if (!n) { o.none++; return; } var p = who(n), nm = p ? p.n : n, x = o.l.find(function (y) { return y.n === nm; }); if (x) x.k++; else o.l.push({ n: nm, c: s.c, k: 1 }); }); return o;
     }
     /* 이름 없는 대사를 전부 n 의 대사로 */
-    function named(src, n) { var L = String(src || '').split('\n'); each(L, function (s, m, i) { if (!m) L[i] = L[i].replace(/^\s*/, '$&' + n.replace(/\$/g, '$$$$') + ' | '); }); return L.join('\n'); }
+    function named(src, n) { var L = bare(src).split('\n'); each(L, function (s, m, i) { if (!m) L[i] = L[i].replace(/^\s*/, '$&' + n.replace(/\$/g, '$$$$') + ' | '); }); return L.join('\n'); }
 
     // 나레이션 문단을 끊는 줄 (다른 덩어리의 시작)
     var SPECIAL = /^(```|\+\+\+(\s|$)|-{3,}$|\*{3,}$|_{3,}$|#{1,3}(?!#)\S|#{1,3}\s|@@|!\[[^\]]*\]\([^)\s]+\)$|♪\s|>(\s|$)|\[[^:\]\n]{1,20}[:：]|[-•]\s|\*\s)/;

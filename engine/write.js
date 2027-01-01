@@ -273,8 +273,9 @@
         }
         function hist(u, r) { $('[data-a=undo]').disabled = !u; $('[data-a=redo]').disabled = !r; }   // 되돌릴 것이 없으면 흐리게
         /* ---------- 캐릭터 대사 ---------- */
-        function setTalk(on, go) { sync(); var x = sel(); S.talk = on; if (on && Txt.bare(ta.value) !== ta.value) { ta.value = Txt.bare(ta.value); ta.setSelectionRange(x.a, x.b); } if (E) E.set(ta.value, go); upd(); }   // 이미지 키워드는 빼고 · go = 글칸으로 돌아가서 이어 쓰게
+        function setTalk(on, go) { sync(); var x = sel(); S.talk = on; if (on && Txt.bare(ta.value) !== ta.value) { ta.value = Txt.bare(ta.value); ta.setSelectionRange(x.a, x.b); } if (E) E.set(ta.value, go); upd(); }   // 이미지 키워드 · 번역 앞 <br> 은 빼고 · go = 글칸으로 돌아가서 이어 쓰게
         function askTalk(t) {   // 붙여넣은 글이 그 형식일 때만 물어봄
+            if (S.talk && Txt.bare(t) !== String(t || '').replace(/\r/g, '')) return setTimeout(function () { if (W && S.talk) setTalk(true, 1); }, 60);   // 이미 켜진 글에 더 붙여도 이미지 키워드 · <br> 정리
             var o = !S.talk && !S.html && Txt.talkIn(t), me = W; if (!o) return;
             setTimeout(async function () {
                 var y, n = [o.say ? '대사 ' + o.say + '개' : '', o.st ? '상태창 ' + o.st + '개' : ''].filter(Boolean).join(', ');
@@ -297,7 +298,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=71'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=73'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             rich.hidden = false; ta.hidden = true;
             E = M.open({ box: rich, wr: W, src: ta.value, talk: function () { return S.talk; }, hist: hist, chars: function () { return S.chars; }, img: C.imgUrl, people: folk, casted: function () { if (!S.talk) setTalk(true, 1); }, note: function (t) { state(t, 'dirty'); }, change: function () { clearTimeout(syncT); syncT = setTimeout(sync, 120); }, items: ITEMS, pick: pickItem,
