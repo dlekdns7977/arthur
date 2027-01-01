@@ -1,7 +1,7 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, ic, mix, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=45';
-import * as EX from './sample.js?v=45';
+import { esc, $, $$, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, calm, EASE } from './kit.js?v=47';
+import * as EX from './sample.js?v=47';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -9,7 +9,7 @@ export function setting(H) {
 const D = H.X.D, main = H.main; let op = '', sel = 'menu', iconU = '';
 const bs = () => H.db().boards, find = id => bs().find(b => b.id === id), num = (b, s) => H.db().posts.filter(p => p.board === b.id && (!s || p.sub === s.id)).length, gal = b => b.k === 'gal', off = () => H.db().write ? '' : ' disabled';
 const run = (fn, key) => { try { D.quick(fn, key); H.sync(); return true; } catch (e) { H.oops(e); return false; } };
-const edit = (id, fn, key) => run((A, B) => { const [x, y] = id.split('/'), b = B.boards.find(z => z.id === x), s = y && b && (b.sub || []).find(z => z.id === y); if (y ? s : b) fn(y ? s : b, B, b); }, key);
+const edit = (id, fn, key) => run((A, B) => { const [x, y] = id.split('/'), b = B.boards.find(z => z.id === x), s = y && b && (b.sub || []).find(z => z.id === y); if (y ? s : b) fn(y ? s : b); }, key);
 const redo = fn => { const x = $('#bs'), was = x && tops(x, '[data-id]'); if (fn() === false) return; if (x) { paint(); slip($('#bs'), '[data-id]', was); } };
 
 /* ── Menu ── */
@@ -27,15 +27,16 @@ const row = (b, s) => {
     return `<div class="cg${s ? ' s' : ''}${x.off ? ' off' : ''}${on ? ' op' : ''}" data-id="${esc(id)}"><div class="cr"><button type="button" class="ib gp" aria-label="끌어서 옮기기"${off()}>${ic('grip')}</button><input value="${esc(x.name)}" data-f="name" maxlength="40" aria-label="메뉴 이름" enterkeyhint="done"${off()}><span class="d">${num(b, s) || ''}</span><button type="button" class="ib" data-a="eye" aria-label="${x.off ? '숨김 · 누르면 보여요' : '보임 · 누르면 숨겨요'}"${off()}>${ic(x.off ? 'eyex' : 'eye')}</button><button type="button" class="ib" data-a="op" aria-label="더 보기" aria-expanded="${on}">${ic('dots')}</button></div><div class="co"><div>${on ? panel(b, s) : ''}</div></div>${s ? '' : `<div class="cs2" data-drag="sub">${(b.sub || []).map(y => row(b, y)).join('')}</div>`}</div>`;
 };
 const menu = () => `${H.seedBtn()}<div class="sheet g"><div id="bs" data-drag="top">${bs().map(b => row(b)).join('')}</div><div class="adds"><button type="button" data-add=""${off()}>${ic('plus')}글 메뉴</button><button type="button" data-add="gal"${off()}>${ic('plus')}갤러리 메뉴</button><button type="button" data-add="htm"${off()}>${ic('plus')}HTML 메뉴</button></div></div>`;
-const order = (box, ids) => box.dataset.drag === 'top' ? run((A, B) => { B.boards.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id)); }) : edit(ids[0].split('/')[0], (b, B, z) => { b.sub.sort((x, y) => ids.indexOf(b.id + '/' + x.id) - ids.indexOf(b.id + '/' + y.id)); });
+const order = (box, ids) => { const by = pre => (x, y) => ids.indexOf(pre + x.id) - ids.indexOf(pre + y.id); return box.dataset.drag === 'top' ? run((A, B) => { B.boards.sort(by('')); }) : edit(ids[0].split('/')[0], b => { b.sub.sort(by(b.id + '/')); }); };
 /* 이름에서 주소를 만들고, 한글 이름이면 저절로 menu-1 … */
 const slug = (name, used) => { const good = i => H.X.okBoard(i) && !used.includes(i); let id = name.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^[^a-z]+/, '').slice(0, 16) || 'menu'; if (good(id)) return id; for (let n = 1; ; n++) if (good(id + '-' + n)) return id + '-' + n; };
 const ask = async t => { const r = await UI.ask({ title: t, fields: [{ label: '이름', ph: '예: Diary' }], ok: '만들기' }); return r && r[0].trim(); };
 // 카테고리 안의 글 · 사진을 통째로 다른 곳으로 (목록 줄만 고침)
 const carry = (A, B, from, to) => { const [f, fs] = from.split('/'), [t, ts] = to.split('/'); for (const p of A.posts.concat(B.posts, B.trash.map(x => x.p))) if (p.board === f && (!fs || p.sub === fs)) { p.board = t; if (ts) p.sub = ts; else delete p.sub; } };
+const unsub = (B, b, s) => { const p = B.boards.find(y => y.id === b); p.sub = p.sub.filter(y => y.id !== s); if (!p.sub.length) delete p.sub; return p; };   // 하위 하나 빼기
 const places = (g, not) => bs().filter(b => gal(b) === g).flatMap(b => [[b.id, b.name], ...(b.sub || []).map(s => [b.id + '/' + s.id, b.name + ' › ' + s.name])]).filter(x => x[0] !== not && !x[0].startsWith(not + '/'));
 async function menuAct(a, id) {
-    const [bi, si] = id.split('/'), b = find(bi), s = si && b.sub.find(x => x.id === si), x = s || b, l = s ? b.sub : bs(), i = l.indexOf(x);
+    const [bi, si] = id.split('/'), b = find(bi), s = si && b.sub.find(x => x.id === si), x = s || b;
     if (a === 'op') return toggle(id);
     if (a === 'eye') return redo(() => edit(id, y => { if (y.off) delete y.off; else y.off = 1; }));
     if (a === 'up' || a === 'dn') return redo(() => run((A, B) => { const l = s ? B.boards.find(y => y.id === bi).sub : B.boards, i = l.findIndex(y => y.id === x.id); l.splice(i + (a === 'up' ? -1 : 1), 0, l.splice(i, 1)[0]); }));
@@ -45,11 +46,11 @@ async function menuAct(a, id) {
         const t = await UI.ask({ title: `${b.name} — 어디 아래로 넣을까요?`, choices: up.map(y => [y.id, y.name]) }); if (!t) return; const k = slug(b.id, (find(t).sub || []).map(y => y.id)); op = '';
         return redo(() => run((A, B) => { const i = B.boards.findIndex(y => y.id === bi), o = B.boards[i], p = B.boards.find(y => y.id === t); B.boards.splice(i, 1); p.sub = (p.sub || []).concat({ id: k, name: o.name }); carry(A, B, bi, t + '/' + k); }));
     }
-    if (a === 'pop') { const k = slug(si, bs().map(y => y.id)); op = ''; return redo(() => run((A, B) => { const i = B.boards.findIndex(y => y.id === bi), p = B.boards[i]; p.sub = p.sub.filter(y => y.id !== si); if (!p.sub.length) delete p.sub; B.boards.splice(i + 1, 0, { id: k, name: s.name, ...(p.k ? { k: p.k } : {}), ...(p.st ? { st: p.st } : {}) }); carry(A, B, id, k); })); }
+    if (a === 'pop') { const k = slug(si, bs().map(y => y.id)); op = ''; return redo(() => run((A, B) => { const p = unsub(B, bi, si); B.boards.splice(B.boards.indexOf(p) + 1, 0, { id: k, name: s.name, ...(p.k ? { k: p.k } : {}), ...(p.st ? { st: p.st } : {}) }); carry(A, B, id, k); })); }
     if (a === 'ord') return orderPan(b);
     if (a === 'del') {
         const n = num(b, s), w = gal(b) ? '사진' : '글', c = n ? await UI.ask({ title: `${x.name} 지우기`, msg: `${w} ${n}개가 들어 있어요. 어디로 옮길까요?`, choices: [...(s ? [[bi, b.name + ' 전체로']] : []), ...places(gal(b), id).filter(y => !s || y[0] !== bi), ['trash', `${w}도 휴지통으로`]] }) : await UI.yes(`${x.name} 메뉴를 지울까요?`, { danger: 1, ok: '지우기' }) && 'x';
-        if (!c) return; op = ''; const cut = B => { if (s) { const p = B.boards.find(y => y.id === bi); p.sub = p.sub.filter(y => y.id !== si); if (!p.sub.length) delete p.sub; } else B.boards = B.boards.filter(y => y.id !== bi); };
+        if (!c) return; op = ''; const cut = B => { if (s) unsub(B, bi, si); else B.boards = B.boards.filter(y => y.id !== bi); };
         if (c === 'trash') { H.say('지우는 중이에요', 1); try { await D.remove(H.db().posts.filter(p => p.board === bi && (!s || p.sub === si)).map(p => p.id)); H.say('휴지통으로 옮겼어요', 0, 1); } catch (e) { return H.oops(e); } }
         return redo(() => run((A, B) => { if (c !== 'x' && c !== 'trash') carry(A, B, id, c); cut(B); }));
     }
@@ -91,12 +92,12 @@ main.addEventListener('click', async e => {
     if (x = q('[data-add]')) { const k = x.dataset.add, n = await ask(k === 'gal' ? '새 갤러리 메뉴' : k ? '새 HTML 메뉴' : '새 글 메뉴'); if (!n) return; const id = slug(n, bs().map(b => b.id)); redo(() => run((A, B) => { B.boards.push({ id, name: n, ...(k ? { k } : {}) }); })); return; }
     const g = q('.cg'); if (!g) return; const id = g.dataset.id;
     if (x = q('[data-a]')) return menuAct(x.dataset.a, id);
-    if (x = q('[data-st]')) { const no = id.includes('/') && x.getAttribute('aria-pressed') === 'true'; edit(id, b => { if (no) delete b.st; else b.st = x.dataset.st; }); return $$('[data-st]', x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x && !no)); }
+    if (x = q('[data-st]')) { const no = id.includes('/') && x.getAttribute('aria-pressed') === 'true'; edit(id, b => { if (no) delete b.st; else b.st = x.dataset.st; }); return pushed($$('[data-st]', x.parentElement), y => y === x && !no); }
     if (x = q('[data-t]')) { const t = x.dataset.t; edit(id, b => { if (b[t]) delete b[t]; else b[t] = 1; }); return x.setAttribute('aria-checked', x.getAttribute('aria-checked') !== 'true'); }
     if (x = q('[data-k]')) {
         const { k, v } = x.dataset; if (x.getAttribute('aria-pressed') === 'true' || off()) return;
         if (k === 'k') { const n = num(find(id)); const g0 = gal(find(id)); if (n && g0 !== (v === 'gal') && !await UI.yes(`안에 든 ${v === 'gal' ? '글' : '사진'} 중에 ${v === 'gal' ? '사진이 없는 글' : '글이 없는 사진'}은 이 메뉴에서 안 보일 수 있어요.\n지워지는 건 아니고, 되돌리면 다시 나와요.`, { ok: '바꾸기' })) return; edit(id, b => { if (v) b.k = v; else delete b.k; delete b.st; for (const s of b.sub || []) delete s.st; }); return paint(); }
-        edit(id, b => { if (v) b[k] = +v; else delete b[k]; }); $$(`[data-k="${k}"]`, x.parentElement).forEach(y => y.setAttribute('aria-pressed', y === x));
+        edit(id, b => { if (v) b[k] = +v; else delete b[k]; }); pushed($$(`[data-k="${k}"]`, x.parentElement), y => y === x);
     }
 });
 let tT = 0, wait = null; const soon = fn => { clearTimeout(tT); wait = fn; tT = setTimeout(now, 500); }, now = () => { clearTimeout(tT); const f = wait; wait = null; if (f) f(); };

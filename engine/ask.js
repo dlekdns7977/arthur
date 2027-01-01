@@ -5,7 +5,6 @@
 (function () {
     if (window.UI) return;
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-    var isDark = function () { var h = document.documentElement, b = document.body; return h.getAttribute('data-theme') === 'dark' || h.classList.contains('theme-dark') || !!(b && b.classList.contains('theme-dark')); };
 
     var st = document.createElement('style');
     st.textContent = `
@@ -22,17 +21,12 @@
 .cv-askc > b { display: block; font-size: 13.5px; line-height: 1.45; margin: 0 2px 6px; overflow-wrap: anywhere; }
 .cv-askc > p { margin: 0 2px 12px; white-space: pre-line; line-height: 1.5; color: #3a3a3c; font-size: 12.5px; overflow-wrap: anywhere; }
 .cv-askc label { display: block; margin: 0 0 10px; }
-.cv-askc label[hidden] { display: none; }
 .cv-askc label span { display: block; font-size: 11px; color: #6b6b70; margin: 0 2px 4px; }
-.cv-askc input, .cv-askc select { width: calc(100% / .8125); box-sizing: border-box; padding: 9px 12px; border: 0; border-radius: 13px; background: rgba(120,120,128,.12); color: inherit; font: inherit; font-size: 16px; outline: none; transform: scale(.8125); transform-origin: 0 0; margin-bottom: -7px; }   /* 16px 아래면 아이폰이 확대해서 · 보이는 크기만 13px */
-.cv-askc select { -webkit-appearance: none; appearance: none; }
+.cv-askc input { width: calc(100% / .8125); box-sizing: border-box; padding: 9px 12px; border: 0; border-radius: 13px; background: rgba(120,120,128,.12); color: inherit; font: inherit; font-size: 16px; outline: none; transform: scale(.8125); transform-origin: 0 0; margin-bottom: -7px; }   /* 16px 아래면 아이폰이 확대해서 · 보이는 크기만 13px */
 .cv-askc input:focus { box-shadow: 0 0 0 2px rgba(120,120,128,.35); }
 .cv-askc textarea { display: block; width: 100%; box-sizing: border-box; padding: 9px 12px; border: 0; border-radius: 13px; background: rgba(120,120,128,.12); color: inherit; font: inherit; font-size: 13px; line-height: 1.55; outline: none; resize: none; -webkit-appearance: none; }
 .cv-askc textarea:focus { box-shadow: 0 0 0 2px rgba(120,120,128,.35); }
 .cv-askc small { display: block; font-size: 10.5px; color: #8e8e93; margin: 4px 2px 0; line-height: 1.4; }
-.cv-askc label.bad span { color: #e5484d; }
-.cv-askc label.bad input, .cv-askc label.bad select { box-shadow: 0 0 0 2px #e5484d; animation: cvAskShake .3s; }
-@keyframes cvAskShake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 .cv-askc label.ck { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 9px; min-height: 44px; margin: 0 2px 8px; cursor: pointer; }
 .cv-askc label.ck em { font-style: normal; font-size: 13.5px; }
 .cv-askc label.ck small { grid-column: 2; margin: 0; font-size: 11.5px; }
@@ -45,24 +39,16 @@
 .cv-askb .ok.danger { background: #e5484d; }
 .cv-askb button:active { transform: scale(.97); }
 .cv-askb button:focus-visible, .cv-askch button:focus-visible { box-shadow: 0 0 0 2px rgba(120,120,128,.5); }
-.cv-ask.dark .cv-askc { background: rgba(36,36,38,.88); color: #f4f4f5; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.5); }
-.cv-ask.dark .cv-askc > p { color: #d1d1d6; }
-.cv-ask.dark .cv-askc select option { color: #111; }
-.cv-ask.dark .cv-askb button { color: #f4f4f5; }
-.cv-ask.dark .cv-askb .ok { background: #f4f4f5; color: #111; }
-.cv-ask.dark .cv-askb .ok.danger { background: #e5484d; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .cv-ask, .cv-ask .cv-askc { animation-duration: .01s !important; } }`;
     document.head.appendChild(st);
 
-    // 묻는 말에서 버튼 이름 (따로 안 주면)
-    var VERB = { 지울: '지우기', 뺄: '빼기', 버릴: '버리기', 옮길: '옮기기', 닫을: '닫기', 끌: '끄기', 잠글: '잠그기', 가져올: '가져오기' };
     var EV = ['click', 'dblclick', 'contextmenu', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'keyup', 'keypress'];
 
     function open(o) {
-        var f = o.fields || [], m = /(지울|뺄|버릴|옮길|닫을|끌|잠글|가져올)까요/.exec((o.title || '') + '\n' + (o.msg || '')), danger = o.danger != null ? o.danger : !!m && /지울|뺄|버릴/.test(m[1]);
-        var ok = o.ok || (m ? VERB[m[1]] : '확인'), back = document.activeElement;
+        var f = o.fields || [], danger = o.danger != null ? o.danger : /(지울|뺄|버릴)까요/.test((o.title || '') + '\n' + (o.msg || ''));
+        var ok = o.ok || '확인', back = document.activeElement;
         return new Promise(function (res) {
-            var w = document.createElement('div'); w.className = 'cv-ask top' + (isDark() ? ' dark' : '');
+            var w = document.createElement('div'); w.className = 'cv-ask top';
             w.innerHTML = '<div class="cv-askc" role="' + (o.solo ? 'alertdialog' : 'dialog') + '" aria-modal="true" aria-label="' + esc(o.title || o.msg || '') + '">' + (o.title ? '<b>' + esc(o.title) + '</b>' : '') + (o.msg ? '<p>' + esc(o.msg) + '</p>' : '') +
                 f.map(function (x) {
                     var raw = x.raw ? ' autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' : '';
@@ -70,7 +56,7 @@
                     return '<label>' + (x.label ? '<span>' + esc(x.label) + '</span>' : '') + (x.area ? '<textarea rows="' + x.area + '" placeholder="' + esc(x.ph || '') + '">' + esc(x.value || '') + '</textarea>' : '<input type="' + (x.type === 'password' ? 'password' : 'text') + '" value="' + esc(x.value || '') + '" placeholder="' + esc(x.ph || '') + '"' + raw + '>') + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</label>';
                 }).join('') +
                 (o.choices ? '<div class="cv-askch">' + o.choices.map(function (c) { return '<button type="button" data-ch="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' : '') +   // 고르기: 누른 것의 값으로 끝
-                '<div class="cv-askb">' + (o.solo ? '' : '<button type="button" class="no">' + esc(o.no || '취소') + '</button>') + (o.extra || []).map(function (c) { return '<button type="button" class="no" data-ch="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') +
+                '<div class="cv-askb">' + (o.solo ? '' : '<button type="button" class="no">' + esc(o.no || '취소') + '</button>') +
                 (o.choices ? '' : '<button type="button" class="ok' + (danger ? ' danger' : '') + '">' + esc(ok) + '</button>') + '</div></div>';
             document.body.appendChild(w);
             var val = function () { return f.length ? [].map.call(w.querySelectorAll('input, textarea'), function (i) { return i.type === 'checkbox' ? i.checked : i.value; }) : true; };
@@ -100,7 +86,7 @@
                 else if (e.key === 'Enter' && e.repeat) e.preventDefault();   // 꾹 누른 엔터로 저절로 넘어가지 않게
                 else if (e.key === 'Enter' && !e.isComposing && !bt && !o.choices && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); done(val()); }
                 else if (e.key === 'Tab') {   // 창 안에서만
-                    var L = [].slice.call(w.querySelectorAll('input, textarea, select, button')), i = L.indexOf(document.activeElement), n = L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length];
+                    var L = [].slice.call(w.querySelectorAll('input, textarea, button')), i = L.indexOf(document.activeElement), n = L[(i + (e.shiftKey ? -1 : 1) + L.length) % L.length];
                     e.preventDefault(); if (n) n.focus();
                 }
             };
@@ -128,7 +114,7 @@
     // 첫 줄은 제목 · 나머지는 설명
     function split(t) { t = String(t == null ? '' : t); var i = t.indexOf('\n'); return i < 0 ? { msg: t } : { title: t.slice(0, i), msg: t.slice(i + 1).trim() }; }
     window.UI = {
-        ask: ask, isDark: isDark,
+        ask: ask,
         photo: function (n) { return ask({ title: '사진 ' + n + '장을 올릴까요?', ok: '올리기', fields: [{ check: 1, value: true, label: '메타데이터 지우기', hint: UI.meta }] }).then(function (r) { return r ? { keep: !r[0] } : null; }); },
         meta: '끄면 위치 · 찍은 시각 · AI 정보까지 원본 그대로 올라가고, 방문자도 볼 수 있어요.',
         yes: function (t, o) { return ask(Object.assign(split(t), o)).then(function (v) { return v === true; }); },

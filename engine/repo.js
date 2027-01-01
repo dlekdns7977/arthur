@@ -1,9 +1,10 @@
 /* GitHub 저장: 여러 파일을 커밋 하나로 · 다른 기기와 겹치면 최신을 다시 읽고 다시 · 강제로 덮지 않음
    잠근 파일만 받음 (data/ 와 사진 저장소에 안 잠긴 것을 주면 멈춤) */
-import { OWNER, REPO } from './config.js?v=45';
-import { b64, unb64, sealed } from './lock.js?v=45';
+import { OWNER, REPO } from './config.js?v=47';
+import { b64, unb64, sealed } from './lock.js?v=47';
 const API = 'https://api.github.com/repos/' + OWNER + '/', RAW = 'https://raw.githubusercontent.com/' + OWNER + '/', wait = ms => new Promise(r => setTimeout(r, ms));
 let token = ''; const line = {};
+export const halt = t => Object.assign(new Error(t), { stay: 1 });   // 다시 해도 소용없는 것 (바로 멈춤)
 export const setToken = t => { token = t || ''; }, hasToken = () => !!token;
 
 async function net(url, o) {
@@ -58,8 +59,8 @@ export function commit(repo, build, busy, step) {
             try {
                 const head = (await api(repo, '/git/ref/heads/main', { busy })).object.sha, base = (await api(repo, '/git/commits/' + head, { busy })).tree.sha;
                 const files = await build(p => read(repo, p, head)), ps = Object.keys(files); if (!ps.length) return;
-                for (const p of ps) if (files[p] && (repo !== REPO || p.startsWith('data/')) && !sealed(files[p])) throw Object.assign(new Error('잠기지 않은 파일이라 저장하지 않았어요'), { stay: 1 });
-                const tree = ps.map(p => ({ path: p, mode: '100644', type: 'blob', sha: null })), todo = ps.map((p, i) => i).filter(i => files[ps[i]]), size = i => files[ps[i]].length + 2000, all = todo.reduce((s, i) => s + size(i), 0), sent = {}, tell = (i, f) => { sent[i] = Math.max(sent[i] || 0, size(i) * f); if (step) step(Math.min(1, Object.values(sent).reduce((a, b) => a + b, 0) / all)); };
+                for (const p of ps) if (files[p] && (repo !== REPO || p.startsWith('data/')) && !sealed(files[p])) throw halt('잠기지 않은 파일이라 저장하지 않았어요');
+                const tree = ps.map(p => ({ path: p, mode: '100644', type: 'blob', sha: null })), todo = ps.map((p, i) => i).filter(i => files[ps[i]]), size = i => files[ps[i]].length + 2000, sum = l => l.reduce((a, b) => a + b, 0), all = sum(todo.map(size)), sent = {}, tell = (i, f) => { sent[i] = Math.max(sent[i] || 0, size(i) * f); if (step) step(Math.min(1, sum(Object.values(sent)) / all)); };
                 const hand = async () => { while (todo.length) { const i = todo.shift(); tree[i].sha = (await api(repo, '/git/blobs', { method: 'POST', body: { content: b64(files[ps[i]]), encoding: 'base64' }, busy, on: step && (f => tell(i, f * .95)) })).sha; tell(i, 1); } };
                 await Promise.all([hand(), hand(), hand()]);   // 셋씩 같이
                 const t = (await api(repo, '/git/trees', { method: 'POST', body: { base_tree: base, tree }, busy })).sha;

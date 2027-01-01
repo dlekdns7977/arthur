@@ -1,7 +1,7 @@
 /* 글쓰기 '보면서 쓰기' (write.js 가 부름): 줄 편집 = note-edit.js · 여기 = 대사 · 나레이션 줄, 카드, 드래그 서식 바, 빈 줄 '/' 메뉴, 찾기 */
-import { mount } from './note-edit.js?v=45';
-import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=45';
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { mount } from './note-edit.js?v=47';
+import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=47';
+const T = window.Txt, esc = T.esc;
 const MSG = /^\s*\[[^:\]\n]{1,20}[:：]/, END = /\]\s*$/;
 
 /* i 번째 줄부터 카드 하나로 볼 줄 수 (0 = 카드 아님) */
@@ -19,7 +19,7 @@ function group(L, i) {
 }
 
 export function open(o) {
-  const T = window.Txt, W = o.wr, PIC = /!\[[^\]]*\]\([^)\s]*\)/;
+  const W = o.wr, PIC = /!\[[^\]]*\]\([^)\s]*\)/;
   const role = () => { const l = Object.keys(o.chars() || {}).filter(Boolean); return !l.length ? /(?!)/ : new RegExp('^(' + l.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s*[:：]\\s?'); };
   function kind(t) {
     let m;
@@ -29,7 +29,7 @@ export function open(o) {
   }
   const paint = el => el.querySelectorAll('[data-src],[data-bg]').forEach(x => { if (x.nodeName !== 'IMG' && !x.dataset.bg) return; const u = x.dataset.src || x.dataset.bg; Promise.resolve(o.img(u)).then(v => { if (!v) return; if (x.nodeName === 'IMG') x.src = v; else x.style.backgroundImage = `url("${v}")`; }).catch(() => { }); });
   function frame(h) {   // html 은 따로 된 틀 안에 (글쓰기 화면을 못 건드리게 · 스크립트 안 돎)
-    const f = document.createElement('iframe'), dk = document.documentElement.dataset.theme === 'dark'; f.setAttribute('sandbox', 'allow-same-origin'); f.scrolling = 'no'; f.srcdoc = `<meta charset="utf-8"><style>body{margin:0;font:14px/1.8 -apple-system,sans-serif;color:${dk ? '#ececec' : '#2c2c2e'}}img{max-width:100%;height:auto}</style>${h}`;
+    const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.scrolling = 'no'; f.srcdoc = `<meta charset="utf-8"><style>body{margin:0;font:14px/1.8 -apple-system,sans-serif;color:#2c2c2e}img{max-width:100%;height:auto}</style>${h}`;
     f.onload = () => { const d = f.contentDocument, fit = () => { f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); d.addEventListener('toggle', () => { f.style.height = '0'; fit(); }, true); d.addEventListener('load', fit, true); }; return f;
   }
   async function card(src, box) {

@@ -37,8 +37,8 @@ const CSS = k => { const m = /^(hl|fg):(#[0-9a-f]{6})$/i.exec(k); return m ? m[1
 const kin = k => k.split(':')[0], hit = (x, s) => x.n < s.n + s.t.length && x.n + x.t.length > s.n;
 export const isHl = k => /^hl:/.test(k);
 export function put(list, s, k) { const same = list.some(x => x.k === k && x.n === s.n && x.t === s.t), l = list.filter(x => !(x.n === s.n && x.t === s.t && kin(x.k) === kin(k))); return same ? l : [...l, { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), k, ...s }]; }
-export const wipe = (list, s) => list.filter(x => !hit(x, s)), over = (list, s) => list.some(x => hit(x, s));
-export function clear(root) { root.querySelectorAll('span[data-mk]').forEach(e => { const p = e.parentNode; e.replaceWith(...e.childNodes); p.normalize(); }); }
+export const wipe = (list, s) => list.filter(x => !hit(x, s));
+function clear(root) { root.querySelectorAll('span[data-mk]').forEach(e => { const p = e.parentNode; e.replaceWith(...e.childNodes); p.normalize(); }); }
 // 자리 → 고른 범위
 export function range(root, m) {
     const a = nodes(root), s = seek(full(a), m); if (s < 0) return null; const e = s + m.t.length, r = root.ownerDocument.createRange(); let ok = 0;

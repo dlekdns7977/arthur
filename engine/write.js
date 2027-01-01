@@ -3,8 +3,8 @@
    - Editor.open(id, core) — core: db() · today() · board() · imgUrl(사진) · mount(칸, 글, {chars, html}) · loadText(글) · upload(파일들, 진행, 원본 그대로) · pics() · publish(글, 본문) · draft { get, set, del } · back(id)
    - 임시 저장도 잠가서 이 기기에만 */
 (function () {
-    var C = null, W = null, ENG = new URL('./', document.currentScript.src).href, LIVE = null;   // LIVE = 열려 있는 '보면서 쓰기' 닫기
-    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var C = null, W = null, ENG = new URL('./', document.currentScript.src).href, OFF = null;   // OFF = 열려 있는 글쓰기 닫기
+    var esc = Txt.esc;
     function $(s, el) { return (el || W).querySelector(s); }
     function $$(s, el) { return Array.prototype.slice.call((el || W).querySelectorAll(s)); }
     var I = {
@@ -38,6 +38,7 @@
     function ic(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (I[n] || '') + '</svg>'; }
     var COLORS = ['#d04978', '#e0607e', '#c2577f', '#237768', '#2f7fb8', '#7a5bb5', '#d27a2c', '#8a8a8e', '#111111'];
     var HLS = ['#fff1b8', '#fdedf4', '#e1f9f1', '#e3eefc', '#efe6fb', '#ffe1cc'];
+    var WRAP = { b: ['**', '**', '굵게'], i: ['<i>', '</i>', '기울임'], u: ['++', '++', '밑줄'], s: ['~~', '~~', '취소선'] };
     var SIZES = [['작게', '.85em'], ['보통', ''], ['크게', '1.15em'], ['아주 크게', '1.35em']];
 
     function open(id, core) {
@@ -48,13 +49,12 @@
         var S = {   // 지금 고르고 있는 값
             board: p.board, date: p.date || C.today(), hidden: old ? !!p.hidden : true, pin: !!p.pin, at: p.at || '',
             tags: (p.tags || []).slice(), chars: JSON.parse(JSON.stringify(p.chars || {})), img: p.img || '',
-            html: !!p.html, newBoard: null, ns: !!p.ns, tp: p.tp || null
+            html: !!p.html, newBoard: null
         };
         var dirty = false, saving = false, live = false, phone = false;
         var draftKey = old ? old.id : 'new';
 
-        if (LIVE) LIVE();
-        if (W) W.remove();
+        shut();
         W = document.createElement('div');
         W.className = 'wr';
         W.innerHTML =
@@ -109,7 +109,7 @@
         var ta = $('.wr-ta'), prev = $('.wr-prev'), rich = $('.wr-rich'), E = null, syncT = 0;   // E = 보면서 쓰기 편집기 (없으면 글칸)
 
         /* ---------- HTML 메뉴: 'HTML로 쓰기' 가 저절로 켜지고 옆에 미리보기 (PC · 모바일) ---------- */
-        var isH = function () { return (boards().find(function (y) { return y.id === S.board; }) || {}).k === 'htm'; }, wide = window.matchMedia('(min-width: 1000px)').matches;
+        var isH = function () { return cur().k === 'htm'; }, wide = window.matchMedia('(min-width: 1000px)').matches;
         async function setHtml(on) { S.html = on; W.classList.toggle('html', on); setPanel(); line(); if (!on && live) setLive(false); await setRich(!on && !MD()); if (on && isH() && wide && !live) setLive(true); prevSize(); face(); }
         function prevSize(m) { if (m) S.pv = m; var pc = (S.pv || (wide ? 'pc' : 'mo')) === 'pc'; if (isH()) prev.dataset.bare = ''; else delete prev.dataset.bare; prev.classList.toggle('pc', pc); prev.classList.toggle('mo', !pc); prev.style.setProperty('--z', Math.min(1, (prev.clientWidth || 340) / 820)); $$('.wr-pv button').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-m') === 'pc') === pc); }); var f = $('.wr-prev iframe'); if (f && f.fit) f.fit(); }
         async function takeHtml(t, put) {   // 통째 HTML 도 받음: 안에 박힌 사진은 올린 사진으로
@@ -117,11 +117,10 @@
         }
         /* ---------- 요약 줄 · 발행 설정 ---------- */
         var boards = function () { return DB.boards.concat(S.newBoard ? [S.newBoard] : []); };
-        var fmtD = function (d) { return d ? d.replace(/-/g, '.') : ''; };
+        var cur = function () { return boards().find(function (y) { return y.id === S.board; }) || {}; };
         function line() {
-            var b = boards().find(function (y) { return y.id === S.board; }) || {};
-            $('.wr-line').innerHTML = '<b>' + esc(b.name || S.board) + '</b> · ' + (S.hidden ? '비공개' : '공개') + (S.pin ? ' · 고정' : '') +
-                ' · ' + esc(fmtD(S.date)) + (S.at ? ' ' + esc(S.at.slice(11, 16)) + ' 예약' : '') + ' · ' +
+            $('.wr-line').innerHTML = '<b>' + esc(cur().name || S.board) + '</b> · ' + (S.hidden ? '비공개' : '공개') + (S.pin ? ' · 고정' : '') +
+                ' · ' + esc((S.date || '').replace(/-/g, '.')) + (S.at ? ' ' + esc(S.at.slice(11, 16)) + ' 예약' : '') + ' · ' +
                 (S.tags.length ? esc(S.tags.map(function (t) { return '#' + t; }).join(' ')) : '<span class="mute">태그 없음</span>') + (S.html ? ' · HTML' : '');
         }
         function setPanel() {
@@ -141,10 +140,13 @@
                 '<div class="wr-sr top"><label>등장인물</label><div class="wr-chs">' + chRows + '<button type="button" class="wr-chadd" data-a="chadd">' + ic('plus') + '<span>추가</span></button>' +
                     '<small>글에 이름표: 대사 라고 쓰면 그 이름과 색으로 보여요</small></div></div>' +
                 '<div class="wr-sr"><label>목록 사진</label><div class="wr-thumb"><button type="button" class="wr-thumbb" data-a="thumb"' + (S.img ? ' data-bg="' + esc(S.img) + '"' : '') + '>' + (S.img ? '' : ic('img')) + '</button>' +
-                    '<span class="wr-mute">' + (S.img ? '' : '눌러서 올리기') + '</span>' + (S.img ? '<button type="button" class="wr-sq" data-a="thumbdel">' + ic('x') + '</button>' : '') + '</div>' + (C.thumbOpt ? '<div class="wr-chips wr-tho"><button type="button" data-a="ns"' + (S.ns ? ' class="on"' : '') + '>목록에서 숨기기</button>' + (S.img && !S.ns ? '<label>가로 <input type="range" class="wr-tp" data-i="0" value="' + (S.tp ? S.tp[0] : 50) + '"></label><label>세로 <input type="range" class="wr-tp" data-i="1" value="' + (S.tp ? S.tp[1] : 50) + '"></label>' : '') + '</div>' : '') + '</div>' +
+                    '<span class="wr-mute">' + (S.img ? '' : '눌러서 올리기') + '</span>' + (S.img ? '<button type="button" class="wr-sq" data-a="thumbdel">' + ic('x') + '</button>' : '') + '</div>' + '</div>' +
                 '<div class="wr-sr"><label>형식</label><div class="wr-chips"><button type="button" data-a="fmt"' + (S.html ? ' class="on"' : '') + '>HTML로 쓰기</button><button type="button" data-a="htmlfile">↥ HTML 파일</button></div></div>';
-            fill($('.wr-set')); if (C.thumbOpt && S.tp) $('.wr-thumbb').style.backgroundPosition = S.tp[0] + '% ' + S.tp[1] + '%';
+            fill($('.wr-set'));
         }
+        function upd() { setPanel(); line(); changed(); }   // 발행 설정을 바꾼 다음
+        function person(el, o) { var k = el.closest('.wr-ch').getAttribute('data-k'); S.chars[k] = Object.assign({}, S.chars[k], o); }   // 등장인물 한 줄
+        function addTag(t) { t = t.trim().replace(/^#/, ''); if (t && S.tags.indexOf(t) < 0) S.tags.push(t); }
         /* 태그 추천: 쓰던 태그 (많이 쓴 순) · 치는 글자가 들어 있는 것만 */
         function tagHint() {
             var ti = $('.wr-tagin'), bx = $('.wr-tagsg'); if (!ti || !bx) return; var q = ti.value.trim().replace(/^#/, '').toLowerCase(), n = {};
@@ -164,9 +166,9 @@
         function state(t, cls) { st.className = 'wr-state' + (cls ? ' ' + cls : ''); st.querySelector('b').textContent = t; }
         var draftT = 0;
         function saveDraft() { return C.draft.set(draftKey, { t: $('.wr-title').value, s: $('.wr-sum').value, b: ta.value, S: S, at: Date.now() }).catch(function () {}); }
+        function count() { $('.wr-cnt').textContent = ta.value.replace(/\s/g, '').length.toLocaleString() + '자'; }
         function changed() {
-            dirty = true; state('저장 전', 'dirty');
-            $('.wr-cnt').textContent = ta.value.replace(/\s/g, '').length.toLocaleString() + '자';
+            dirty = true; state('저장 전', 'dirty'); count();
             clearTimeout(draftT);
             draftT = setTimeout(function () {
                 saveDraft(); var d = new Date(); state('이 기기에 임시 저장 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2), 'draft');
@@ -210,6 +212,7 @@
                 return lead + k.replace(/^say:/, '') + ': ' + body;
             });
         }
+        function menu(l) { return '<div class="wr-menu">' + l.map(function (r) { return '<button type="button" data-v="' + esc(r[0]) + '"' + (r[2] ? ' style="' + r[2] + '"' : '') + '>' + esc(r[1]) + '</button>'; }).join('') + '</div>'; }   // [값, 글, 모양]
         function pop(btn, html, onPick) {
             var pp = $('.wr-pop'); pp.innerHTML = html; pp.hidden = false;
             var r = btn.getBoundingClientRect(), w = Math.min(pp.offsetWidth || 200, window.innerWidth - 16);
@@ -227,6 +230,9 @@
             state('사진 올렸어요', 'dirty');
             return out;
         }
+        function picErr(er) { state('사진 실패: ' + er.message, 'err'); }
+        function onePic(fn) { pickFiles('image/*', false, function (fs) { upload(fs.slice(0, 1)).then(function (ps) { if (ps[0] && W) { fn(ps[0]); upd(); } }).catch(picErr); }); }   // 프사 · 목록 사진
+        function addPics(fs) { askUp(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(picErr); }   // 글에 넣기
         var livePrevT = 0;
         function livePrev() { clearTimeout(livePrevT); livePrevT = setTimeout(function () { C.mount(prev, ta.value, { chars: S.chars, html: S.html }); }, 250); }
         function setLive(on) {   // HTML 글 미리보기
@@ -237,17 +243,23 @@
             var b = $('.wr-live'), t = S.html ? ['pen', '미리보기'] : E ? ['code', '마크다운으로 보기'] : ['pen', '보면서 쓰기로'];
             b.innerHTML = ic(t[0]) + '<span>' + t[1] + '</span>'; b.classList.toggle('on', live); W.classList.toggle('rich', !!E);
         }
-        function shutLive() { clearTimeout(syncT); if (E) { E.close(); E = null; } rich.hidden = true; LIVE = null; }
+        function shutLive() { clearTimeout(syncT); if (E) { E.close(); E = null; } rich.hidden = true; }
+        function off() {   // 글쓰기 닫기 (어디서 닫든 이것 · 쓰던 것은 임시 저장)
+            if (syncT) sync(); clearTimeout(draftT); clearTimeout(livePrevT); if (dirty) { saveDraft(); dirty = false; }
+            GP.forEach(function (x) { URL.revokeObjectURL(x.u); }); shutLive(); W.remove(); W = OFF = null;
+            document.documentElement.classList.remove('wr-open'); window.removeEventListener('beforeunload', guard);
+        }
+        OFF = off;
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=45'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=47'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             if (live) setLive(false);
             rich.hidden = false; ta.hidden = true;
             E = M.open({ box: rich, wr: W, src: ta.value, chars: function () { return S.chars; }, img: C.imgUrl, note: function (t) { state(t, 'dirty'); }, change: function () { clearTimeout(syncT); syncT = setTimeout(sync, 120); }, items: ITEMS, pick: pickItem,
                 color: function (b, k) { run(k === 'h' ? 'hl' : 'color', b); }, link: function () { run('link'); } });
-            LIVE = shutLive; face();
+            face();
         }
         var ITEMS = [['img', '사진', 'image'], ['msg', '메시지 [이름: …]', '대화 카톡 문자 chat'], ['role:talk', '대사 "…"', '따옴표'], ['role:nar', '나레이션 (기울임)', '지문'],
             ['line:# ', '제목 크게', 'h1'], ['line:## ', '제목 중간', 'h2'], ['line:### ', '제목 작게', 'h3'], ['line:> ', '상자 · 인용', 'quote 상태창 포스트잇'], ['line:- ', '목록', 'list'], ['hr', '구분선', 'line'], ['fold', '접기', 'fold 더보기'], ['table', '표', 'table'],
@@ -258,11 +270,13 @@
             run(k, { getBoundingClientRect: at.getBoundingClientRect, getAttribute: function () { return null; }, classList: { toggle: function () {} } });
         }
         // 찾기
-        function find(dir) {
+        function cnt(q) { return ta.value.split(q).length - 1; }
+        function found(n) { $('.wr-fn').textContent = n ? n + '개' : '없어요'; }
+        function find() {
             var q = $('.wr-fq').value; if (!q) return;
-            if (E) { var en = E.find(q, 1); $('.wr-fn').textContent = en ? en + '개' : '없어요'; return; }
+            if (E) return found(E.find(q, 1));
             var v = ta.value, from = ta.selectionEnd, i = v.indexOf(q, from); if (i < 0) i = v.indexOf(q);
-            var n = v.split(q).length - 1; $('.wr-fn').textContent = n ? n + '개' : '없어요';
+            found(cnt(q));
             if (i > -1) { ta.focus(); ta.setSelectionRange(i, i + q.length); }
         }
 
@@ -302,8 +316,7 @@
             var to = await UI.ask({ title: '어느 글로 갈까요?', msg: dirty ? '쓰던 글은 이 기기에 임시 저장해 둘게요.' : '', choices: l }); if (to && W === me) leave(to, dirty ? '쓰던 글은 임시 저장했어요' : '');
         }
         async function leave(h, msg) {   // 쓰던 것을 임시 저장하고 다른 화면으로
-            var me = W; sync(); if (dirty) { clearTimeout(draftT); await saveDraft(); } if (W !== me) return; dirty = false; GP.forEach(function (x) { URL.revokeObjectURL(x.u); });
-            shutLive(); W.remove(); W = null; document.documentElement.classList.remove('wr-open'); window.removeEventListener('beforeunload', guard); C.leave(h, msg);
+            var me = W; sync(); if (dirty) { clearTimeout(draftT); await saveDraft(); } if (W !== me) return; dirty = false; off(); C.leave(h, msg);
         }
         if (C.press) C.press(W, '.wr-gi', function (b) { goPost(b.getAttribute('data-p'), b).catch(function (er) { UI.say(er.message); }); });
 
@@ -335,13 +348,10 @@
         }
 
         /* ---------- 닫기 · 발행 ---------- */
-        async function close(force) {
-            if (!force && dirty && !await UI.yes('쓰던 글을 닫을까요?\n(이 기기에 임시 저장돼 있어서 다음에 열면 이어 쓸 수 있어요)')) return;
+        async function close() {
+            if (dirty && !await UI.yes('쓰던 글을 닫을까요?\n(이 기기에 임시 저장돼 있어서 다음에 열면 이어 쓸 수 있어요)', { ok: '닫기' })) return;
             if (!W) return;
-            if (syncT) { sync(); if (dirty) { clearTimeout(draftT); saveDraft(); } }
-            shutLive(); W.remove(); W = null; document.documentElement.classList.remove('wr-open');
-            window.removeEventListener('beforeunload', guard);
-            C.back(old ? old.id : null);
+            off(); C.back(old ? old.id : null);
         }
         function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
         window.addEventListener('beforeunload', guard);
@@ -353,9 +363,7 @@
                 var nid = await C.publish({ id: old ? old.id : '', board: S.board, tags: S.tags, title: $('.wr-title').value.trim() || '(제목 없음)', summary: $('.wr-sum').value.trim(), date: S.date || C.today(), img: S.img, chars: chars, html: S.html, hidden: S.hidden, pin: S.pin, at: S.at },
                     S.html ? ta.value : ta.value.replace(/\r/g, '').replace(/\s+$/, '') + '\n', S.newBoard, function (s) { state('GitHub 대기 ' + s + '초…', 'busy'); });
                 clearTimeout(draftT); await C.draft.del(draftKey);
-                dirty = false; saving = false; shutLive();
-                W.remove(); W = null; document.documentElement.classList.remove('wr-open'); window.removeEventListener('beforeunload', guard);
-                C.back(nid);
+                dirty = false; off(); C.back(nid);
             } catch (er) {
                 console.error('[write]', er); saving = false; W.classList.remove('busy');
                 state('발행 못 했어요 · ' + er.message, 'err');
@@ -370,6 +378,7 @@
             var b = e.target.closest('[data-a]'); if (!b) return;
             return run(b.getAttribute('data-a'), b);
         });
+        function ink(v) { lastColor = v; $('.wr-tb1 .bar').style.background = v; wrap('<span style="color:' + v + '">', '</span>', '글자'); }
         async function run(a, b) {
             var x;
             b = b || $('.wr-live');
@@ -380,38 +389,32 @@
             if (/^g(hid|pil)[01]$/.test(a)) { GO[a.slice(0, 4) === 'ghid' ? 'hidden' : 'pile'] = a.slice(-1) === '1'; return galSet(); }
             if (a === 'set') { var sp = $('.wr-set'); sp.hidden = !sp.hidden; b.classList.toggle('on', !sp.hidden); if (!sp.hidden) setPanel(); return; }
             // 발행 설정
-            if (a === 'pub0' || a === 'pub1') { S.hidden = a === 'pub1'; setPanel(); line(); return changed(); }
-            if (a === 'pin') { S.pin = !S.pin; setPanel(); line(); return changed(); }
-            if (a === 'sched') { if (S.at) S.at = ''; else { var d = new Date(Date.now() + 3600e3), z = function (n) { return ('0' + n).slice(-2); }; S.at = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':00'; } setPanel(); line(); return changed(); }
-            if (a === 'tagdel') { S.tags.splice(+b.getAttribute('data-i'), 1); setPanel(); line(); return changed(); }
-            if (a === 'tagadd') { var tn = b.getAttribute('data-t'); $('.wr-tagin').value = ''; if (S.tags.indexOf(tn) < 0) S.tags.push(tn); setPanel(); line(); changed(); $('.wr-tagin').focus(); return; }
-            if (a === 'ns') { S.ns = !S.ns; setPanel(); return changed(); }
+            if (a === 'pub0' || a === 'pub1') { S.hidden = a === 'pub1'; return upd(); }
+            if (a === 'pin') { S.pin = !S.pin; return upd(); }
+            if (a === 'sched') { if (S.at) S.at = ''; else { var d = new Date(Date.now() + 3600e3), z = function (n) { return ('0' + n).slice(-2); }; S.at = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':00'; } return upd(); }
+            if (a === 'tagdel') { S.tags.splice(+b.getAttribute('data-i'), 1); return upd(); }
+            if (a === 'tagadd') { $('.wr-tagin').value = ''; addTag(b.getAttribute('data-t')); upd(); return $('.wr-tagin').focus(); }
             if (a === 'newboard') {
                 var nb = await UI.ask({ title: '새 카테고리', fields: [{ label: '이름' }, { label: '주소에 쓸 영어 이름', ph: '예: note', raw: 1 }], ok: '만들기' }); if (!nb || !nb[0].trim()) return;
                 var nm = nb[0], idv = nb[1].trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
                 if (!C.okBoard(idv) || boards().some(function (y) { return y.id === idv; })) return UI.say('영어 이름이 없거나, 이미 있거나, 쓸 수 없는 이름이에요');
-                S.newBoard = { id: idv, name: nm.trim() }; S.board = idv; setPanel(); line(); return changed();
+                S.newBoard = { id: idv, name: nm.trim() }; S.board = idv; return upd();
             }
-            if (a === 'chadd') { var k = '이름표' + (Object.keys(S.chars).length + 1); S.chars[k] = {}; setPanel(); return changed(); }
-            if (a === 'chdel') { delete S.chars[b.closest('.wr-ch').getAttribute('data-k')]; setPanel(); return changed(); }
-            if (a === 'chme') { var mk = b.closest('.wr-ch').getAttribute('data-k'); S.chars[mk] = Object.assign({}, S.chars[mk], { me: S.chars[mk].me ? 0 : 1 }); setPanel(); return changed(); }
-            if (a === 'chimg') { var ck = b.closest('.wr-ch').getAttribute('data-k'); return pickFiles('image/*', false, function (fs) { upload(fs.slice(0, 1)).then(function (ps) { if (ps[0]) { S.chars[ck] = Object.assign({}, S.chars[ck], { img: ps[0] }); setPanel(); changed(); } }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }); }
-            if (a === 'thumb') return pickFiles('image/*', false, function (fs) { upload(fs.slice(0, 1)).then(function (ps) { if (ps[0]) { S.img = ps[0]; setPanel(); changed(); } }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
-            if (a === 'thumbdel') { S.img = ''; setPanel(); return changed(); }
+            if (a === 'chadd') { var k = '이름표' + (Object.keys(S.chars).length + 1); S.chars[k] = {}; return upd(); }
+            if (a === 'chdel') { delete S.chars[b.closest('.wr-ch').getAttribute('data-k')]; return upd(); }
+            if (a === 'chme') { person(b, { me: b.classList.contains('on') ? 0 : 1 }); return upd(); }
+            if (a === 'chimg') return onePic(function (u) { person(b, { img: u }); });
+            if (a === 'thumb') return onePic(function (u) { S.img = u; });
+            if (a === 'thumbdel') { S.img = ''; return upd(); }
             if (a === 'fmt') { await setHtml(!S.html); return changed(); }
             if (a === 'pv') return prevSize(b.getAttribute('data-m'));
             if (a === 'htmlfile') return pickFiles('.html,.htm,text/html', false, function (fs) { if (!fs[0]) return; fs[0].text().then(async function (t) { await setHtml(true); await takeHtml(t, function (h) { ta.value = h; }); }); });
             // 툴바 ①
             if (a === 'live') { if (S.html) return setLive(!live); try { if (E) localStorage.setItem('wr_md', '1'); else localStorage.removeItem('wr_md'); } catch (er) {} await setRich(!E); if (E) E.focus(); else ta.focus({ preventScroll: true }); return; }
             if (a === 'undo' || a === 'redo') { if (E) return E.act(a); ta.focus(); document.execCommand(a); return; }
-            if (a === 'b') return wrap('**', '**', '굵게');
-            if (a === 'i') return wrap('<i>', '</i>', '기울임');
-            if (a === 'u') return wrap('++', '++', '밑줄');
-            if (a === 's') return wrap('~~', '~~', '취소선');
-            if (a === 'size') return pop(b, '<div class="wr-menu">' + SIZES.map(function (z) { return '<button type="button" data-v="' + z[1] + '" style="font-size:' + (z[1] || '1em') + '">' + z[0] + '</button>'; }).join('') + '</div>', function (v) { if (v || E) wrap('<span style="font-size:' + v + '">', '</span>', '글자'); });
-            if (a === 'color') return pop(b, '<div class="wr-sw">' + COLORS.map(function (c) { return '<button type="button" data-v="' + c + '" style="background:' + c + '"></button>'; }).join('') + '<label class="wr-swc"><input type="color" value="' + lastColor + '"><span>직접</span></label></div>', function (v) {
-                lastColor = v; $('.wr-tb1 .bar').style.background = v; wrap('<span style="color:' + v + '">', '</span>', '글자');
-            }) || setTimeout(function () { var ci = $('.wr-swc input'); if (ci) ci.onchange = function () { closePop(); lastColor = ci.value; $('.wr-tb1 .bar').style.background = ci.value; wrap('<span style="color:' + ci.value + '">', '</span>', '글자'); }; }, 0);
+            if (WRAP[a]) return wrap.apply(null, WRAP[a]);
+            if (a === 'size') return pop(b, menu(SIZES.map(function (z) { return [z[1], z[0], 'font-size:' + (z[1] || '1em')]; })), function (v) { if (v || E) wrap('<span style="font-size:' + v + '">', '</span>', '글자'); });
+            if (a === 'color') { pop(b, '<div class="wr-sw">' + COLORS.map(function (c) { return '<button type="button" data-v="' + c + '" style="background:' + c + '"></button>'; }).join('') + '<label class="wr-swc"><input type="color" value="' + lastColor + '"><span>직접</span></label></div>', ink); $('.wr-swc input').onchange = function (e) { closePop(); ink(e.target.value); }; return; }
             if (a === 'hl') return pop(b, '<div class="wr-sw">' + '<button type="button" data-v="==" class="wr-swhl">==</button>' + HLS.map(function (c) { return '<button type="button" data-v="' + c + '" style="background:' + c + '"></button>'; }).join('') + '</div>', function (v) {
                 if (v === '==') wrap('==', '==', '형광'); else wrap('<span style="background-color:' + v + '">', '</span>', '형광');
             });
@@ -420,33 +423,36 @@
             if (a === 'h') return eachLine(function (l) { var m = /^(#{1,3})\s+/.exec(l); if (!m) return '# ' + l; if (m[1].length >= 3) return l.slice(m[0].length); return '#' + l; });
             if (a === 'quote') return eachLine(function (l) { return /^>\s?/.test(l) ? l.replace(/^>\s?/, '') : '> ' + l; });
             if (a === 'list') return eachLine(function (l) { return /^[-•]\s+/.test(l) ? l.replace(/^[-•]\s+/, '') : (l.trim() ? '- ' + l : l); });
-            if (a === 'img') return pickFiles('image/*', true, function (fs) { askUp(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
+            if (a === 'img') return pickFiles('image/*', true, addPics);
             if (a === 'bgm') { var bg = await UI.ask({ title: '노래 · 영상 넣기', fields: [{ label: '주소 (유튜브 등)', ph: 'https://', raw: 1 }, { label: '제목', ph: 'BGM' }], ok: '넣기' }), u = bg && bg[0]; if (!u || !/^https?:\/\//.test(u.trim())) return; var tt = bg[1].trim() || 'BGM'; return block('♪ ' + tt + ' | ' + u.trim()); }
-            if (a === 'fold' && E) { var ft = await UI.get('접기 제목', '더 보기', { ok: '넣기' }); if (ft == null) return; E.keep(); var fw = function (t) { return '+++ ' + (ft.trim() || '더 보기') + '\n' + t + '\n+++'; }; if (!E.say().trim() || !E.hug(fw)) block(fw('접힌 글'), 1); return; }
-            if (a === 'fold') { x = sel(); var inner = x.v.slice(x.a, x.b) || '접힌 글'; var ttl = await UI.get('접기 제목', '더 보기', { ok: '넣기' }); if (ttl == null) return; return put('+++ ' + (ttl || '더 보기') + '\n' + inner + '\n+++', x.a, x.b); }
+            if (a === 'fold') {
+                x = sel(); var ft = await UI.get('접기 제목', '더 보기', { ok: '넣기' }); if (ft == null || !W) return;
+                var fw = function (t) { return '+++ ' + (ft.trim() || '더 보기') + '\n' + t + '\n+++'; };
+                if (!E) return put(fw(x.v.slice(x.a, x.b) || '접힌 글'), x.a, x.b);
+                E.keep(); if (!E.say().trim() || !E.hug(fw)) block(fw('접힌 글'), 1); return;
+            }
             if (a === 'link') { var lu = await UI.get('링크 주소', '', { ph: 'https://', raw: 1, ok: '넣기' }); if (!lu || !/^https?:\/\//.test(lu.trim())) return; if (E) { var lt = E.say(); return E.type((lt && !/\s$/.test(lt) ? ' ' : '') + lu.trim()); } x = sel(); return put((x.v.slice(x.a, x.b) ? x.v.slice(x.a, x.b) + ' ' : '') + lu.trim(), x.a, x.b); }
             if (a === 'msg') {
                 var names = Object.keys(S.chars).map(function (k) { return S.chars[k].name || k; }).concat(['나']);
-                return pop(b, '<div class="wr-menu">' + names.map(function (n) { return '<button type="button" data-v="' + esc(n) + '">[' + esc(n) + ': …]</button>'; }).join('') + '</div>', function (n) {
+                return pop(b, menu(names.map(function (n) { return [n, '[' + n + ': …]']; })), function (n) {
                     if (E) { var mw = function (t) { return '[' + n + ': ' + t + ']'; }; if (!E.say().trim() || !E.hug(mw)) block(mw('메시지'), 1); return; }
                     x = sel(); var body = x.v.slice(x.a, x.b) || '메시지'; var tx = '[' + n + ': ' + body + ']'; var pre = x.a > 0 && x.v[x.a - 1] !== '\n' ? '\n' : '';
                     put(pre + tx, x.a, x.b, x.a + pre.length + n.length + 3, x.a + pre.length + n.length + 3 + body.length);
                 });
             }
-            if (a === 'talk') return pop(b, '<div class="wr-menu">' + [['talk', '대사 "…" (기본)'], ['nar', '나레이션 *…*']].concat(Object.keys(S.chars).map(function (k) { return ['say:' + k, k + ': 대사']; })).concat([['plain', '보통 줄로']]).map(function (r) { return '<button type="button" data-v="' + esc(r[0]) + '">' + esc(r[1]) + '</button>'; }).join('') + '</div>', function (v) { role(v); });
+            if (a === 'talk') return pop(b, menu([['talk', '대사 "…" (기본)'], ['nar', '나레이션 *…*']].concat(Object.keys(S.chars).map(function (k) { return ['say:' + k, k + ': 대사']; })).concat([['plain', '보통 줄로']])), role);
             if (a === 'cut') { x = sel(); var c = (E ? E.say() : x.v.slice(x.a, x.b)).replace(/\s+/g, ' ').trim(); if (!c) return state('본문에서 글을 고르고 눌러요 → 한 줄 소개로', 'dirty'); $('.wr-sum').value = c.slice(0, 120); return changed(); }
             if (a === 'more') { W.classList.toggle('tb2', !W.classList.contains('tb2')); return; }
             // 툴바 ②
             if (a === 'table') return block('```\n<table style="width:100%;border-collapse:collapse">\n<tr><th style="border:1px solid #ddd;padding:6px">제목</th><th style="border:1px solid #ddd;padding:6px">제목</th></tr>\n<tr><td style="border:1px solid #ddd;padding:6px">내용</td><td style="border:1px solid #ddd;padding:6px">내용</td></tr>\n</table>\n```');
             if (a === 'hr') return block('---');
-            if (a === 'align') return pop(b, '<div class="wr-menu"><button type="button" data-v="c">가운데 작은 글 @@</button><button type="button" data-v="r">오른쪽 작은 글 @@&gt;</button><button type="button" data-v="n">보통 줄로</button></div>', function (v) {
+            if (a === 'align') return pop(b, menu([['c', '가운데 작은 글 @@'], ['r', '오른쪽 작은 글 @@>'], ['n', '보통 줄로']]), function (v) {
                 eachLine(function (l) { var bd = l.replace(/^@@>?\s*/, ''); return v === 'c' ? '@@ ' + bd : v === 'r' ? '@@> ' + bd : bd; });
             });
-            if (a === 'deco') return pop(b, '<div class="wr-menu"><button type="button" data-v="box">상자 (상태창 · 포스트잇)</button><button type="button" data-v="fold">접기</button><button type="button" data-v="meta">메시지 날짜 · 읽음</button><button type="button" data-v="hr">구분선</button></div>', function (v) {
+            if (a === 'deco') return pop(b, menu([['box', '상자 (상태창 · 포스트잇)'], ['fold', '접기'], ['meta', '메시지 날짜 · 읽음'], ['hr', '구분선']]), function (v) {
                 if (v === 'box') return eachLine(function (l) { return /^>\s?/.test(l) ? l : '> ' + l; });
-                if (v === 'fold') return W.querySelector('[data-a="fold"]').click();
                 if (v === 'meta') return block('@@ 2026년 1월 1일\n@@> 읽음');
-                if (v === 'hr') return block('---');
+                run(v);
             });
             if (a === 'html') return block('```\n<div>\n\n</div>\n```', 1);
             if (a === 'phone') { phone = !phone; W.classList.toggle('phone', phone); b.classList.toggle('on', phone); grow(); return; }
@@ -456,18 +462,18 @@
             if (a === 'fnext') return find();
             if (a === 'frep' && E) { if ($('.wr-fq').value) $('.wr-fn').textContent = (E.swap1($('.wr-fq').value, $('.wr-fr').value) || 0) + '개 남음'; return; }
             if (a === 'frep') { var q = $('.wr-fq').value; x = sel(); if (q && x.v.slice(x.a, x.b) === q) put($('.wr-fr').value, x.a, x.b); return find(); }
-            if (a === 'fall') { var q2 = $('.wr-fq').value; if (!q2) return; sync(); var n = ta.value.split(q2).length - 1; if (!n) return; if (E) { E.set(ta.value.split(q2).join($('.wr-fr').value)); E.unmark(); $('.wr-fn').textContent = n + '개 바꿈'; return; } put(ta.value.split(q2).join($('.wr-fr').value), 0, ta.value.length, 0, 0); $('.wr-fn').textContent = n + '개 바꿈'; return; }
+            if (a === 'fall') { var q2 = $('.wr-fq').value; if (!q2) return; sync(); var n = cnt(q2), nt = ta.value.split(q2).join($('.wr-fr').value); if (!n) return; if (E) { E.set(nt); E.unmark(); } else put(nt, 0, ta.value.length, 0, 0); $('.wr-fn').textContent = n + '개 바꿈'; return; }
             if (a === 'help') return pop(b, '<div class="wr-helpbox">' +
                 '<p><b>그냥 글</b> 나레이션 · <code>*나레이션*</code> 기울인 나레이션</p><p><code>이름표: 대사</code> (발행 설정 → 등장인물)</p>' +
                 '<p><code>"대사"</code> 따옴표 대사 · <code>[이름: 내용]</code> 메시지 (] 까지 여러 줄)</p><p><code>**굵게**</code> <code>&lt;i&gt;기울임&lt;/i&gt;</code> <code>++밑줄++</code> <code>~~취소~~</code> <code>==형광==</code></p>' +
                 '<p><code># 소제목</code> <code>---</code> <code>&gt; 상자</code> <code>- 목록</code> <code>@@ 가운데</code> <code>@@&gt; 오른쪽</code></p><p><code>+++ 제목</code> … <code>+++</code> 접기 · <code>![설명](사진)</code> · <code>♪ 제목 | 주소</code></p><p><code>```</code> 사이는 HTML (그대로 그려짐)</p></div>', function () {});
-            if (a === 'galup') return pickFiles('image/*', true, function (fs) { askUp(fs).then(gallery).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); });
+            if (a === 'galup') return pickFiles('image/*', true, function (fs) { askUp(fs).then(function () { if (W) gallery(); }).catch(picErr); });
             if (a === 'galpick') return pickPic(b.getAttribute('data-p'), b);
         }
         W.addEventListener('mousedown', function (e) { if (E && e.target.closest('.wr-tb button, .wr-pop button')) e.preventDefault(); });   // 툴바를 눌러도 고른 글이 안 풀리게
         // 사진 붙여넣기 · 끌어다 놓기
         function photos(l) { return Array.prototype.filter.call(l || [], function (f) { return /^image\//.test(f.type); }); }
-        function drop(e, fs) { if (fs.length && TAB === 'up') { e.preventDefault(); return galAdd(fs); } if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); askUp(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(function (er) { state('사진 실패: ' + er.message, 'err'); }); }
+        function drop(e, fs) { if (fs.length && TAB === 'up') { e.preventDefault(); return galAdd(fs); } if (!fs.length || !e.target.closest('.wr-body') || S.html) return; e.preventDefault(); addPics(fs); }
         W.addEventListener('paste', function (e) { var d = e.clipboardData, h = e.target === ta && S.html && d ? d.getData('text/plain') : ''; if (/<(!doctype|html|body)\b|data:image\//i.test(h)) { e.preventDefault(); var i = ta.selectionStart, j = ta.selectionEnd; return takeHtml(h, function (x) { ta.setRangeText(x, i, j, 'end'); }); } if (d && !d.getData('text/plain')) drop(e, photos(d.files)); });
         W.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1) e.preventDefault(); });
         W.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); drop(e, photos(e.dataTransfer.files)); } });
@@ -476,39 +482,35 @@
             if (t === ta) { grow(); return changed(); }
             if (t.classList.contains('wr-title') || t.classList.contains('wr-sum')) return changed();
             if (t.classList.contains('wr-tagin')) return tagHint();
-            if (t.classList.contains('wr-tp')) { S.tp = S.tp || [50, 50]; S.tp[+t.getAttribute('data-i')] = +t.value; $('.wr-thumbb').style.backgroundPosition = S.tp[0] + '% ' + S.tp[1] + '%'; return changed(); }
-            if (t.classList.contains('wr-chc')) { var kc = t.closest('.wr-ch').getAttribute('data-k'); S.chars[kc] = Object.assign({}, S.chars[kc], { c: t.value }); return changed(); }
-            if (t.classList.contains('wr-chn')) { var k = t.closest('.wr-ch').getAttribute('data-k'); S.chars[k] = Object.assign({}, S.chars[k], { name: t.value }); return changed(); }
-            if (t.classList.contains('wr-fq')) { if (E) { var en = E.find(t.value); $('.wr-fn').textContent = t.value ? (en ? en + '개' : '없어요') : ''; return; } var n = t.value ? ta.value.split(t.value).length - 1 : 0; $('.wr-fn').textContent = t.value ? (n ? n + '개' : '없어요') : ''; }
+            if (t.classList.contains('wr-chc')) { person(t, { c: t.value }); return changed(); }
+            if (t.classList.contains('wr-chn')) { person(t, { name: t.value }); return changed(); }
+            if (t.classList.contains('wr-fq')) { found(E ? E.find(t.value) : t.value ? cnt(t.value) : 0); if (!t.value) $('.wr-fn').textContent = ''; }
         });
         W.addEventListener('change', function (e) {
             var t = e.target;
-            if (t.classList.contains('wr-board')) { S.board = t.value; setPanel(); line(); if (isH() !== S.html && (isH() || !ta.value.trim())) setHtml(isH()); else prevSize(); return changed(); }
+            if (t.classList.contains('wr-board')) { S.board = t.value; upd(); if (isH() !== S.html && (isH() || !ta.value.trim())) setHtml(isH()); else prevSize(); return; }
             if (t.classList.contains('wr-date')) { S.date = t.value; line(); return changed(); }
             if (t.classList.contains('wr-at')) { S.at = t.value; line(); return changed(); }
             if (t.classList.contains('wr-chk')) {   // 이름표 바꿈
                 var ok = t.closest('.wr-ch').getAttribute('data-k'), nk = t.value.trim();
                 if (!nk || (nk !== ok && S.chars[nk])) { t.value = ok; return; }
-                var nx = {}; Object.keys(S.chars).forEach(function (k) { nx[k === ok ? nk : k] = S.chars[k]; }); S.chars = nx; setPanel(); return changed();
+                var nx = {}; Object.keys(S.chars).forEach(function (k) { nx[k === ok ? nk : k] = S.chars[k]; }); S.chars = nx; return upd();
             }
         });
         W.addEventListener('keydown', function (e) {
             if (e.target.classList.contains('wr-tagin') && (e.key === 'Enter' || e.key === ',')) {
-                e.preventDefault(); var v = e.target.value.trim().replace(/^#/, ''); if (v && S.tags.indexOf(v) < 0) S.tags.push(v);
-                setPanel(); line(); changed(); var ti = $('.wr-tagin'); if (ti) ti.focus(); return;
+                e.preventDefault(); addTag(e.target.value); e.target.value = ''; upd(); return $('.wr-tagin').focus();
             }
             if (e.target.classList.contains('wr-fq') && e.key === 'Enter') { e.preventDefault(); return find(); }
             if ((e.metaKey || e.ctrlKey) && E && rich.contains(e.target) && e.key.toLowerCase() === 's') { e.preventDefault(); return publish(); }
             if ((e.metaKey || e.ctrlKey) && e.target === ta) {
                 var k = e.key.toLowerCase();
-                if (k === 'b') { e.preventDefault(); return wrap('**', '**', '굵게'); }
-                if (k === 'i') { e.preventDefault(); return wrap('<i>', '</i>', '기울임'); }
-                if (k === 'u') { e.preventDefault(); return wrap('++', '++', '밑줄'); }
                 if (k === 's') { e.preventDefault(); return publish(); }
+                if (WRAP[k]) { e.preventDefault(); return wrap.apply(null, WRAP[k]); }
             }
             if (e.key === 'Escape') closePop();
         });
-        W.addEventListener('focusout', function (e) { if (e.target.classList.contains('wr-tagin') && e.target.value.trim()) { var v = e.target.value.trim().replace(/^#/, ''); if (S.tags.indexOf(v) < 0) S.tags.push(v); setTimeout(function () { setPanel(); line(); changed(); }, 0); } });
+        W.addEventListener('focusout', function (e) { if (e.target.classList.contains('wr-tagin') && e.target.value.trim()) { addTag(e.target.value); setTimeout(function () { if (W) upd(); }, 0); } });
 
         /* ---------- 본문 불러오기 · 임시 저장 이어쓰기 ---------- */
         var MD = function () { try { return localStorage.getItem('wr_md') === '1'; } catch (e) { return false; } };
@@ -517,20 +519,20 @@
         if (window.matchMedia('(min-width: 900px)').matches) W.classList.add('tb2');
         (async function () {
             var body = '', me = W;
-            if (old) { try { body = await C.loadText(old); } catch (e) { shutLive(); W.remove(); W = null; document.documentElement.classList.remove('wr-open'); window.removeEventListener('beforeunload', guard); UI.say('본문을 불러오지 못해서 고치기를 열지 않았어요.\n' + e.message); return C.back(old.id); } }
+            if (old) { try { body = await C.loadText(old); } catch (e) { if (W !== me) return; off(); UI.say('본문을 불러오지 못해서 고치기를 열지 않았어요.\n' + e.message); return C.back(old.id); } }
             var dr = await C.draft.get(draftKey).catch(function () { return null; });
             if (dr && dr.b != null && (dr.b !== body || (dr.t || '') !== $('.wr-title').value || (dr.s || '') !== $('.wr-sum').value) && await UI.yes('이 기기에 임시 저장된 글이 있어요 (' + new Date(dr.at).toLocaleString() + ').\n이어서 쓸까요?', { must: 1, ok: '이어 쓰기', no: '새로 쓰기' })) {
                 body = dr.b; $('.wr-title').value = dr.t || ''; $('.wr-sum').value = dr.s || ''; if (dr.S) Object.assign(S, dr.S); line(); W.classList.toggle('html', S.html); dirty = true; state('임시 저장한 글 불러옴', 'draft');
             } else if (dr) C.draft.del(draftKey);
             if (W !== me) return;   // 그 사이 닫음
             ta.value = body; ta.placeholder = '본문 — 그냥 쓰면 나레이션 · 이름표: 대사 · **굵게** ++밑줄++ ~~취소~~ ==형광== (? 에 다 있어요)';
-            grow(); $('.wr-cnt').textContent = ta.value.replace(/\s/g, '').length.toLocaleString() + '자';
+            grow(); count();
             if (!old && !body && isH()) S.html = true;
             if (S.html) await setHtml(true); else if (!MD()) await setRich(true); if (W !== me) return; face();
             if (!old) $('.wr-title').focus();
         })();
     }
     // 뒤로 가기 등으로 다른 화면이 되면 그냥 닫음 (임시 저장은 남아 있음)
-    function shut() { if (!W) return; if (LIVE) LIVE(); W.remove(); W = null; document.documentElement.classList.remove('wr-open'); }
+    function shut() { if (W) OFF(); }
     window.Editor = { open: open, shut: shut, isOpen: function () { return !!W; } };
 })();

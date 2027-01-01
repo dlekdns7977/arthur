@@ -21,7 +21,7 @@ export async function open(k, b) {
     const o = await dec(k, b.subarray(5)); return b[4] === 2 ? pipe(o, DecompressionStream) : o;
 }
 export async function sealJson(k, v) { const b = te.encode(JSON.stringify(v)); return window.CompressionStream ? cat(HEAD, [2], await enc(k, await pipe(b, CompressionStream))) : seal(k, b); }
-export const openJson = async (k, b) => JSON.parse(td.decode(await open(k, b)));
+export const text = b => td.decode(b), json = b => JSON.parse(td.decode(b)), openJson = async (k, b) => json(await open(k, b));
 
 /* 비밀번호로 열쇠 감싸기 · 풀기 (틀리면 오류) */
 async function kek(pw, salt, iter) {

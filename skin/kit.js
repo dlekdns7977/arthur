@@ -1,4 +1,5 @@
-/* 화면 공통 조각: 글자 다듬기 · 아이콘 · 판(아래에서 올라오는 창 · 컴퓨터는 왼쪽) · 끌어서 순서 바꾸기 · 색 고르기 */
+/* 화면 공통 조각: 글자 다듬기 · 요소 만들기 · 나타나는 움직임 · 아이콘 · 판(아래에서 올라오는 창 · 컴퓨터는 왼쪽) · 끌어서 순서 바꾸기 · 꾹 누르기 · 펴고 접기
+   두 곳 넘게 쓰는 것은 여기 하나만 (다른 파일에 또 만들지 말 것) */
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const mix = s => String(s).split(/([ㄱ-ㅎㅏ-ㅣ가-힣]+)/).map((t, i) => i % 2 ? `<span class="ko">${t}</span>` : esc(t)).join('');
@@ -6,17 +7,28 @@ export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phon
 export const EASE = 'cubic-bezier(.4,.02,.12,1)', FLICK = 'cubic-bezier(.22,.7,.2,1)', pad = x => ('0' + x).slice(-2);
 export const keep = (k, v) => { try { v == null ? localStorage.removeItem('ar_' + k) : localStorage.setItem('ar_' + k, JSON.stringify(v)); } catch (e) {} }, kept = k => { try { return JSON.parse(localStorage.getItem('ar_' + k)); } catch (e) { return null; } };
 export const pickFile = (accept, multi) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multi; i.onchange = () => ok([...i.files]); i.oncancel = () => ok([]); i.click(); });
+/* 날짜 2026-01-31 · 쉼표로 나눈 태그 → 배열 · 진행 글 */
+export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, tagsOf = s => s.split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean), sending = (i, n) => `사진 올리는 중 ${i}/${n}`;
+/* 요소 만들기: mk('div', 'a b', 넣을 것 …) · btn(모양, 이름, 누르면, 아이콘) · strip(id) = 아래 아이콘 줄 · pict(주소) = 다 온 사진 */
+export const mk = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null)); return e; };
+export const btn = (c, name, fn, icon) => { const b = mk('button', c, icon ? null : name); b.type = 'button'; if (icon) { b.innerHTML = ic(icon); b.setAttribute('aria-label', name); } b.onclick = fn; return b; };
+export const strip = id => { const e = mk('div', 'strip0'); e.id = id; e.inert = true; document.body.append(e); return e; };
+export const pict = async u => { const m = new Image(); m.src = u; await m.decode(); return m; };
+/* 스르르 나타나기 · 아래에서 살짝 올라오기 · 눌림 표시 */
+export const fade = (e, ms = 420) => { if (!calm) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' }); };
+export const rise = (e, ms) => { if (!calm) e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: ms, easing: FLICK }); };
+export const pushed = (l, is) => l.forEach(b => b.setAttribute('aria-pressed', !!is(b)));
 const I = {
     power: '<path d="M9 2.800v6M5.6 4.900a5.600 5.600 0 106.800 0"/>', key: '<circle cx="5.7" cy="12.3" r="3.2"/><path d="M8 10L14.7 3.3M12.3 5.7l2.2 2.2M10.2 7.8l1.5 1.5"/>', out: '<path d="M10.5 3H4.800A1.3 1.3 0 003.5 4.300v9.400A1.3 1.3 0 004.8 15h5.700M8 9h7.500M12.8 6.300L15.5 9l-2.7 2.7"/>', x: '<path d="M4 4l10 10M14 4L4 14"/>', l: '<path d="M11 3.500L5.5 9l5.5 5.5"/>', r: '<path d="M7 3.500L12.5 9 7 14.5"/>',
     up: '<path d="M9 14.500v-11M4.5 8L9 3.5 13.5 8"/>', dn: '<path d="M9 3.500v11M4.5 10L9 14.5 13.5 10"/>', pen: '<path d="M3.5 14.500l.8-3.3 7.4-7.400a1.5 1.5 0 012.1 0l.4.4a1.5 1.5 0 010 2.100l-7.4 7.400z"/>', bin: '<path d="M3.5 5h11M7 5V3.500h4V5M5 5l.6 9.500h6.800L13 5M7.6 7.500v4.500M10.4 7.500v4.5"/>', go: '<path d="M3.5 9h11M10 4.500L14.5 9 10 13.5"/>',
-    play: '<path d="M6 3.500v11l8.5-5.500z"/>', stop: '<path d="M6 4v10M12 4v10"/>', prev: '<path d="M13.5 4.500v9L7 9zM4.5 4.500v9"/>', next: '<path d="M4.5 4.500v9L11 9zM13.5 4.500v9"/>', plus: '<path d="M9 4v10M4 9h10"/>', note: '<path d="M7 13.700V4.200l7-1.500v9"/><circle cx="5" cy="13.7" r="2"/><circle cx="12" cy="11.7" r="2"/>',
+    play: '<path d="M6 3.500v11l8.5-5.500z"/>', stop: '<path d="M6 4v10M12 4v10"/>', next: '<path d="M4.5 4.500v9L11 9zM13.5 4.500v9"/>', plus: '<path d="M9 4v10M4 9h10"/>', note: '<path d="M7 13.700V4.200l7-1.500v9"/><circle cx="5" cy="13.7" r="2"/><circle cx="12" cy="11.7" r="2"/>',
     view: '<path d="M2.5 5.500h7M13 5.500h2.500M2.5 12.500H5M8.5 12.500h7"/><circle cx="11.2" cy="5.5" r="1.7"/><circle cx="6.8" cy="12.5" r="1.7"/>', brush: '<path d="M10.8 3.200l4 4-5.3 5.300H5.500v-4zM3 15.300h9"/>', dots: '<circle cx="4" cy="9" r=".6"/><circle cx="9" cy="9" r=".6"/><circle cx="14" cy="9" r=".6"/>', grip: '<path d="M5 6.500h8M5 11.500h8"/>',
     eye: '<path d="M2 9s2.5-4.5 7-4.500S16 9 16 9s-2.5 4.5-7 4.500S2 9 2 9z"/><circle cx="9" cy="9" r="2"/>', eyex: '<path d="M2 9s2.5-4.5 7-4.500S16 9 16 9s-2.5 4.5-7 4.500S2 9 2 9zM3.5 14.500l11-11"/>', heart: '<path d="M9 14.800S2.8 11.2 2.8 7a3.2 3.2 0 016.2-1.200A3.2 3.2 0 0115.2 7c0 4.2-6.2 7.8-6.2 7.800z"/>',
     box: '<path d="M2.5 5.300a1 1 0 011-1H7l1.5 1.700h6a1 1 0 011 1v6.500a1 1 0 01-1 1h-11a1 1 0 01-1-1z"/>', inn: '<path d="M4 3.500v5a2 2 0 002 2h8M10.8 7.300l3.2 3.2-3.2 3.2"/>', undo: '<path d="M6.5 3.500L3 7l3.5 3.500M3.3 7H11a3.7 3.7 0 010 7.400H7"/>', redo: '<path d="M11.5 3.500L15 7l-3.5 3.500M14.7 7H7a3.7 3.7 0 000 7.400h4"/>',
     rub: '<path d="M7 14.500h8M4 10.800l6-6a1.2 1.2 0 011.7 0l2.5 2.500a1.2 1.2 0 010 1.700L8.8 14.500H6.900L4 11.900a.8.8 0 010-1.100zM7.3 7.600l4.2 4.2"/>', tag: '<path d="M3 3.500h5.500l6.3 6.300a1 1 0 010 1.400l-3.6 3.600a1 1 0 01-1.4 0L3 8.500z"/><circle cx="6" cy="6.5" r=".7"/>', save: '<path d="M9 3v8.500M5.5 8L9 11.5 12.5 8M3.5 14.800h11"/>', pile: '<path d="M3 6h9v9H3zM6 3.500h9v9"/>', un: '<path d="M3 3h5v5H3zM10 10h5v5h-5z"/>',
-    list: '<path d="M3 5h12M3 9h12M3 13h7"/>', loop: '<path d="M4 9V7.500A2.5 2.5 0 016.5 5H14M12 3l2 2-2 2M14 9v1.500a2.5 2.5 0 01-2.5 2.500H4M6 11l-2 2 2 2"/>', one: '<path d="M4 9V7.500A2.5 2.5 0 016.5 5H14M12 3l2 2-2 2M14 9v1.500a2.5 2.5 0 01-2.5 2.500H4M6 11l-2 2 2 2M8.5 8l.8-.5v3.3"/>', mixs: '<path d="M3 5h2.500l6 8H15M3 13h2.500l1.7-2.300M9.8 7.300L11.5 5H15M13.3 3.300L15 5l-1.7 1.700M13.3 11.300L15 13l-1.7 1.7"/>', link: '<path d="M7.5 10.500a2.7 2.7 0 003.8 0l2.7-2.700A2.7 2.7 0 0010.2 4l-.8.800M10.5 7.500a2.7 2.7 0 00-3.8 0L4 10.200A2.7 2.7 0 007.8 14l.8-.8"/>',
+    list: '<path d="M3 5h12M3 9h12M3 13h7"/>',
     copy: '<rect x="6" y="6" width="9" height="9" rx="1.6"/><path d="M12 3.600A1.4 1.4 0 0010.600 3H4.400A1.4 1.4 0 003 4.400v6.200A1.4 1.4 0 003.600 12"/>', dn1: '<path d="M5 7.500l4 4 4-4"/>',
-    ok: '<path d="M3.5 9.500l3.7 3.7 7.3-8"/>', pin: '<path d="M6.5 3h5l-.6 4.5 2.1 2.300H5l2.1-2.300zM9 9.800V15"/>', gear: '<circle cx="9" cy="9" r="2.3"/><path d="M9 2.500v2M9 13.500v2M2.5 9h2M13.5 9h2M4.4 4.400l1.4 1.400M12.2 12.200l1.4 1.400M13.6 4.400l-1.4 1.400M5.8 12.200l-1.4 1.4"/>'
+    ok: '<path d="M3.5 9.500l3.7 3.7 7.3-8"/>', pin: '<path d="M6.5 3h5l-.6 4.5 2.1 2.300H5l2.1-2.300zM9 9.800V15"/>'
 };
 export const ic = k => `<svg class="i ic-${k}" viewBox="0 0 18 18" aria-hidden="true">${I[k]}</svg>`;
 export const ib = (a, k, n, more) => `<button type="button" class="ib" data-a="${a}" aria-label="${n}"${more || ''}>${ic(k)}</button>`;

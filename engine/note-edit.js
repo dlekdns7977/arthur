@@ -93,7 +93,7 @@ export function mount(el, raw, o) {
     function lineOf(b) {
         const K = KEEP.get(b);
         if (b.dataset.src != null) return b.dataset.src;
-        if (b.dataset.u) { const cap = b.querySelector('figcaption').textContent.replace(/[\[\]\n]/g, ' ').trim(); return K && K.sig === cap ? K.src : `![${cap}](${b.dataset.u})`; }
+        if (b.dataset.u) { const cap = b.querySelector('figcaption').textContent.replace(/[[\]\n]/g, ' ').trim(); return K && K.sig === cap ? K.src : `![${cap}](${b.dataset.u})`; }
         if (K && K.sig === sigOf(b)) return K.src;
         if (kindOf(b) === 'raw') return b.textContent.replace(/\u00a0/g, ' ');
         const L = segsOf(b); return L.length ? (b.dataset.p || '') + srcOf(L) + (b.dataset.z || '') : '';

@@ -1,7 +1,7 @@
 /* Notice 안의 Profile 탭: 두 사람 그림 + 이름(누르면 정보) + 접힌 문장(누르면 글) · 자료와 고치기 = slab.js
    글 { intro, im(바꾼 그림 pic:…), who: [{ n, s: [[이름, 값] × 4], l: [[이름, 값]] } × 2], f: [{ t, s, b }] } */
-import { esc, $, $$, phone, glide } from './kit.js?v=45';
-import { slab, mk, btn } from './slab.js?v=45';
+import { esc, $, $$, mk, btn, phone, glide } from './kit.js?v=47';
+import { slab } from './slab.js?v=47';
 export const ID = 'notice/pair';
 /* 같은 짜임의 HTML(details 로 접힌 글)이면 칸에 채울 글로 */
 const read = t => {
@@ -39,7 +39,7 @@ export function duo(X, H) {
     };
     const form = (v, F) => {
         const im = mk('img'), see = () => { F.show(im, v.im || 'art:duo', 1); back.hidden = !v.im; }, back = btn('', '처음 그림으로', () => { delete v.im; F.dirty(); see(); }); see();
-        const who = (w, i) => { const s = F.sec(() => w.n, w, [F.one('이름', w, 'n', { line: 1, cls: 'big', on: () => s.name() }), mk('div', 'ed-4', ...w.s.map(x => F.one(x[0], x, 1, { line: 1 }))), ...w.l.map(x => F.one(x[0], x, 1, { line: 1 }))]); return s; };
+        const who = w => { const s = F.sec(() => w.n, w, [F.one('이름', w, 'n', { line: 1, cls: 'big', on: () => s.name() }), mk('div', 'ed-4', ...w.s.map(x => F.one(x[0], x, 1, { line: 1 }))), ...w.l.map(x => F.one(x[0], x, 1, { line: 1 }))]); return s; };
         return [F.head('그림'), mk('div', 'ed-im', im, mk('p', '', btn('', '그림 바꾸기', async () => { const [f] = await F.pick(); if (f) { v.im = f; see(); } }), back)), F.one('그림 아래 첫 글', v, 'intro', { rows: 2 }), F.head('두 사람'), ...v.who.map(who), F.head('문장'),
             F.list(v.f, (f, del) => { const s = F.sec(() => f.t, f, [F.one('문장', f, 't', { line: 1, cls: 'big', on: () => s.name() }), F.one('회색 글씨', f, 's'), F.one('글', f, 'b', { rows: 8, ph: '눌렀을 때 나오는 글이에요. 빈 줄로 문단을 나눠요.' })], { grip: 1, del, none: '새 문장' }); return s; }, '문장 더하기', () => ({ t: '', s: '', b: '' }), f => !(f.t + f.s + f.b).trim())];
     };

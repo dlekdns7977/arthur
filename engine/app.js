@@ -1,14 +1,13 @@
 /* 시작 · 본문과 사진 그리기 · 글쓰기 열기 (화면은 전부 skin/skin.js) */
-import * as D from './data.js?v=45';
-import { card, intake } from './card.js?v=45';
-import * as K from '../skin/skin.js?v=45';
-import { press } from '../skin/kit.js?v=45';
-const app = document.getElementById('app'), $ = (s, r) => (r || document).querySelector(s);
+import * as D from './data.js?v=47';
+import { card, intake } from './card.js?v=47';
+import * as K from '../skin/skin.js?v=47';
+import { $, press, fade, ymd } from '../skin/kit.js?v=47';
+const app = document.getElementById('app');
 const RES = ['home', 'login', 'lock', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'all'];   // 카테고리 주소로 못 쓰는 이름
 let ui = null;
-export const toast = t => ui ? ui.say(t) : UI.say(t);
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=45');
+const own = () => import('./owner.js?v=47');
 export const parts = () => location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
 export const okBoard = s => /^[a-z][a-z0-9_-]{0,20}$/.test(s) && !RES.includes(s);
 
@@ -19,12 +18,12 @@ export function paint(box) {   // data-pic(+ data-small · data-full = 작은 �
 }
 async function fill(x) {
     const r = x.dataset.pic || x.dataset.src || x.dataset.bg, img = x.nodeName === 'IMG';
-    const put = u => { if (!u) return; if (!img) { x.style.backgroundImage = `url("${u}")`; return; } const was = x.getAttribute('src'); x.src = u; if (!was) { x.style.opacity = 0; x.decode().catch(() => {}).then(() => { x.style.opacity = ''; if (!x.closest('.out') && !matchMedia('(prefers-reduced-motion: reduce)').matches) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); }); } };
+    const put = u => { if (!u) return; if (!img) { x.style.backgroundImage = `url("${u}")`; return; } const was = x.getAttribute('src'); x.src = u; if (!was) { x.style.opacity = 0; x.decode().catch(() => {}).then(() => { x.style.opacity = ''; if (!x.closest('.out')) fade(x, 450); }); } };
     try { put(await D.pic(r, 'small' in x.dataset || 'bg' in x.dataset || 'full' in x.dataset)); if ('full' in x.dataset) put(await D.pic(r)); } catch (e) { x.classList.add('no'); }
 }
 function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립트는 안 돎 · 바깥 사진은 안 불러옴)
     const f = document.createElement('iframe'), cs = getComputedStyle(box); f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); f.scrolling = 'no';
-    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=45', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src}`;
+    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=47', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src}`;
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
@@ -44,7 +43,7 @@ const words = (text, o) => { const x = document.createElement('div'); x.innerHTM
 export async function write(id) {
     if (window.Editor && Editor.isOpen()) return; const d = view(), p = id && d.posts.find(x => x.id === id); let o = null; const at = location.hash;
     try {
-        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=45', import.meta.url).href; await Promise.all([load(new URL('write.js?v=45', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
+        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=47', import.meta.url).href; await Promise.all([load(new URL('write.js?v=47', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
         if (id && !p) throw new Error('글을 찾지 못했어요'); if (p) o = await D.body(p);
     } catch (e) { await UI.say(e.message); location.hash = p ? K.href(p).slice(1) : ''; return; }
     if (location.hash !== at || Editor.isOpen()) return;
@@ -52,11 +51,10 @@ export async function write(id) {
     const path = x => x.board + (x.sub ? '/' + x.sub : ''), last = ui.last(), posts = d.posts.map(x => Object.assign({}, x, { board: path(x) }, x === p ? { chars: o.chars, html: o.html, img: x.ai ? '' : x.img } : {}));
     if (p && !bs.some(b => b.id === path(p))) bs.push({ id: path(p), name: path(p) });
     Editor.open(id, {
-        db: () => ({ boards: bs, posts }), today: () => { const t = new Date(), z = x => ('0' + x).slice(-2); return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); },
+        db: () => ({ boards: bs, posts }), today: () => ymd(new Date()),
         board: () => bs.some(b => b.id === last) ? last : (bs.find(b => b.id !== 'notice') || bs[0]).id,
         imgUrl: r => D.pic(r, 1), mount, loadText: async () => o.b, upload: D.upload, pics: D.pics, draft: D.draft, fail: t => UI.say(t),
-        intake: (t, up) => intake(t, up),
-        okBoard: s => okBoard(s) && !d.boards.some(b => b.id === s),
+        intake, okBoard: s => okBoard(s) && !d.boards.some(b => b.id === s),
         publish: (e, text, nb, busy) => {
             const [b, s] = e.board.split('/'), im = !e.img && /pic:\d+\/[0-9a-f]{20}\/[\w-]{43}/.exec(text);
             return D.publish(Object.assign({}, e, { board: b, sub: s || '', x: e.summary ? '' : words(text, e) }, im ? { img: im[0], ai: 1 } : {}, { cd: e.html && (bs.find(x => x.id === e.board) || {}).k === 'htm' ? card(text) : '' }), text, nb || first, busy);

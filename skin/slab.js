@@ -3,16 +3,13 @@
    글 { …탭마다 다름, h(HTML), on: 'h' 면 HTML 로 보임 } · 사진 = pic:…(올린 것) · art:…(모양 묶음) · File(고르기만 하고 아직 저장 전)
    slab(X, H, { key, id, cls, html(글), ready(칸, 글), form(글, F) → 요소들, pics(글) → [[묶음, 자리]], check(글) → 모자란 것, read(HTML 글) → 칸에 채울 것, first(글) → 먼저 받을 사진 })
    F: one 글 칸 · sec 접히는 묶음 · list 늘리고 줄이고 끌어서 옮기는 줄들 · head 작은 제목 · dirty() */
-import { $, $$, ic, ib, calm, pickFile, drag, EASE, glide } from './kit.js?v=45';
-import { intake } from '../engine/card.js?v=45';
-export const mk = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null)); return e; };
-export const btn = (c, name, fn, icon) => { const b = mk('button', c, icon ? null : name); b.type = 'button'; if (icon) { b.innerHTML = ic(icon); b.setAttribute('aria-label', name); } b.onclick = fn; return b; };
-const PIC = /^(pic:|data:)/, doc1 = t => new DOMParser().parseFromString(t, 'text/html'), holes = h => [...doc1(h).querySelectorAll('img')].filter(i => !PIC.test(i.getAttribute('src') || '')).length;
+import { $, $$, ic, ib, mk, btn, calm, fade, pushed, sending, pickFile, drag, glide } from './kit.js?v=47';
+import { intake } from '../engine/card.js?v=47';
+const PIC = /^(pic:|data:)/, parse = t => new DOMParser().parseFromString(t, 'text/html'), holes = d => $$('img', d).filter(i => !PIC.test(i.getAttribute('src') || ''));   // holes = 주소가 바깥이라 안 보이는 사진
 let uid = 0;
 export function slab(X, H, o) {
     let doc = null, key, wait = null, held = null; const BLOB = new WeakMap(), name = () => H.db().site[o.key] || '', own = () => H.db().write;   // held = 고치던 것 { v 글, was 열 때 파일 이름, ch 고쳤는지, op 펴 둔 묶음 }
-    const base = async () => JSON.parse(new TextDecoder().decode(await X.D.art(H.PK[o.key])));
-    const load = () => { const k = name(); if (wait && key === k) return wait; key = k; doc = null; return wait = (async () => { const d = k ? await X.D.tab(o.key) : await base(); if (key === k) doc = d; return d; })().catch(e => { if (key === k) wait = null; throw e; }); };
+    const load = () => { const k = name(); if (wait && key === k) return wait; key = k; doc = null; return wait = (async () => { const d = await (k ? X.D.tab(o.key) : X.D.artJson(H.PK[o.key])); if (key === k) doc = d; return d; })().catch(e => { if (key === k) wait = null; throw e; }); };
     const url = (r, small) => { if (r instanceof File) { if (!BLOB.has(r)) BLOB.set(r, URL.createObjectURL(r)); return Promise.resolve(BLOB.get(r)); } return /^art:/.test(r) ? H.img(r.slice(4)) : X.D.pic(r, small); };
     const show = (im, r, small) => url(r, small).then(u => { im.src = u; return im.decode(); }).catch(e => console.warn(e));
     const isH = d => d.on === 'h' && !!d.h;
@@ -23,7 +20,7 @@ export function slab(X, H, o) {
         if (h) { X.mount($('.ed-h', el), d.h, { html: 1 }); el.classList.add('in'); } else o.ready(el, d);
     };
     const fill = box => $$('.' + o.cls + ':not(.ok)', box).forEach(el => { const go = d => { if (el.isConnected || el.parentNode) put(el, d); }; if (doc && key === name()) return go(doc); load().then(go).catch(e => { console.warn(e); el.replaceChildren(mk('p', 'dz-no', e.message)); el.classList.add('ok', 'in'); }); });
-    const live = () => $('.pnl:not(.gone):not(.next) .' + o.cls), swap = (el, fn) => { fn(); if (!calm) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease' }); const t = el.getBoundingClientRect().top + scrollY - 150; if (scrollY > t) scrollTo(0, Math.max(0, t)); };
+    const live = () => $('.pnl:not(.gone):not(.next) .' + o.cls), swap = (el, fn) => { fn(); fade(el); const t = el.getBoundingClientRect().top + scrollY - 150; if (scrollY > t) scrollTo(0, Math.max(0, t)); };
 
     /* ── 고치는 화면 ── */
     const grow = t => { if (!t.classList.contains('code')) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } };
@@ -51,20 +48,20 @@ export function slab(X, H, o) {
     };
     const code = v => {   // HTML 쪽
         const pv = mk('div', 'tx ed-h'), t = mk('textarea', 'code'), miss = mk('div', 'ed-m'); pv.dataset.bare = ''; t.spellcheck = false; t.placeholder = '여기에 HTML 을 붙여넣어도 돼요'; t.value = v.h || ''; let tm;
-        const see = () => { t.value = v.h || ''; pv.replaceChildren(); pv.hidden = !v.h; if (v.h) X.mount(pv, v.h, { html: 1 }); const n = v.h ? holes(v.h) : 0; miss.replaceChildren(...(n ? [mk('p', '', `안 보이는 사진이 ${n}장 있어요. 이 순서대로 골라서 넣어 주세요.`), btn('ed-a', '사진 넣기', () => run(async () => { const f = await F.pick(1); if (!f.length) return; const r = await up(f), d = doc1(v.h); [...d.querySelectorAll('img')].filter(i => !PIC.test(i.getAttribute('src') || '')).forEach((i, k) => { if (r[k]) { i.setAttribute('src', r[k]); i.removeAttribute('srcset'); i.removeAttribute('hidden'); } }); v.h = (d.head.innerHTML + d.body.innerHTML).trim(); see(); }))] : [])); };
+        const see = () => { t.value = v.h || ''; pv.replaceChildren(); pv.hidden = !v.h; if (v.h) X.mount(pv, v.h, { html: 1 }); const n = v.h ? holes(parse(v.h)).length : 0; miss.replaceChildren(...(n ? [mk('p', '', `안 보이는 사진이 ${n}장 있어요. 이 순서대로 골라서 넣어 주세요.`), btn('ed-a', '사진 넣기', () => run(async () => { const f = await F.pick(1); if (!f.length) return; const r = await up(f), d = parse(v.h); holes(d).forEach((i, k) => { if (r[k]) { i.setAttribute('src', r[k]); i.removeAttribute('srcset'); i.removeAttribute('hidden'); } }); v.h = (d.head.innerHTML + d.body.innerHTML).trim(); see(); }))] : [])); };
         const run = async fn => { try { await fn(); H.hush(); } catch (e) { H.oops(e); } };
         const take = s => run(async () => { const got = o.read && o.read(s); F.dirty(); if (got) { Object.assign(v, got); delete v.on; held.note = '파일에 있던 글을 칸에 채웠어요. 보고 저장하면 돼요.'; return held.draw(); } H.say('HTML 읽는 중', 1); const r = await intake(s, up); if (!r.html) throw new Error('파일에서 보여 줄 것을 찾지 못했어요'); v.h = r.html; see(); });
         t.oninput = () => { v.h = t.value; F.dirty(); clearTimeout(tm); tm = setTimeout(() => { const s = t.selectionStart; see(); if (document.activeElement === t) t.setSelectionRange(s, s); }, 700); };
         t.addEventListener('paste', e => { const s = e.clipboardData ? e.clipboardData.getData('text/plain') : ''; if (/<(!doctype|html|body)\b|data:image\//i.test(s)) { e.preventDefault(); take(s); } }); setTimeout(see);
         return [mk('p', 'ed-q', '저장하면 이 탭이 HTML 그대로 보여요. 글 쪽에 쓴 것은 지워지지 않아서 언제든 다시 돌아갈 수 있어요.'), btn('ed-a up', 'HTML 파일 올리기', async () => { const [f] = await pickFile('.html,.htm,text/html'); if (f) take(await f.text()); }), miss, mk('label', 'ed-f', mk('span', '', 'HTML'), t), pv];
     };
-    const up = (f, keep) => X.D.upload(f, (i, n, p) => H.say(`사진 올리는 중 ${i}/${n}`, 1, 0, p), keep);
+    const up = (f, keep) => X.D.upload(f, (i, n, p) => H.say(sending(i, n), 1, 0, p), keep);
     const edit = el => {
         if (!held) held = { v: structuredClone(doc), was: name(), ch: 0, op: new Set() }; const me = held, v = me.v, body = mk('div', 'ed-b'), tabs = mk('p', 'ed-k');
         const ok = btn('ok', '저장', () => save()), no = btn('', '취소', async () => { if (me.ch && !await UI.yes('고친 내용을 버릴까요?', { ok: '버리기' })) return; held = null; swap(el, () => put(el, doc)); });
         const ck = mk('input'), cw = mk('label', 'ck ed-w', ck, mk('em', '', '메타데이터 지우기'), mk('small', '', UI.meta)); ck.type = 'checkbox'; ck.checked = !me.keep; ck.onchange = () => { me.keep = !ck.checked; };
-        me.meta = () => { const y = me.pic && me.v.on !== 'h'; if (cw.hidden === !y) return; cw.hidden = !y; if (y && !calm) cw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease' }); }; cw.hidden = true;   // 새 사진을 골랐을 때만 저장 줄 위에
-        me.draw = () => { const h = v.on === 'h'; [...tabs.children].forEach((b, i) => b.setAttribute('aria-pressed', !!i === h)); body.replaceChildren(...(me.note ? [mk('p', 'ed-q', me.note)] : []), ...(h ? code(v) : o.form(v, F))); me.note = ''; me.meta(); $$('textarea', body).forEach(grow); if (!calm) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease' }); };
+        me.meta = () => { const y = me.pic && me.v.on !== 'h'; if (cw.hidden === !y) return; cw.hidden = !y; if (y) fade(cw); }; cw.hidden = true;   // 새 사진을 골랐을 때만 저장 줄 위에
+        me.draw = () => { const h = v.on === 'h'; pushed([...tabs.children], b => (b === tabs.lastChild) === h); body.replaceChildren(...(me.note ? [mk('p', 'ed-q', me.note)] : []), ...(h ? code(v) : o.form(v, F))); me.note = ''; me.meta(); $$('textarea', body).forEach(grow); fade(body, 360); };
         const go = h => () => { if ((v.on === 'h') === h) return; h ? v.on = 'h' : delete v.on; me.ch = 1; me.draw(); }; tabs.append(btn('', '글', go(false)), btn('', 'HTML', go(true)));
         const save = async () => {
             const bad = v.on === 'h' ? !(v.h || '').trim() && 'HTML 파일을 먼저 올려 주세요' : o.check(v); if (bad) return H.say(bad); ok.disabled = no.disabled = true; H.say('저장하고 있어요', 1);

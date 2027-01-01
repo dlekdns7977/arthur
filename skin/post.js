@@ -1,8 +1,8 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, pan, head, seg, rng, fillR, keep, kept, phone, calm } from './kit.js?v=45';
-import * as M from '../engine/marks.js?v=45';
+import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone, calm } from './kit.js?v=47';
+import * as M from '../engine/marks.js?v=47';
 const DEF = { f: 'ko', s: 15.5, l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];
@@ -29,7 +29,7 @@ const openView = () => { const p = H.cur(); if (V.on()) return V.close(); edit =
 V.el.addEventListener('input', e => { const r = e.target, k = r.dataset.r; if (!k) return; fillR(r); r.nextElementSibling.textContent = ROW.find(x => x[0] === k)[5](r.value); set(k, +r.value); });
 V.el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const { k, v, a } = b.dataset;
-    if (b.dataset.tab) { tab = b.dataset.tab; return draw(); } if (k) { set(k, v); $$(`[data-k="${k}"]`, V.el).forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    if (b.dataset.tab) { tab = b.dataset.tab; return draw(); } if (k) { set(k, v); pushed($$(`[data-k="${k}"]`, V.el), x => x === b); }
     if (a === 'reset') { if (!own()) { my = {}; keep('vw', null); } else if (tab === 'one') edit.one = {}; else edit.all = {}; fit(H.cur()); draw(); }
     if (a === 'save') {
         const { id, one, all } = edit, same = (o, d) => Object.fromEntries(Object.entries(o).filter(([k, v]) => String(v) !== String(d[k]))), o = same(one, { ...DEF, ...all }), g = same(all, DEF);
@@ -55,7 +55,7 @@ const dock = $('#dock'); dock.addEventListener('click', e => { const b = e.targe
 const drawDock = p => { dock.hidden = !p; if (p) dock.innerHTML = (own() ? ib('brush', 'brush', '꾸미기', ' aria-pressed="false"') : '') + (H.isH(p) ? '' : ib('view', 'view', '보기 설정')) + ib('up', 'up', '맨 위로'); };
 
 /* ── 꾸미기 줄: 휴대폰 = 화면 아래 · 컴퓨터 = 고른 글 바로 위 (감싼 상자 없이 아이콘만) ── */
-const P = document.createElement('div'); P.id = 'pen'; P.className = 'strip0'; P.inert = true; document.body.append(P);
+const P = strip('pen');
 let pinned = false, spot = null, touchT = 0, held = false, open = ''; const last = { hl: HL[0], fg: FG[0], ...kept('pen') };
 const root = () => { const b = $('#body'); if (!b) return null; const f = b.children.length === 1 && b.firstElementChild; return f && f.nodeName === 'IFRAME' ? f.contentDocument && f.contentDocument.body : b; };
 const letter = (k, t, n) => `<button type="button" class="ib t" data-m="${k}" aria-label="${n}">${t}</button>`;
@@ -65,7 +65,7 @@ const drawBar = () => {
         `<div class="ibs">${letter('b', '<b>B</b>', '굵게')}${letter('i', '<i>I</i>', '기울임')}${letter('u', '<u>U</u>', '밑줄')}${letter('s', '<s>S</s>', '취소선')}${letter('hl', `<span class="hl" style="--c:${last.hl}">가</span>`, '형광펜')}${letter('fg', `<span class="fg" style="--c:${last.fg}">A</span>`, '글자 색')}${ib('rub', 'rub', '지우개')}${ib('undo', 'undo', '되돌리기', D.canUndo() ? '' : ' disabled')}${ib('redo', 'redo', '다시', D.canRedo() ? '' : ' disabled')}${pinned ? ib('ok', 'ok', '꾸미기 끝') : ''}</div>`;
 };
 const show = y => { if (y) drawBar(); else open = ''; P.classList.toggle('on', y); P.inert = !y; document.body.classList.toggle('pen', y); if (y) place(); };
-const pinBar = y => { pinned = y; $$('[data-a=brush]').forEach(b => b.setAttribute('aria-pressed', y)); show(y || !!spot); if (y && !spot) H.say(phone() ? '글을 꾹 눌러서 꾸밀 곳을 골라요' : '꾸밀 글을 끌어서 골라요'); };
+const pinBar = y => { pinned = y; pushed($$('[data-a=brush]'), () => y); show(y || !!spot); if (y && !spot) H.say(phone() ? '글을 꾹 눌러서 꾸밀 곳을 골라요' : '꾸밀 글을 끌어서 골라요'); };
 const rectOf = () => { const r = root(), s = r && r.ownerDocument.getSelection(); if (!s || !s.rangeCount || s.isCollapsed) return null; const q = s.getRangeAt(0).getBoundingClientRect(), f = r.ownerDocument.defaultView.frameElement, o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; return { l: q.left + o.left, r: q.right + o.left, t: q.top + o.top, b: q.bottom + o.top }; };
 function place() {
     const q = !phone() && rectOf(); P.classList.toggle('near', !!q); if (!q) { P.style.left = P.style.top = ''; return; }

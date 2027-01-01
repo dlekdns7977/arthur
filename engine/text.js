@@ -67,13 +67,13 @@
     }
 
     // 나레이션 문단을 끊는 줄 (다른 덩어리의 시작)
-    var SPECIAL = /^(```|\+\+\+(\s|$)|-{3,}$|\*{3,}$|_{3,}$|#{1,3}(?!#)\S|#{1,3}\s|@@|!\[[^\]]*\]\([^)\s]+\)$|♪\s|>(\s|$)|\[[^:\]\n]{1,20}[:：]|[\-•]\s|\*\s)/;
+    var SPECIAL = /^(```|\+\+\+(\s|$)|-{3,}$|\*{3,}$|_{3,}$|#{1,3}(?!#)\S|#{1,3}\s|@@|!\[[^\]]*\]\([^)\s]+\)$|♪\s|>(\s|$)|\[[^:\]\n]{1,20}[:：]|[-•]\s|\*\s)/;
     var ROLE_NOW = null;
     function isSpecial(t) { return SPECIAL.test(t) || (ROLE_NOW && ROLE_NOW.test(t)); }
     function render(src, opt) {
         opt = opt || {};
         var chars = opt.chars || {}, me = ['나'];
-        var names = Object.keys(chars).filter(function (k) { return /^[^\s:：\[\]*#>@]{1,12}$/.test(k); });
+        var names = Object.keys(chars).filter(function (k) { return /^[^\s:：[\]*#>@]{1,12}$/.test(k); });
         var ROLE = !names.length ? /(?!)/ : new RegExp('^(' + names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\s*[:：]\\s?');
         var col = function (c) { return /^#[0-9a-f]{6}$/i.test(c.c || '') ? ' style="--c:' + c.c + '"' : ''; };
         ROLE_NOW = ROLE;
@@ -146,9 +146,9 @@
                 continue;
             }
             // 목록
-            if (/^[\-•]\s+/.test(t) || (/^\*\s+/.test(t) && !/^\*[^*]+\*$/.test(t))) {
+            if (/^[-•]\s+/.test(t) || (/^\*\s+/.test(t) && !/^\*[^*]+\*$/.test(t))) {
                 var li = [];
-                while (i < L.length && (/^[\-•]\s+/.test(L[i].trim()) || (/^\*\s+/.test(L[i].trim()) && !/^\*[^*]+\*$/.test(L[i].trim())))) { li.push(L[i].trim().replace(/^[*\-•]\s+/, '')); i++; }
+                while (i < L.length && (/^[-•]\s+/.test(L[i].trim()) || (/^\*\s+/.test(L[i].trim()) && !/^\*[^*]+\*$/.test(L[i].trim())))) { li.push(L[i].trim().replace(/^[*\-•]\s+/, '')); i++; }
                 push('<ul class="tx-ul">' + li.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</ul>');
                 continue;
             }
@@ -182,12 +182,5 @@
         return { html: out.join('\n'), blocks: blocks };
     }
 
-    // 미리보기 한 줄 (목록 요약 · 검색)
-    function plain(src) {
-        return String(src || '').replace(/```[\s\S]*?```/g, ' ').split('\n').map(function (l) {
-            return l.replace(/^\s*(\[[^:\]]{1,20}[:：]|[^\s:：]{1,12}\s*[:：]|@@>?|>|#{1,3}(?!#)\s*|\+\+\+|♪)/, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
-        }).join(' ').replace(/<[^>]+>/g, '').replace(/\*+|\+\+|~~|==|\]$/g, '').replace(/\s+/g, ' ').trim();
-    }
-
-    window.Txt = { render: render, plain: plain, inline: inline, esc: esc };
+    window.Txt = { render: render, inline: inline, esc: esc };
 })();
