@@ -5,7 +5,7 @@
    data/a/skin    모양 묶음 열쇠 (방문자 열쇠로 잠금) → data/skin/<이름> (.github/skin.py 가 만듦 · 지금 것 이름 = skin/pack.js)
    site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름),
           rec { on, l: [글 id] }(Home 에 최신 글 대신 고른 글), lki(잠긴 글 대표 사진), qoff([오른쪽 위 메뉴에서 끈 것: notice · search · tag · banner · guest]), bnr(Banner 화면 = skin/bnr.js 맨 위 · 없으면 모양 묶음에 든 것) }
-   board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) 없으면 글, st(목록 모양), off(숨김 = 아무 데도 안 나옴) · v 'own'(비공개 = 나만) 'lock'(잠금 = 비밀번호), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, v, st(이 하위만 다른 목록 모양) }] }
+   board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) 없으면 글, st(목록 모양), off(숨김 = 아무 데도 안 나옴) · v 'own'(비공개 = 나만) 'lock'(잠금 = 비밀번호), stk(스티커 = skin/stk.js 맨 위), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, v, st(이 하위만 다른 목록 모양) }] }
    숨김 · 비공개 · 잠금 카테고리의 글 = 전부 B 쪽에 { bo: 1 } (settle 이 저장할 때마다 맞춤 · 공개로 바꾸면 A 로 돌아감) · 잠금은 방문자용 사본을 그 카테고리 열쇠로 잠가 data/a 에 하나 더
       B.lk.b[카테고리] = { pw(없으면 기본), u(지금 건 비밀번호), w · o(감싼 열쇠), f(글 목록 파일), h(목록 지문), m: { 내 본문 파일: 사본 } } · 방문자 메뉴에는 { id, name, lc: { w, f } } 만
    글 한 줄 { id, n, f(본문 파일), board, sub, title, summary, x(본문 앞부분), date, tags, img, ai(img 를 본문에서 골랐음), pin, hr(하트) · smp(예시), v(이 글만 보기 설정), mk(꾸민 곳 = marks.js), al(사진 묶음) · al1(그 묶음 표지) · cd(HTML 메뉴: 목록 섬네일 = 글의 맨 윗부분 · card.js) } + 주인 쪽만 { hidden, at }
@@ -13,11 +13,11 @@
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=83';
-import * as L from './lock.js?v=83';
-import * as R from './repo.js?v=83';
-import { told } from './told.js?v=83';
-import { PACK } from '../skin/pack.js?v=83';
+import { REPO } from './config.js?v=86';
+import * as L from './lock.js?v=86';
+import * as R from './repo.js?v=86';
+import { told } from './told.js?v=86';
+import { PACK } from '../skin/pack.js?v=86';
 export const S = { cfg: null, a: null, b: null, A: null, B: null, C: new Map() };   // a · b = 열쇠, A · B = 목록 · C = 방문자가 비밀번호로 연 카테고리
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -119,8 +119,8 @@ async function must(read, p) { const b = await read(p); if (!b) throw halt('본�
 const derive = (A, B) => {   // 방문자가 보는 메뉴: 공개 글이 없거나 숨긴 것은 이름도 안 넣음 · 잠근 것은 이름만
     A.site = clone(B.site); delete A.site.wr; const has = (b, s) => A.posts.some(p => p.board === b && (!s || p.sub === s)), lc = i => { const r = ((B.lk || {}).b || {})[i]; return r && r.f ? { w: r.w, f: r.f } : { w: null }; };
     A.boards = clone(B.boards).map(x => {
-        const k = ward(x); if (k === 'lock') return tidy({ id: x.id, name: x.name, k: x.k, sk: x.sk, lc: lc(x.id) }); if (k) return x.id === 'notice' ? { id: x.id, name: x.name, off: 1 } : null;
-        if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); if (x.sub) x.sub = x.sub.filter(y => ward(y) === 'lock' || !ward(y) && has(x.id, y.id)).map(y => ward(y) ? { id: y.id, name: y.name, lc: lc(x.id + '/' + y.id) } : y); if (x.sub && !x.sub.length) delete x.sub;
+        const k = ward(x); if (k === 'lock') return tidy({ id: x.id, name: x.name, k: x.k, sk: x.sk, stk: x.stk, lc: lc(x.id) }); if (k) return x.id === 'notice' ? { id: x.id, name: x.name, off: 1 } : null;
+        if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); for (const y of [x, ...x.sub || []]) if (y.stk && !y.stk.on) delete y.stk; if (x.sub) x.sub = x.sub.filter(y => ward(y) === 'lock' || !ward(y) && has(x.id, y.id)).map(y => ward(y) ? { id: y.id, name: y.name, ...(y.stk ? { stk: y.stk } : {}), lc: lc(x.id + '/' + y.id) } : y); if (x.sub && !x.sub.length) delete x.sub;
         return x.id === 'notice' || has(x.id) || x.sub ? x : null;
     }).filter(Boolean);
 };

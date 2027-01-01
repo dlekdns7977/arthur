@@ -1,8 +1,8 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Character(cast.js) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=83';
-import * as EX from './sample.js?v=83';
-import { people } from './cast.js?v=83';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=86';
+import * as EX from './sample.js?v=86';
+import { people } from './cast.js?v=86';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['cast', 'Character'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -23,11 +23,14 @@ const setWd = async (id, k) => {
     try { await D.setWard(id, k, pw); H.sync(); paint(); H.say(k === 'lock' && was === 'lock' ? '비밀번호를 바꿨어요' : `${x.name} · ${WD[k][0]}`, 0, 1); } catch (e) { paint(); H.oops(e); }
 };
 const wdRow = (id, x) => { const k = wd(x); return `<div class="ln"><span>보기</span>${seg('wd', wdL(id).map(y => [y, WD[y][0]]), k)}</div><p class="lb wdn">${WD[k][2]}${k === 'lock' ? ` <button type="button" data-a="wpw"${off()}>비밀번호 바꾸기</button>` : ''}</p>`; };
+// 스티커 (그림 · 자리는 stk.js)
+const stRow = x => { const k = x.stk || {}; return `${sw('stk', '스티커', k.on, off())}${k.on && k.i ? `<div class="stp"><img alt="" data-pic="${esc(k.i)}" data-small style="aspect-ratio:${+k.w || 1}/${+k.h || 1}"><div><div class="ln"><span>붙일 곳</span>${seg('stw', [['home', '첫 화면'], ['menu', '메뉴'], ['both', '둘 다']], k.p || 'home')}</div><p class="lb">누르면 이 카테고리로 들어가요. 자리는 휴대폰과 컴퓨터가 따로예요.</p><div class="sta">${k.p === 'menu' ? '' : `<button type="button" data-a="sth"${off()}>첫 화면 자리</button>`}${(k.p || 'home') === 'home' ? '' : `<button type="button" data-a="stm"${off()}>메뉴 자리</button>`}<button type="button" data-a="sti"${off()}>그림 바꾸기</button></div></div></div>` : ''}`; };
+const stPic = async id => { const [f] = await pickFile('image/*'), o = f && await UI.photo(1); if (!o) return false; try { const m = await D.bitmap(f), w = m.width, h = m.height; if (m.close) m.close(); const [i] = await D.upload([f], (a, n, v) => H.say(sending(a, n), 1, 0, v), o.keep); H.stk.edit(id, k => { Object.assign(k, { on: 1, i, w, h }); if (o.keep) k.o = 1; else delete k.o; }); H.hush(); return true; } catch (er) { H.oops(er); return false; } };
 const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disabled' : off()}>${ic(k)}<span>${n}</span></button>`;
 const panel = (b, s) => {
     const l = s ? b.sub : bs(), x = s || b, i = l.indexOf(x), sub = !s && b.sub && b.sub.length;
     return `<div class="acts">${act('up', 'up', '위로', !i)}${act('dn', 'dn', '아래로', i === l.length - 1)}${s ? act('pop', 'out', '밖으로') : act('inn', 'inn', '하위로', !!sub || bs().length < 2)}${s ? '' : act('sub', 'plus', '하위 추가')}${s ? '' : act('ord', 'list', gal(b) ? '사진 순서' : '글 순서')}${act('del', 'bin', '지우기')}</div>
-${wdRow(s ? b.id + '/' + s.id : b.id, x)}${b.k === 'htm' ? '<p class="lb">글마다 HTML 하나예요. 목록에는 그 HTML 의 맨 윗부분이 보여요.</p>' : `<p class="lb">목록 모양${s ? ' <span class="d">· 안 고르면 위 메뉴와 같아요</span>' : ''}</p><div class="ks">${H.kinds(gal(b)).map(([k, n, g]) => `<button type="button" data-st="${k}" aria-pressed="${(s ? s.st : b.st || (gal(b) ? 'wall' : 'web')) === k}"${off()}><svg viewBox="0 0 38 31" aria-hidden="true">${g}</svg>${n}</button>`).join('')}</div>`}${s ? '' : `
+${wdRow(s ? b.id + '/' + s.id : b.id, x)}${b.k === 'htm' ? '<p class="lb">글마다 HTML 하나예요. 목록에는 그 HTML 의 맨 윗부분이 보여요.</p>' : `<p class="lb">목록 모양${s ? ' <span class="d">· 안 고르면 위 메뉴와 같아요</span>' : ''}</p><div class="ks">${H.kinds(gal(b)).map(([k, n, g]) => `<button type="button" data-st="${k}" aria-pressed="${(s ? s.st : b.st || (gal(b) ? 'wall' : 'web')) === k}"${off()}><svg viewBox="0 0 38 31" aria-hidden="true">${g}</svg>${n}</button>`).join('')}</div>`}${stRow(x)}${s ? '' : `
 <div class="ln"><span>종류</span>${seg('k', [['', '글'], ['gal', '갤러리'], ['htm', 'HTML']], b.k || '')}</div><div class="ln"><span>순서</span>${seg('old', [['', '최신순'], ['1', '오래된순']], b.old || '')}</div><div class="ln"><span>한 번에</span>${seg('per', [[15, '15'], ['', '30'], [60, '60']], b.per || '')}</div>
 ${gal(b) || b.k === 'htm' ? '' : sw('np', '목록에 사진 보이기', !b.np)}${sw('tg', '태그 줄 보이기', b.tg)}
 <label class="nt0"><span>공지</span><textarea data-f="nt" rows="1" placeholder="비워 두면 안 보여요"${off()}>${esc(b.nt || '')}</textarea></label>`}`;
@@ -52,6 +55,7 @@ const places = (g, not) => bs().filter(b => gal(b) === g).flatMap(b => [[b.id, b
 async function menuAct(a, id) {
     const [bi, si] = id.split('/'), b = find(bi), s = si && b.sub.find(x => x.id === si), x = s || b;
     if (a === 'op') return toggle(id);
+    if (a === 'sth' || a === 'stm') return H.stk.place(id, a === 'sth' ? 'home' : 'menu'); if (a === 'sti') { if (await stPic(id)) { paint(); H.say('스티커를 바꿨어요', 0, 1); } return; }
     if (a === 'wpw') return setWd(id, 'lock'); if (a === 'eye') { const k = await UI.ask({ title: x.name, msg: `지금: ${WD[wd(x)][0]}`, choices: wdL(id).filter(y => y !== wd(x)).map(y => [y || 'pub', `${WD[y][0]} (${WD[y][2].split('. ')[0]})`]) }); return k && setWd(id, k === 'pub' ? '' : k); }
     if (a === 'up' || a === 'dn') return redo(() => run((A, B) => { const l = s ? B.boards.find(y => y.id === bi).sub : B.boards, i = l.findIndex(y => y.id === x.id); l.splice(i + (a === 'up' ? -1 : 1), 0, l.splice(i, 1)[0]); }));
     if (a === 'sub') { const n = await ask(b.name + ' 하위'); if (!n) return; const k = slug(n, (b.sub || []).map(y => y.id)); return redo(() => edit(bi, y => { y.sub = (y.sub || []).concat({ id: k, name: n }); })); }
@@ -126,8 +130,8 @@ main.addEventListener('click', async e => {
             const was = D.lockOf('').base, v = await UI.ask({ title: '잠글 때 쓰는 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요. 짧은 숫자는 컴퓨터로 금방 맞힐 수 있어서, 낱말을 이어 쓰면 훨씬 안전해요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
             x.disabled = true; H.say('새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
         }
-        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=83')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=83')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=86')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=86')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }
@@ -144,9 +148,10 @@ main.addEventListener('click', async e => {
     const g = q('.cg'); if (!g) return; const id = g.dataset.id;
     if (x = q('[data-a]')) return menuAct(x.dataset.a, id);
     if (x = q('[data-st]')) { const no = id.includes('/') && x.getAttribute('aria-pressed') === 'true'; edit(id, b => { if (no) delete b.st; else b.st = x.dataset.st; }); return pushed($$('[data-st]', x.parentElement), y => y === x && !no); }
+    if (x = q('[data-t=stk]')) { if (off()) return; const [b, s] = id.split('/'), k = (s ? find(b).sub.find(y => y.id === s) : find(b)).stk || {}; if (!k.on && !k.i) { if (await stPic(id)) { paint(); H.say('스티커를 넣었어요. 자리를 잡아 주세요', 0, 1); } return; } x.setAttribute('aria-checked', !k.on); try { H.stk.edit(id, y => { if (y.on) delete y.on; else y.on = 1; }); } catch (er) { H.oops(er); } return setTimeout(paint, 240); }
     if (x = q('[data-t]')) { const t = x.dataset.t; edit(id, b => { if (b[t]) delete b[t]; else b[t] = 1; }); return x.setAttribute('aria-checked', x.getAttribute('aria-checked') !== 'true'); }
     if (x = q('[data-k]')) {
-        const { k, v } = x.dataset; if (x.getAttribute('aria-pressed') === 'true' || off()) return; if (k === 'wd') return setWd(id, v);
+        const { k, v } = x.dataset; if (x.getAttribute('aria-pressed') === 'true' || off()) return; if (k === 'wd') return setWd(id, v); if (k === 'stw') { try { H.stk.edit(id, y => { y.p = v; }); } catch (er) { H.oops(er); } return paint(); }
         if (k === 'k') { const n = num(find(id)); const g0 = gal(find(id)); if (n && g0 !== (v === 'gal') && !await UI.yes(`안에 든 ${v === 'gal' ? '글' : '사진'} 중에 ${v === 'gal' ? '사진이 없는 글' : '글이 없는 사진'}은 이 메뉴에서 안 보일 수 있어요.\n지워지는 건 아니고, 되돌리면 다시 나와요.`, { ok: '바꾸기' })) return; edit(id, b => { if (v) b.k = v; else delete b.k; delete b.st; for (const s of b.sub || []) delete s.st; }); return paint(); }
         edit(id, b => { if (v) b[k] = +v; else delete b[k]; }); pushed($$(`[data-k="${k}"]`, x.parentElement), y => y === x);
     }
