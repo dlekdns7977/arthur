@@ -1,8 +1,8 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Character(cast.js) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=62';
-import * as EX from './sample.js?v=62';
-import { people } from './cast.js?v=62';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=63';
+import * as EX from './sample.js?v=63';
+import { people } from './cast.js?v=63';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['cast', 'Character'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -108,8 +108,8 @@ main.addEventListener('click', async e => {
             const was = D.lockOf('').base, v = await UI.ask({ title: '잠글 때 쓰는 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요. 짧은 숫자는 컴퓨터로 금방 맞힐 수 있어서, 낱말을 이어 쓰면 훨씬 안전해요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
             x.disabled = true; H.say('새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
         }
-        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=62')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=62')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=63')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=63')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }

@@ -79,9 +79,12 @@
         if (QT.test(t) && TR.test(next || '')) { var b = (cast().who || []).find(function (x) { return x.me; }); return { n: b && b.nm ? b.n : '', c: hue(b), t: t, p: '' }; } return null;
     }
     var after = function (L, i) { for (var j = i + 1; j < L.length; j++) if (L[j].trim()) return j; return -1; }, nextOf = function (L, i) { var j = after(L, i); return j < 0 ? '' : L[j].trim(); };
+    /* 이미지 키워드 {{img::…}} · {{이미지}} 는 여기서 안 씀 → 그림도 글자도 안 나옴 (혼자 있는 줄은 줄째) */
+    var PICK = '\\{\\{\\s*(?:img|image|pic|photo|이미지|사진|그림)\\s*(?:[:：|=][^{}\\n]*)?\\}\\}', PL = new RegExp('^[ \\t]*(?:' + PICK + '[ \\t]*)+(?:\\n|$)', 'gim'), PI = new RegExp('[ \\t]?' + PICK, 'gi');
+    var bare = function (s) { return String(s || '').replace(/\r/g, '').replace(PL, '').replace(PI, ''); };
     /* 캐릭터 글인지: { say 대사 수, st 상태창 수, no 등록 안 한 이름들 } (아니면 null) */
     function talkIn(src) {
-        var L = String(src || '').replace(/\r/g, '').split('\n'), o = { say: 0, st: 0, no: [] };
+        var L = bare(src).split('\n'), o = { say: 0, st: 0, no: [] };
         for (var i = 0; i < L.length; i++) { var k = window.Txt.st ? window.Txt.st.lines(L, i) : 0; if (k) { o.st++; i += k - 1; continue; } var t = L[i].trim(), m = DLG.exec(t); if (m ? /^["“]/.test(m[3]) : say(t, nextOf(L, i))) { o.say++; if (m && !who(m[1] || m[2]) && o.no.indexOf((m[1] || m[2]).trim()) < 0) o.no.push((m[1] || m[2]).trim()); } }
         return o.say || o.st ? o : null;
     }
@@ -100,7 +103,7 @@
         names.forEach(function (k) { if (chars[k].me) me.push(k.replace(/\s/g, ''), String(chars[k].name || '').replace(/\s/g, '')); });
         var meSet = me.filter(Boolean);
 
-        var L = String(src || '').replace(/\r/g, '').split('\n'), out = [], blocks = [], i = 0;
+        var L = (opt.talk ? bare(src) : String(src || '').replace(/\r/g, '')).split('\n'), out = [], blocks = [], i = 0;
         var depth = 0;
         var push = function (h) { out.push(h); };
 
@@ -210,5 +213,5 @@
         return { html: out.join('\n'), blocks: blocks };
     }
 
-    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, cast: function () { return null; } };
+    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, bare: bare, cast: function () { return null; } };
 })();
