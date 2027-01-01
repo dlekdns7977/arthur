@@ -1,9 +1,9 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw) · 기본 글 · Chat · Thread 는 값도 기본도 따로 (KND)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=96';
-import * as M from '../engine/marks.js?v=96';
-import { area, beside } from '../engine/beside.js?v=96';
+import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, hue, fillR, keep, kept, phone } from './kit.js?v=97';
+import * as M from '../engine/marks.js?v=97';
+import { area, beside } from '../engine/beside.js?v=97';
 const DEF = { f: 'ko', s: 15.5, t: '', l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];
@@ -29,15 +29,15 @@ let K = ''; const val = () => own() ? tab === 'one' ? { ...KND[K][3], ...edit.al
 const row = ([k, n, a, b, st, t], v) => rng(k, n, v[k], a, b, st, t(v[k])), trRow = v => `<div class="ln"><span>번역 크기</span>${seg('t', [['', `자동 ${v.s - 1}px`], [+v.t || v.s - 1, '직접']], +v.t || '')}</div>${+v.t ? row(T, v) : ''}`;
 const draw = () => {
     const v = val(), y = ($('.pb1', V.el) || {}).scrollTop || 0;
-    V.el.innerHTML = head('View', own() && K !== 'th' ? `<span class="sgm tb0"><button type="button" data-tab="one" aria-pressed="${tab === 'one'}">이 글만</button><button type="button" data-tab="all" aria-pressed="${tab === 'all'}">모든 ${KND[K][2]}</button></span>` : K === 'th' ? '<span class="d">Thread 전부</span>' : '') + `<div class="pb1"><div class="ln"><span>글꼴</span>${seg('f', [['ko', '고운바탕'], ['sans', '<span style="font-family:var(--sans)">프리텐다드</span>']], v.f)}</div>${ROW.filter(r => KND[K][4].includes(r[0])).map(r => row(r, v) + (r[0] === 's' ? trRow(v) : '')).join('')}${K ? '' : `<div class="ln"><span>정렬</span>${seg('a', [['left', '왼쪽'], ['justify', '양쪽']], v.a)}</div><div class="ln"><span>대사</span>${seg('d', [['n', '보통'], ['b', '굵게']], v.d)}</div>`}<div class="ln"><span>글자 색</span><span class="cs">${INK.map(c => `<button type="button" data-k="c" data-v="${c}" aria-pressed="${(v.c || '') === c}" aria-label="${c || '기본'}" style="--c:${c || '#413f3b'}"></button>`).join('')}</span></div></div><footer><button type="button" data-a="reset">${own() && tab === 'one' ? `모든 ${K ? 'Chat 과' : '글과'} 같게` : '처음 모양으로'}</button>${own() ? '<button type="button" class="btn" data-a="save">저장</button>' : '<span class="d">이 기기에만 남아요</span>'}</footer>`;
+    V.el.innerHTML = head('View', own() && K !== 'th' ? `<span class="sgm tb0"><button type="button" data-tab="one" aria-pressed="${tab === 'one'}">이 글만</button><button type="button" data-tab="all" aria-pressed="${tab === 'all'}">모든 ${KND[K][2]}</button></span>` : K === 'th' ? '<span class="d">Thread 전부</span>' : '') + `<div class="pb1"><div class="ln"><span>글꼴</span>${seg('f', [['ko', '고운바탕'], ['sans', '<span style="font-family:var(--sans)">프리텐다드</span>']], v.f)}</div>${ROW.filter(r => KND[K][4].includes(r[0])).map(r => row(r, v) + (r[0] === 's' ? trRow(v) : '')).join('')}${K ? '' : `<div class="ln"><span>정렬</span>${seg('a', [['left', '왼쪽'], ['justify', '양쪽']], v.a)}</div><div class="ln"><span>대사</span>${seg('d', [['n', '보통'], ['b', '굵게']], v.d)}</div>`}<div class="ln"><span>글자 색</span><span class="cs">${INK.map(c => `<button type="button" data-k="c" data-v="${c}" aria-pressed="${(v.c || '') === c}" aria-label="${c || '기본'}" style="--c:${c || '#413f3b'}"></button>`).join('')}${hue('c', v.c || '#413f3b', v.c && !INK.includes(v.c))}</span></div></div><footer><button type="button" data-a="reset">${own() && tab === 'one' ? `모든 ${K ? 'Chat 과' : '글과'} 같게` : '처음 모양으로'}</button>${own() ? '<button type="button" class="btn" data-a="save">저장</button>' : '<span class="d">이 기기에만 남아요</span>'}</footer>`;
     $('.pb1', V.el).scrollTop = y;
 };
 const set = (k, v) => { if (own()) { (tab === 'one' ? edit.one : edit.all)[k] = v; if (tab === 'all') delete edit.one[k]; } else { my[K][k] = v; keep(KND[K][1], my[K]); } fit(H.cur()); };
 const openView = () => { const p = H.cur(); if (V.on()) return V.close(); K = kd(p); const t = K === 'th'; edit = own() ? { k: K, id: t ? '' : p.id, one: t ? {} : { ...(p.v || {}) }, all: { ...was(K) } } : null; tab = t ? 'all' : 'one'; draw(); V.open(); };
-V.el.addEventListener('input', e => { const r = e.target, k = r.dataset.r; if (!k) return; fillR(r); r.nextElementSibling.textContent = [T, ...ROW].find(x => x[0] === k)[5](r.value); set(k, +r.value); const t = k === 's' && $$('[data-k=t]', V.el); if (t) { t[0].textContent = `자동 ${r.value - 1}px`; if (!+val().t) t[1].dataset.v = r.value - 1; } });
+V.el.addEventListener('input', e => { const r = e.target, k = r.dataset.r; if (r.dataset.h) { set('c', r.value); const o = r.parentElement; o.classList.add('on'); o.style.setProperty('--c', r.value); $$('[data-k=c]', V.el).forEach(b => b.setAttribute('aria-pressed', false)); return; } if (!k) return; fillR(r); r.nextElementSibling.textContent = [T, ...ROW].find(x => x[0] === k)[5](r.value); set(k, +r.value); const t = k === 's' && $$('[data-k=t]', V.el); if (t) { t[0].textContent = `자동 ${r.value - 1}px`; if (!+val().t) t[1].dataset.v = r.value - 1; } });
 V.el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const { k, v, a } = b.dataset;
-    if (b.dataset.tab) { tab = b.dataset.tab; return draw(); } if (k === 't') { set(k, +v || ''); return draw(); } if (k) { set(k, v); pushed($$(`[data-k="${k}"]`, V.el), x => x === b); }
+    if (b.dataset.tab) { tab = b.dataset.tab; return draw(); } if (k === 't') { set(k, +v || ''); return draw(); } if (k) { set(k, v); pushed($$(`[data-k="${k}"]`, V.el), x => x === b); if (k === 'c') $('.own', V.el).classList.remove('on'); }
     if (a === 'reset') { if (!own()) { my[K] = {}; keep(KND[K][1], null); } else if (tab === 'one') edit.one = {}; else edit.all = {}; fit(H.cur()); draw(); }
     if (a === 'save') {
         const { id, one, all } = edit, same = (o, d) => Object.fromEntries(Object.entries(o).filter(([k, v]) => String(v) !== String(d[k]))), D0 = KND[K][3], at = KND[K][0], o = same(one, { ...D0, ...all }), g = same(all, D0);
@@ -69,7 +69,7 @@ const root = () => { const b = $('#body'); if (!b) return null; const f = b.chil
 const letter = (k, t, n) => `<button type="button" class="ib t" data-m="${k}" aria-label="${n}">${t}</button>`;
 const drawBar = () => {
     const l = open === 'hl' ? HL : FG;
-    P.innerHTML = (open ? `<div class="cs">${l.map(c => `<button type="button" data-c="${c}" aria-label="${c}" aria-pressed="${last[open] === c}" style="--c:${c}"></button>`).join('')}<label class="own" aria-label="다른 색"><input type="color" value="${last[open]}">${ic('plus')}</label></div>` : '') +
+    P.innerHTML = (open ? `<div class="cs">${l.map(c => `<button type="button" data-c="${c}" aria-label="${c}" aria-pressed="${last[open] === c}" style="--c:${c}"></button>`).join('')}${hue('pen', last[open], !l.includes(last[open]))}</div>` : '') +
         `<div class="ibs">${letter('b', '<b>B</b>', '굵게')}${letter('i', '<i>I</i>', '기울임')}${letter('u', '<u>U</u>', '밑줄')}${letter('s', '<s>S</s>', '취소선')}${letter('hl', `<span class="hl" style="--c:${last.hl}">가</span>`, '형광펜')}${letter('fg', `<span class="fg" style="--c:${last.fg}">A</span>`, '글자 색')}${ib('rub', 'rub', '지우개')}${ib('undo', 'undo', '되돌리기', D.canUndo((H.cur() || {}).id) ? '' : ' disabled')}${ib('redo', 'redo', '다시', D.canRedo((H.cur() || {}).id) ? '' : ' disabled')}${pinned ? ib('ok', 'ok', '꾸미기 끝') : ''}</div>`;
 };
 const show = y => { if (y) drawBar(); else open = ''; P.classList.toggle('on', y); P.inert = !y; document.body.classList.toggle('pen', y); if (y) place(); };

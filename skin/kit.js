@@ -56,6 +56,8 @@ export const head = (t, extra) => `<header class="ph1"><h2>${t}</h2><span>${extr
 /* 판 · 설정에 쓰는 줄 */
 export const seg = (k, l, v) => `<span class="sgm">${l.map(([a, t]) => `<button type="button" data-k="${k}" data-v="${esc(a)}" aria-pressed="${String(a) === String(v)}">${t}</button>`).join('')}</span>`;
 export const sw = (k, n, on, off) => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" data-t="${k}"${off || ''}><span>${n}</span><i></i></button>`;
+/* 색 고르는 줄의 맨 끝: 누르면 기기의 색 팔레트가 열림 (색을 고르는 곳에는 늘 이것을 끝에) · on = 지금 직접 고른 색을 쓰는 중 */
+export const hue = (k, v, on) => `<label class="own${on ? ' on' : ''}" aria-label="다른 색"${on ? ` style="--c:${esc(v)}"` : ''}><input type="color" data-h="${k}" value="${esc(v)}">${ic('plus')}</label>`;
 export const rng = (k, n, v, a, b, st, txt) => `<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${st}" value="${v}" style="--p:${(v - a) / (b - a) * 100}%"><em>${txt}</em></label>`;
 export const fillR = r => r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%');
 

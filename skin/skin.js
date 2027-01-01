@@ -1,20 +1,20 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=96';
-import { tools } from './post.js?v=96';
-import { setting, SEED } from './set.js?v=96';
-import { music } from './bgm.js?v=96';
-import { picker } from './pick.js?v=96';
-import { prof2, putBub } from './sample.js?v=96';
-import { rim } from '../engine/bub.js?v=96';
-import { duo, ID } from './duo.js?v=96';
-import { prm, PID } from './prm.js?v=96';
-import { banner } from './bnr.js?v=96';
-import { stickers } from './stk.js?v=96';
-import { threads } from './thr.js?v=96';
-import { talks } from './talk.js?v=96';
-import { face } from '../engine/card.js?v=96';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=97';
+import { tools } from './post.js?v=97';
+import { setting, SEED } from './set.js?v=97';
+import { music } from './bgm.js?v=97';
+import { picker } from './pick.js?v=97';
+import { prof2, putBub } from './sample.js?v=97';
+import { rim } from '../engine/bub.js?v=97';
+import { duo, ID } from './duo.js?v=97';
+import { prm, PID } from './prm.js?v=97';
+import { banner } from './bnr.js?v=97';
+import { stickers } from './stk.js?v=97';
+import { threads } from './thr.js?v=97';
+import { talks } from './talk.js?v=97';
+import { face } from '../engine/card.js?v=97';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -388,7 +388,8 @@ async function useBg() {
 let stgOn = 0; const stgPic = () => stgOn || (stgOn = img('stage').then(async u => { if (u) { await seenU(u); $('.stg', view).style.backgroundImage = `linear-gradient(rgba(8,4,4,.3),rgba(8,4,4,.62)),url("${u}")`; } }).catch(e => { console.warn(e); stgOn = 0; }));
 const mood = (c, h) => noir(h) ? 2 : c.k === 'htm' ? 1 : 0;   // 1 = 붉은 무대 · 2 = 온통 검정
 let stgK = 0, stgN = 0, stgP; const stage = y => { if (y === stgK) return stgP; stgK = y; const me = ++stgN, c = document.documentElement.classList; if (!y) { if (c.contains('noir')) { const s = $('.stg', view); s.style.transition = 'none'; c.remove('stage'); s.offsetWidth; s.style.transition = ''; } c.remove('stage', 'noir'); return stgP = null; } return stgP = Promise.race([(y === 2 ? noir(now.id).img() : Promise.resolve(stgPic())).catch(() => {}), nap(1200)]).then(() => { if (me === stgN) { c.add('stage'); c.toggle('noir', y === 2); if (y === 2) setTimeout(() => two.forEach(t => t.img().catch(() => {})), 900); } }); };   // 옆 탭 그림은 미리 받아 둠
-const useDesign = () => { const r = document.documentElement.style; r.setProperty('--glass', `rgba(255,255,255,${GL[D.glass][0]})`); r.setProperty('--yolk', PT[D.pt][0]); useBg(); };
+const ptOf = () => /^#[0-9a-f]{6}$/i.test(D.pt) ? D.pt : (PT[D.pt] || PT[0])[0];   // 번호 = 정해 둔 색 · #…… = 직접 고른 색
+const useDesign = () => { const r = document.documentElement.style; r.setProperty('--glass', `rgba(255,255,255,${GL[D.glass][0]})`); r.setProperty('--yolk', ptOf()); useBg(); };
 /* 내 사진 → [배경, 아주 흐린 것] */
 async function blur(src, file) {
     const m = await pict(src).catch(() => { throw new Error('이 사진은 못 열어요'); }), s = document.createElement('canvas'); s.width = s.height = 24; const z = s.getContext('2d'); z.drawImage(m, 0, 0, 24, 24); z.fillStyle = 'rgba(253,252,249,.77)'; z.fillRect(0, 0, 24, 24);
@@ -401,13 +402,13 @@ const drawDesign = () => {
     const B0 = {
         page: () => c ? `<div class="ks">${Object.keys(F).map(k => `<button type="button" data-st="${k}" aria-pressed="${stOf(c, now.id) === k}"><svg viewBox="0 0 38 31" aria-hidden="true">${(SK[k] || [])[1] || ''}</svg>${(SK[k] || [k])[0]}</button>`).join('')}</div>` : sw('scene', '재가 꽃잎이 되는 첫 장면', D.scene) + sw('recent', '최근 글', D.recent) + sw('gallery', '사진', D.gallery),
         bg: () => `<div class="bk">${BG.map(([k, n]) => `<button type="button" data-g="${k}" aria-pressed="${D.bg === k}"><i data-art="${k === 'win' ? 'win-m' : k}"></i>${n}</button>`).join('')}<label class="${isMy() ? 'on' : ''}"><input type="file" accept="image/*"><i${my ? ` style="background-image:url(${my[0]})"` : ''}>${my ? '' : ic('plus')}</i>내 사진</label></div>${rng('fog', '흐리기', Math.round(D.fog * 100), 60, 100, 1, Math.round(D.fog * 100))}`,
-        col: () => `<div class="ln"><span>유리</span><span class="sgm">${GL.map(([, n], i) => `<button type="button" data-l="${i}" aria-pressed="${D.glass === i}">${n}</button>`).join('')}</span></div><div class="ln"><span>포인트 색</span><span class="cs">${PT.map(([v, n], i) => `<button type="button" data-p="${i}" aria-pressed="${D.pt === i}" aria-label="${n}" style="--c:${v}"></button>`).join('')}</span></div>`
+        col: () => `<div class="ln"><span>유리</span><span class="sgm">${GL.map(([, n], i) => `<button type="button" data-l="${i}" aria-pressed="${D.glass === i}">${n}</button>`).join('')}</span></div><div class="ln"><span>포인트 색</span><span class="cs">${PT.map(([v, n], i) => `<button type="button" data-p="${i}" aria-pressed="${D.pt === i}" aria-label="${n}" style="--c:${v}"></button>`).join('')}${hue('pt', ptOf(), !PT[D.pt])}</span></div>`
     };
     if (t === 'stk') B0.stk = stkTab;
     const k = [t, t === 'stk' ? sk1 + JSON.stringify(stk.free()) : '', c ? c.id + (own1(c, now.id) ? now.id : '') : now.id, my ? 1 : 0].join(), same = ds._k === k; ds._k = k;
     if (same) {
         const on = (q, f) => pushed($$(q, ds), b => f(b.dataset));
-        on('[data-st]', d => d.st === stOf(c, now.id)); on('[data-g]', d => d.g === D.bg); on('[data-l]', d => +d.l === D.glass); on('[data-p]', d => +d.p === D.pt); $$('[data-t]', ds).forEach(b => b.setAttribute('aria-checked', !!D[b.dataset.t]));
+        on('[data-st]', d => d.st === stOf(c, now.id)); on('[data-g]', d => d.g === D.bg); on('[data-l]', d => +d.l === D.glass); on('[data-p]', d => +d.p === D.pt); { const o = $('.own', ds); if (o) { o.classList.toggle('on', !PT[D.pt]); o.style.setProperty('--c', ptOf()); } } $$('[data-t]', ds).forEach(b => b.setAttribute('aria-checked', !!D[b.dataset.t]));
         const l = $('.bk label', ds); if (l) l.classList.toggle('on', isMy()); const r = $('[data-r]', ds); if (r && !r.matches(':active')) { r.value = Math.round(D.fog * 100); fillR(r); r.nextElementSibling.textContent = r.value; } return;
     }
     ds.innerHTML = head('Design', `<span class="sgm tb0">${[...(pg ? [['page', c ? '목록 모양' : '첫 화면']] : []), ['bg', '배경'], ['col', '색'], ['stk', '스티커']].map(([a, n]) => `<button type="button" data-tab="${a}" aria-pressed="${a === t}">${n}</button>`).join('')}</span>`) + `<div class="pb1"><div class="chips">${cats.filter(q => !q.off).map(q => `<a href="#${q.id === 'home' ? '' : esc(q.id)}" class="${q.id === now.id || q === c ? 'on' : ''}">${mix(q.n)}</a>`).join('')}</div>${B0[t]()}</div><footer><button type="button" data-d="r">처음 모양으로</button><button type="button" data-d="s" class="btn">저장</button></footer>`;
@@ -439,6 +440,7 @@ const again = (w, s) => {
 };
 let saved = ''; const snap = () => JSON.stringify([D, ST]), restyle = () => cats.forEach(c => { const b = db.boards.find(x => x.id === c.id); if (b) c.st = ST[c.id] || b.st || (c.k === 'wall' ? 'wall' : 'web'); for (const s of b && c.sub || []) s.st = ST[s.id] || ((b.sub || []).find(y => c.id + '/' + y.id === s.id) || {}).st; });
 const openDesign = () => { saved = snap(); dt = 'page'; ds._k = ''; drawDesign(); DP.open(); };
+ds.addEventListener('input', e => { if (e.target.dataset.h !== 'pt') return; D.pt = e.target.value; useDesign(); drawDesign(); });
 ds.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; if (b.dataset.sk) return stkAct(b.dataset.sk); const { st: k, g, l, p, t, d, tab: tb } = b.dataset, c = here(); if (tb) { dt = tb; return drawDesign(); } if (!k && !g && !l && !p && !t && !d) return;
     if (k) { const x = own1(c, now.id) || c; ST[x.id] = k; x.st = k; } if (g) D.bg = g; if (l) D.glass = +l; if (p) D.pt = +p; if (t) D[t] = D[t] ? 0 : 1;

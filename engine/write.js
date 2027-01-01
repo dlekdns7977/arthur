@@ -299,7 +299,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=96'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=97'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             rich.hidden = false; ta.hidden = true;
             E = M.open({ box: rich, wr: W, src: ta.value, talk: function () { return S.talk; }, hist: hist, chars: function () { return S.chars; }, img: C.imgUrl, people: folk, casted: function () { if (!S.talk) setTalk(true, 1); }, note: function (t) { state(t, 'dirty'); }, change: function () { clearTimeout(syncT); syncT = setTimeout(sync, 120); }, items: ITEMS, pick: pickItem,
@@ -467,9 +467,9 @@
             if (WRAP[a]) return wrap.apply(null, WRAP[a]);
             if (a === 'size') return pop(b, menu(SIZES.map(function (z) { return [z[1], z[0], 'font-size:' + (z[1] || '1em')]; })), function (v) { if (v || E) wrap('<span style="font-size:' + v + '">', '</span>', '글자'); });
             if (a === 'color') { pop(b, '<div class="wr-sw">' + COLORS.map(function (c) { return '<button type="button" data-v="' + c + '" style="background:' + c + '"></button>'; }).join('') + '<label class="wr-swc"><input type="color" value="' + lastColor + '"><span>직접</span></label></div>', ink); $('.wr-swc input').onchange = function (e) { closePop(); ink(e.target.value); }; return; }
-            if (a === 'hl') return pop(b, '<div class="wr-sw">' + '<button type="button" data-v="==" class="wr-swhl">==</button>' + HLS.map(function (c) { return '<button type="button" data-v="' + c + '" style="background:' + c + '"></button>'; }).join('') + '</div>', function (v) {
+            if (a === 'hl') { const mark = function (v) {
                 if (v === '==') wrap('==', '==', '형광'); else wrap('<span style="background-color:' + v + '">', '</span>', '형광');
-            });
+            }; pop(b, '<div class="wr-sw">' + '<button type="button" data-v="==" class="wr-swhl">==</button>' + HLS.map(function (c) { return '<button type="button" data-v="' + c + '" style="background:' + c + '"></button>'; }).join('') + '<label class="wr-swc"><input type="color" value="' + HLS[0] + '"><span>직접</span></label></div>', mark); $('.wr-swc input').onchange = function (e) { closePop(); mark(e.target.value); }; return; }
             if (a === 'h' && E) { E.keep(); return E.act('h'); }
             if (a === 'list' && E) { E.keep(); return E.act('l'); }
             if (a === 'h') return eachLine(function (l) { var m = /^(#{1,3})\s+/.exec(l); if (!m) return '# ' + l; if (m[1].length >= 3) return l.slice(m[0].length); return '#' + l; });
