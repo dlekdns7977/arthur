@@ -1,8 +1,8 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone, calm } from './kit.js?v=47';
-import * as M from '../engine/marks.js?v=47';
+import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone, calm } from './kit.js?v=52';
+import * as M from '../engine/marks.js?v=52';
 const DEF = { f: 'ko', s: 15.5, l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];

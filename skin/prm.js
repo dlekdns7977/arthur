@@ -1,7 +1,7 @@
 /* Notice 안의 Prompt 탭: 두 사람 = 이름 + 사진(누르면 크게) + Character · Outfit(누르면 펴짐 · 글을 누르면 복사) + Copy all · 자료와 고치기 = slab.js
    글 { who: [{ n, p: [사진], c 캐릭터 글, o: [{ n 옷 이름, t 옷 글 }] } × 2] } · Copy all = 캐릭터 글 + 지금 고른 옷 */
-import { esc, $, $$, ic, mk, btn, fade, pushed, mix, glide } from './kit.js?v=47';
-import { slab } from './slab.js?v=47';
+import { esc, $, $$, ic, mk, btn, fade, pushed, mix, glide, copy } from './kit.js?v=52';
+import { slab } from './slab.js?v=52';
 export const PID = 'notice/prompt';
 const JOIN = ',\n\n', cut = t => t.trim().replace(/[,\s]+$/, '');
 export function prm(X, H) {
@@ -11,7 +11,6 @@ export function prm(X, H) {
     const html = d => `<div class="pm-2">${d.who.map((w, i) => { const o = w.o[at[i]] || w.o[at[i] = 0]; return `<section class="pm-w" data-i="${i}"><header><h2 lang="en">${two(w.n)}</h2>${w.p.length ? `<button type="button" class="pm-p" aria-label="${esc(w.n)} 사진 크게 보기"><img alt="" draggable="false">${w.p.length > 1 ? `<i>${w.p.length}</i>` : ''}</button>` : ''}</header>
 ${w.c ? row('pc' + i, 'Character', '', `<p class="pm-t" data-c="pc${i}">${esc(w.c)}</p>`) : ''}${o ? row('po' + i, 'Outfit', `<em>${w.o.map(x => mix(x.n)).filter(Boolean).join(' · ')}</em>`, (w.o.length > 1 ? `<p class="pm-o" role="group" aria-label="옷 고르기">${w.o.map((x, k) => `<button type="button" data-o="${k}" aria-pressed="${k === at[i]}">${mix(x.n || k + 1)}</button>`).join('')}</p>` : '') + `<p class="pm-t" data-c="po${i}">${esc(o.t)}</p>`) : ''}${w.c || o ? `<button type="button" class="pm-a" data-c="all${i}"><span lang="en">Copy all</span>${ic('copy')}${ic('ok')}</button>` : ''}</section>`; }).join('')}</div>`;
     const ready = (el, d) => { Promise.all($$('.pm-w', el).map((s, i) => { const m = $('.pm-p img', s); return m && S.show(m, d.who[i].p[0], 1); })).then(() => el.classList.add('in')); };
-    const copy = async t => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = mk('textarea', 'pm-x'); a.value = t; document.body.append(a); a.select(); const y = document.execCommand('copy'); a.remove(); if (!y) throw new Error('복사하지 못했어요. 글을 꾹 눌러서 복사해 주세요'); } };
     const T = new WeakMap(), flash = l => l.forEach(b => { b.classList.add('ok'); clearTimeout(T.get(b)); T.set(b, setTimeout(() => b.classList.remove('ok'), 1700)); });
     document.addEventListener('click', async e => {
         const s = e.target.closest('.pmt:not(.ed0) .pm-w'), d = S.doc(); if (!s || !d) return; const i = +s.dataset.i, w = d.who[i], q = k => e.target.closest(k); let b;

@@ -1,7 +1,7 @@
 /* 확인 · 입력 · 알림 창 (브라우저 기본 창 대신 이것만)
    UI.yes(글) → true/false · UI.say(글) · UI.get(제목, 값, { ph, raw, ok }) → 글/null
    UI.photo(몇 장) → { keep: 원본 그대로 } / null(취소) · 사진을 올릴 때는 늘 이것으로 물음 (처음엔 늘 '메타데이터 지우기' 켜짐)
-   UI.ask({ title, msg, fields: [{ label, value, ph, hint, area, raw }], choices, ok, no, danger, must }) */
+   UI.ask({ title, msg, fields: [{ label, value, ph, hint, area, raw }], choices, extra: [[값, 더 둘 단추]], ok, no, danger, must }) */
 (function () {
     if (window.UI) return;
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -16,7 +16,7 @@
 @keyframes cvAskOut { to { opacity: 0; } }
 @keyframes cvAskPop { from { opacity: 0; transform: scale(.94) translateY(6px); } }
 @keyframes cvAskDrop { to { transform: scale(.97); } }
-.cv-askc { width: min(320px, 100%); word-break: keep-all; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; padding: 15px 14px 11px; border-radius: 18px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+.cv-askc { width: min(320px, 100%); word-break: keep-all; max-height: calc(100vh - 40px); overflow: hidden auto; box-sizing: border-box; padding: 15px 14px 11px; border-radius: 18px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
     box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 14px 40px rgba(0,0,0,.18); color: #111; font-size: 13px; text-align: left; animation: cvAskPop .26s cubic-bezier(.22,1,.36,1); }
 .cv-askc > b { display: block; font-size: 13.5px; line-height: 1.45; margin: 0 2px 6px; overflow-wrap: anywhere; }
 .cv-askc > p { margin: 0 2px 12px; white-space: pre-line; line-height: 1.5; color: #3a3a3c; font-size: 12.5px; overflow-wrap: anywhere; }
@@ -56,7 +56,7 @@
                     return '<label>' + (x.label ? '<span>' + esc(x.label) + '</span>' : '') + (x.area ? '<textarea rows="' + x.area + '" placeholder="' + esc(x.ph || '') + '">' + esc(x.value || '') + '</textarea>' : '<input type="' + (x.type === 'password' ? 'password' : 'text') + '" value="' + esc(x.value || '') + '" placeholder="' + esc(x.ph || '') + '"' + raw + '>') + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</label>';
                 }).join('') +
                 (o.choices ? '<div class="cv-askch">' + o.choices.map(function (c) { return '<button type="button" data-ch="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' : '') +   // 고르기: 누른 것의 값으로 끝
-                '<div class="cv-askb">' + (o.solo ? '' : '<button type="button" class="no">' + esc(o.no || '취소') + '</button>') +
+                '<div class="cv-askb">' + (o.solo ? '' : '<button type="button" class="no">' + esc(o.no || '취소') + '</button>') + (o.extra || []).map(function (c) { return '<button type="button" class="no" data-ch="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') +
                 (o.choices ? '' : '<button type="button" class="ok' + (danger ? ' danger' : '') + '">' + esc(ok) + '</button>') + '</div></div>';
             document.body.appendChild(w);
             var val = function () { return f.length ? [].map.call(w.querySelectorAll('input, textarea'), function (i) { return i.type === 'checkbox' ? i.checked : i.value; }) : true; };

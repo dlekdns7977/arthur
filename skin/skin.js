@@ -1,15 +1,16 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, calm, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=47';
-import { tools } from './post.js?v=47';
-import { setting, SEED } from './set.js?v=47';
-import { music } from './bgm.js?v=47';
-import { picker } from './pick.js?v=47';
-import { prof2 } from './sample.js?v=47';
-import { duo, ID } from './duo.js?v=47';
-import { prm, PID } from './prm.js?v=47';
-import { face } from '../engine/card.js?v=47';
+import { esc, $, $$, mix, mk, ic, ib, calm, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=52';
+import { tools } from './post.js?v=52';
+import { setting, SEED } from './set.js?v=52';
+import { music } from './bgm.js?v=52';
+import { picker } from './pick.js?v=52';
+import { prof2 } from './sample.js?v=52';
+import { duo, ID } from './duo.js?v=52';
+import { prm, PID } from './prm.js?v=52';
+import { banner } from './bnr.js?v=52';
+import { face } from '../engine/card.js?v=52';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -22,7 +23,7 @@ const pv = p => p.hidden ? ' <span class="d">비공개</span>' : p.at ? ' <span 
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export function start(X) {
 const ink = e => { X.paint(e); two.forEach(t => t.fill(e)); }, noir = h => two.find(t => t.id === h);   // noir = Notice 안의 검은 탭
-let bgm, post, set, pick, two = [];   // 다른 파일의 화면 조각 (맨 아래에서 연결)
+let bgm, post, set, pick, bnr, two = [];   // 다른 파일의 화면 조각 (맨 아래에서 연결)
 const PK = X.pack || { css: '', sym: {}, img: {} }, B = document.body, SY = Object.keys(PK.sym);
 const css = document.createElement('style'); css.id = 'skin'; css.textContent = PK.css; document.head.append(css);
 B.classList.add('opening', 'boot', 'wt');
@@ -56,12 +57,12 @@ const words = () => db.posts.filter(p => !p.ph), gals = () => cats.filter(c => c
 /* ── 메뉴 (하위는 접힌 게 기본 · 이름을 누르면 펴짐) ── */
 const opened = new Set();
 const drawMenu = () => {
-    let i = 0; const st = () => `style="--i:${i++}"`, q = $('#q'), qv = q ? q.value : '', nt = cats.find(c => c.id === 'notice' && !c.off);   // 공지 · 검색 · 하트 · 방명록 = 오른쪽 위 작은 글자 (.qk)
+    let i = 0; const st = () => `style="--i:${i++}"`, q = $('#q'), qv = q ? q.value : '', nt = cats.find(c => c.id === 'notice' && !c.off);   // 공지 · 검색 · 배너 · 방명록 = 오른쪽 위 작은 글자 (.qk)
     $('.in', menu).innerHTML = cats.filter(c => !c.off && c.id !== 'notice').map(c => {
         const a = `<a class="row st" ${st()} href="#${c.id === 'home' ? '' : esc(c.id)}" data-id="${esc(c.id)}"${c.sub ? ` aria-expanded="${opened.has(c.id)}"` : ''}><span>${mix(c.n)}</span></a>`;
         return c.sub ? `<div class="pair ${opened.has(c.id) ? 'open' : 'shut'}">${a}<div class="fold"><div>${[{ id: c.id, n: 'All' }, ...c.sub].map((s, j) => `<a class="row sub" style="--j:${j}" href="#${esc(s.id)}" data-id="${esc(s.id)}"><span>${mix(s.n)}</span></a>`).join('')}</div></div></div>` : a;
     }).join('') + `<div class="ft"><div class="own st" ${st()}><button type="button" data-key aria-label="${db.owner ? '로그아웃' : '로그인'}">${ic(db.owner ? 'out' : 'key')}</button>${db.owner ? '<span class="ol">' + (db.write ? '<a href="#write">Write</a><button type="button" data-design>Design</button>' : '') + (db.posts.some(p => (p.mk || []).some(m => /^hl:/.test(m.k))) ? '<a href="#marks">Marks</a>' : '') + '<a href="#manage">Setting</a><button type="button" data-lock>Lock</button></span>' : ''}</div></div>
-<div class="qk">${nt || db.write ? `<a href="#${PK.duo ? ID : 'notice'}" data-id="notice"><span>${mix(nt ? nt.n : 'Notice')}</span></a>` : ''}<form class="find"><input id="q" type="text" enterkeyhint="search" aria-label="글 찾기" placeholder="Search" autocomplete="off"></form>${db.posts.some(p => p.tags && p.tags.length && !isH(p)) ? '<a href="#tag" data-id="tag">Tags</a>' : ''}<a href="#tag/♥" data-id="tag/♥">Hearts</a><a href="#guest" data-id="guest">Guestbook</a></div>`;
+<div class="qk">${nt || db.write ? `<a href="#${PK.duo ? ID : 'notice'}" data-id="notice"><span>${mix(nt ? nt.n : 'Notice')}</span></a>` : ''}<form class="find"><input id="q" type="text" enterkeyhint="search" aria-label="글 찾기" placeholder="Search" autocomplete="off"></form>${db.posts.some(p => p.tags && p.tags.length && !isH(p)) ? '<a href="#tag" data-id="tag">Tags</a>' : ''}<a href="#banner" data-id="banner">Banner</a><a href="#guest" data-id="guest">Guestbook</a></div>`;
     $('#q').value = qv; mark(now.menu);
 };
 const mark = id => $$('.row,.qk a', menu).forEach(r => { if (noir(id)) id = 'notice'; const y = r.dataset.id === id; r.classList.toggle('on', y); y ? r.setAttribute('aria-current', 'page') : r.removeAttribute('aria-current'); });
@@ -206,7 +207,8 @@ const route = () => {
     if (a === 'all') return { id: 'all', t: 'All', html: () => both('All', words().filter(x => x.board !== 'notice'), '', NONE), w: D.fog };
     if (a === 'notice' && !n && db.write) return { id: 'notice', menu: 'notice', t: 'Notice', html: noNotice, w: D.fog };
     if (a === 'guest') return { id: 'guest', menu: 'guest', t: 'Guestbook', html: () => `<div class="h"><h1>Guestbook</h1></div>${empty('방명록은 준비하고 있어요.')}`, w: D.fog };
-    if (a === 'tag' && b === '♥') return { id: 'tag/♥', menu: 'tag/♥', t: 'Hearts', html: hearts, w: D.fog };
+    if (a === 'banner') return { id: 'banner', menu: 'banner', t: 'Banner', html: bnr.html, wire: bnr.wire, w: D.fog };
+    if (a === 'tag' && b === '♥') return { id: 'tag/♥', t: 'Hearts', html: hearts, w: D.fog };
     if (a === 'tag') return b ? { id: 'tag/' + b, menu: 'tag', t: '#' + b, html: () => both('Tag', tagged(b), '#' + esc(b) + ' · ', '이 태그가 달린 글이 없어요.'), w: D.fog } : { id: 'tag', menu: 'tag', t: 'Tags', html: tags, w: D.fog };
     if (a === 'search') { const q = (b || '').toLowerCase(); return { id: 'search/' + b, t: 'Search', html: () => both('Search', words().filter(x => (x.title + ' ' + sum(x) + ' ' + (x.tags || []).join(' ')).toLowerCase().includes(q)), b ? esc(b) + ' · ' : '', NONE), w: D.fog }; }
     if (a && a !== 'home' && !/^(login|write|edit|manage)$/.test(a)) return { id: a, html: () => empty(n ? '글을 찾지 못했어요.' : '없는 주소예요.'), w: D.fog };
@@ -233,7 +235,7 @@ async function draw(r) {
     now = { id: r.id, menu: r.menu || r.id }; cur = p || null; B.classList.add('swap'); B.classList.toggle('locked', r.id === 'lock'); B.classList.toggle('airy', r.id === 'home' || r.id === 'lock'); const lit = stage(isH(p) ? 1 : r.c ? mood(r.c, r.id) : 0);
     main.innerHTML = r.html(); main.classList.toggle('still', same); ink(main); setDot(true);
     scrollTo(0, same ? leave : back && seen[0] === r.id ? seen[1] : 0); back = false; last = scrollY; pale(r.w); scrollPale(); setTimeout(() => B.classList.remove('swap'), 650);
-    mark(now.menu); post.drawDock(p); if (r.set) set.wire(); wire(); if (DP.on()) drawDesign();
+    mark(now.menu); post.drawDock(p); if (r.set) set.wire(); if (r.wire) r.wire(); wire(); if (DP.on()) drawDesign();
     if (r.id === 'lock') { ashes(true); $('#lf').onsubmit = enterLock; } else if (!B.classList.contains('opening')) ashes(false);
     if (p) { const box = $('#body'); try { const o = await text; if (me === turn) { X.mount(box, o.b, o); post.dress(cur); } } catch (e) { if (me === turn) box.innerHTML = note(e.message, 1); } }
     if (me !== turn) { if (fly) fly.el.remove(); return; } if (!same) { await Promise.all([ready(me, 2600), lit, B.classList.contains('boot') && Promise.race([bgOk, nap(3000)])]); if (me !== turn) { if (fly) fly.el.remove(); return; } }
@@ -247,7 +249,7 @@ const land = f => {
 main.addEventListener('click', async e => {
     const q = s => e.target.closest(s), bk = q('.back'), a = q('a'); let x;
     if (bk && cur) { if (seen[0] && cur.board === seen[2]) { e.preventDefault(); back = true; location.hash = seen[0]; return; } back = true; }
-    if (a && !calm) {
+    if (a && !calm && a.target !== '_blank') {
         const im = $('img[data-pic]', a), pane = a.classList.contains('pane');
         if (im && im.src && !pane) { const r = im.getBoundingClientRect(), el = new Image(); el.src = im.src; el.className = 'fly'; el.alt = ''; Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); B.append(el); if (from) from.el.remove(); from = { el, r }; }
         if (pane) { e.preventDefault(); a.classList.add('open'); setTimeout(() => { location.hash = a.hash; }, 340); }
@@ -297,11 +299,12 @@ const step = k => big(bigL, bigL[(bigI + k + bigL.length) % bigL.length]);
 dlg.onclick = async e => {
     const t = e.target.closest('[data-b]'), b = t && t.dataset.b, p = bigL[bigI] && db.posts.find(x => x.id === bigL[bigI].id); if (b === 'l') return step(-1); if (b === 'r') return step(1); if (!b && (e.target !== dlg || Date.now() - swT < 400)) return;
     if (b === 'heart') { try { X.D.patch([p.id], { hr: p.hr ? 0 : 1 }); sync(); t.setAttribute('aria-pressed', !p.hr); bigL[bigI] = db.posts.find(x => x.id === p.id); body2(); } catch (er) { oops(er); } return; }
-    if (b === 'save') { const u = await X.D.pic(p.img), f = imgFile(u, p.title || 'photo'); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {}); const a = document.createElement('a'); a.href = u; a.download = f.name; return a.click(); }
+    if (b === 'save') return keepPic(p.img, p.title || 'photo');
     dlg.close();
     if (b === 'pen') { const v = await UI.ask({ title: '사진', fields: [{ label: '이름', value: p.title || '' }, { label: '글', value: p.summary || '', area: 1 }, { label: '태그', value: (p.tags || []).join(', '), ph: '쉼표로 나눠요' }, { label: '날짜', value: p.date, raw: 1 }], ok: '저장' }); if (v) try { X.D.patch([p.id], { title: v[0].trim(), summary: v[1].trim(), tags: tagsOf(v[2]), date: /^\d{4}-\d\d-\d\d$/.test(v[3].trim()) ? v[3].trim() : p.date }); sync(); body2(); } catch (er) { oops(er); } }
     if (b === 'bin') kill([p.id], () => draw(route()));
 };
+const keepPic = async (ref, name) => { const u = await X.D.pic(ref), f = imgFile(u, name); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {}); const a = document.createElement('a'); a.href = u; a.download = f.name; return a.click(); };   // 기기에 저장 (아이폰 = 공유 창의 '이미지 저장')
 const imgFile = (u, n) => { const b = X.D.blobOf(u), t = b.type.slice(6); return new File([b], n.replace(/[\\/:*?"<>|]/g, '') + '.' + (t === 'jpeg' ? 'jpg' : t), { type: b.type }); };
 /* 손가락으로 넘기기 · 내려서 닫기 */
 let sw0 = null, swT = 0;
@@ -426,8 +429,8 @@ const settle = () => { mode = 'petal'; };
 const ashes = y => { if (calm) return; if (y) { mode = 'ash'; white = 0; bits = Array.from({ length: phone() ? 46 : 80 }, () => mote()); raf = raf || requestAnimationFrame(tick); } else if (mode === 'ash') settle(); };
 
 /* ── 시작 ── */
-const H = { X, PK, main, empty, isH, seedBtn: () => seedBtn() + profBtn(), say, hush, oops, sync, fresh, undo, undoBtns, kill, hide, move, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
-bgm = music(H); post = tools(H); set = setting(H); pick = picker(H); { const K = { db: () => db, PK, img, say, hush, oops, sync, big: l => big(l, l[0]) }; two = [PK.duo && duo(X, K), PK.prm && prm(X, K)].filter(Boolean); }
+const H = { X, PK, main, empty, isH, seedBtn: () => seedBtn() + profBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, hide, move, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
+bgm = music(H); post = tools(H); set = setting(H); pick = picker(H); bnr = banner(H); { const K = { db: () => db, PK, img, say, hush, oops, sync, big: l => big(l, l[0]) }; two = [PK.duo && duo(X, K), PK.prm && prm(X, K)].filter(Boolean); }
 size(); if (phone()) menu.inert = true; let first = true;
 const playScene = () => { ashes(true); let done = 0; const evs = ['pointerdown', 'wheel', 'keydown'], open = () => { if (done++) return; B.classList.remove('opening'); settle(); evs.forEach(e => removeEventListener(e, open)); }; setTimeout(open, calm ? 0 : 2900); evs.forEach(e => addEventListener(e, open, { passive: true })); };
 return {

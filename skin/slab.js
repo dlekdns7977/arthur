@@ -3,8 +3,8 @@
    글 { …탭마다 다름, h(HTML), on: 'h' 면 HTML 로 보임 } · 사진 = pic:…(올린 것) · art:…(모양 묶음) · File(고르기만 하고 아직 저장 전)
    slab(X, H, { key, id, cls, html(글), ready(칸, 글), form(글, F) → 요소들, pics(글) → [[묶음, 자리]], check(글) → 모자란 것, read(HTML 글) → 칸에 채울 것, first(글) → 먼저 받을 사진 })
    F: one 글 칸 · sec 접히는 묶음 · list 늘리고 줄이고 끌어서 옮기는 줄들 · head 작은 제목 · dirty() */
-import { $, $$, ic, ib, mk, btn, calm, fade, pushed, sending, pickFile, drag, glide } from './kit.js?v=47';
-import { intake } from '../engine/card.js?v=47';
+import { $, $$, ic, ib, mk, btn, calm, fade, pushed, sending, pickFile, drag, glide } from './kit.js?v=52';
+import { intake } from '../engine/card.js?v=52';
 const PIC = /^(pic:|data:)/, parse = t => new DOMParser().parseFromString(t, 'text/html'), holes = d => $$('img', d).filter(i => !PIC.test(i.getAttribute('src') || ''));   // holes = 주소가 바깥이라 안 보이는 사진
 let uid = 0;
 export function slab(X, H, o) {
