@@ -16,7 +16,7 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - 사진 올리기: 처음엔 늘 '메타데이터 지우기' 켜짐(새로 그려서 버림) · 사용자가 그때 끄면 그 사진만 원본 바이트 그대로(`upload` 의 keep) · 끈 것을 기억하지 말 것 · 바로 올리는 곳은 `UI.photo` 창, 갤러리 칸 · Notice 고치기는 그 자리 체크 · 표지 · 인물 사진 · HTML 속 사진 · 디자인 배경은 늘 지움
 - 캐릭터 대사: 글마다 켜는 표시 `talk` (본문 안 · 원문은 안 바꿈) → `engine/text.js`(대사 · 번역 색) + `engine/status.js`(상태창 = `{{칸}}` HTML 틀 · 스크립트 없음 · 그림자 칸 안). 인물 · 상태창은 `Txt.cast()` = `site.cast` 먼저, 없으면 모양 묶음 것. 붙여넣으면 형식이 맞을 때만 물어봄 (write.js `askTalk` · 저절로 바꾸지 말 것). 번역 앞 `<br>` 은 줄바꿈으로 · 이미지 키워드 `{{img::…}}` 는 무시 (`Txt.bare` · 그림으로 바꾸지 말 것). JSX 는 안 돌림 → 비공개 쪽에서 틀로 옮김. 인물 이름 · 상태창 모양 · 예시 글을 여기(시험 포함)에 적지 말 것.
   - 이름 없는 대사는 **색만** 정해진 사람 색 (이름을 붙이지 말 것 · 엑스트라도 그 형식을 씀) · 전부 이름을 붙이는 것은 발행 설정 등장인물의 단추로만 (`Txt.named`). 등장인물 줄 = 늘 보이는 사람(`who[].b`) + 글에 나온 사람(`Txt.castIn`) · 대사 줄에 커서를 두면 사람 고르기(write-live.js `casting`)
-- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` · `meta.js` · `fold.js` · `banner.js` · `backup.js` · `restore.js` · `lock.js` · `veil.js` · `cast.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
+- 올리기 전: `node .github/tests/run.js` · `more.js` · `music.js` · `write.js` · `html.js` · `duo.js` · `prompt.js` · `meta.js` · `fold.js` · `banner.js` · `backup.js` · `restore.js` · `lock.js` · `veil.js` · `cast.js` · `bar.js` (동시에 돌려도 됨 · 가짜 저장소 = `fake.js`) · `python3 .github/check.py`
 - 빨리 열기 = `index.html` 의 modulepreload(새 파일을 만들면 한 줄 더함) + `engine/data.js` `ahead`(처음에 필요한 자료를 한꺼번에 받기 시작) → 차례로 기다리게 되돌리지 말 것
 - 나중에 저장되는 것(`D.quick`)에 넘기는 함수는 최신 자료에 **다시 실행됨** → 그 안에서 나중에 바뀔 수 있는 바깥 값(지금 보는 목록 등)을 읽지 말고 미리 잡아 둘 것
 - 백업(설정 › Blog › 아래 화살표) = `engine/backup.js`: 주인만 · 누를 때만 불러옴(미리 받기에 안 넣음) · 저장하는 자료의 모양(글 줄 · 본문 · 새 파일)이 늘면 여기도 같이 · 열쇠 · 토큰은 넣지 말 것 · 못 받은 것은 꼭 세어서 알림
@@ -25,6 +25,9 @@ GitHub Pages 정적 블로그 · 빌드 없음 · 바깥 코드와 저장소를 
 - 움직임은 어느 기기든 늘 켜 둠 (사용자 뜻 · 윈도우에서 '애니메이션 효과'를 꺼 둔 컴퓨터가 딱딱하게 보였음 → `prefers-reduced-motion` 으로 끄는 코드 넣지 말 것)
 - 목록 줄 = 제목(+ 작은 아이콘) 밑에 날짜 · 하위 이름 · Days 는 본문까지 전부
 - 글쓰기는 어디서 닫든 `engine/write.js` `off` 하나 (임시 저장 · 나가기 경고 떼기) · 임시저장 = 글마다 하나, 잠가서 이 기기에만 (`D.draft`) · 새 글의 처음 값 = `site.wr`(설정 › Blog · 새 글에만 · 이미 쓴 글은 안 건드림 · 방문자 쪽에는 안 보냄 `derive`)
+- 드래그하면 뜨는 줄은 고른 글을 가리지 말 것 = 자리는 `engine/beside.js` 하나로 (위 → 아래 → 화면 끝 → 글칸 옆에 세로 · 글 화면 post.js `place` · 글쓰기 write-live.js `place` · 시험 `bar.js`)
+- 번역 크기 = 보기 설정 `t` ('' = 자동 · 본문보다 1px 작게 = base.css `--trz`) · 나레이션 기울임 끄기 = 본문 `up` (대사와 `*나레이션*` 줄이 같이 있는 글에만 단추 · 줄 안의 `*기울임*` 은 그대로)
+- 글 주소의 숫자 = 글 고유번호 `n` (번호로만 찾음 → 메뉴 · 날짜를 바꿔도 같은 글 · 지운 번호는 다시 안 씀 `seq`)
 - 글쓰기 화면에서 쓰는 이름(class)은 `wr-` · `ne-` 로 시작할 것 (짧은 이름이 모양 묶음과 겹쳐서 문단마다 선이 생기고 커서가 안 보인 적 있음)
 - 강제 push 금지. 자세한 안내서는 사용자에게 받을 것.
 - 화면 넘기기 = `skin/skin.js` `draw` 하나: 가려 둔 채 그리고 글꼴 · 보이는 사진 · 본문 · 배경이 다 온 다음 스르르(`ready` · 오래 걸리면 가는 선 `.wait`) → 준비 안 된 걸 먼저 보여 주지 말 것 · 새로 그리는 사진은 data-pic · data-src · data-bg 로

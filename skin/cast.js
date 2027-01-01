@@ -1,7 +1,7 @@
-/* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 글쓰기에 늘 보임 · 이름 없는 대사 색의 주인) · 번역 크기 · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
+/* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 글쓰기에 늘 보임 · 이름 없는 대사 색의 주인) · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
    저장 = site.cast { v 2, who, z, st: [{ tag, code 고친 틀(없으면 처음 틀), off }] } · 처음 것은 모양 묶음 안 (PK.cast) */
-import { esc, $, ic, seg, sw, unfold, pushed } from './kit.js?v=73';
-import * as EX from './sample.js?v=73';
+import { esc, $, ic, sw, unfold } from './kit.js?v=76';
+import * as EX from './sample.js?v=76';
 const NEW = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'], MAX = 60000;
 
 export function people(H, { run, off, r, paint }) {
@@ -25,7 +25,7 @@ const form = async (s, title) => { const v = await UI.ask({ title, msg: '값이 
     if (/\breturn\s*\(|className=|useState/.test(code)) return bad('JSX 는 여기서 안 돌아가요.\n{{칸 이름}} 을 쓰는 HTML 로 바꾼 것만 넣을 수 있어요.'); if (!Txt.st.keys(code).length) return bad('{{칸 이름}} 이 하나도 없어요.'); return { tag, code }; };
 const bad = t => { UI.say(t); return null; };
 
-const html = () => { const c = now(), has = H.db().posts.some(p => p.smp && p.sub === 'talk'); return `<div id="cst"><div class="sheet g"><p class="lb">인물</p>${c.who.map(whoRow).join('')}<div class="adds"><button type="button" data-a="add"${off()}>${ic('plus')}인물</button></div><div class="ln"><span>번역 크기</span>${seg('z', [[11, '11'], [12, '12'], [13, '13'], [14, '14']], c.z)}</div></div>
+const html = () => { const c = now(), has = H.db().posts.some(p => p.smp && p.sub === 'talk'); return `<div id="cst"><div class="sheet g"><p class="lb">인물</p>${c.who.map(whoRow).join('')}<div class="adds"><button type="button" data-a="add"${off()}>${ic('plus')}인물</button></div></div>
 <div class="sheet g"><p class="lb">이렇게 보여요</p><div class="tx pv0">${Txt.render(look(), { talk: 1 }).html}</div></div>
 <div class="sheet g"><p class="lb">상태창</p>${c.st.map(stRow).join('')}<div class="adds"><button type="button" data-a="sadd"${off()}>${ic('plus')}상태창</button></div></div>
 ${PK.talk && !has ? `<div class="sheet g">${r('예시 글', '대사와 상태창이 들어간 글 두 개를 Log › Talk 에 넣어요', 'talk', '넣기')}</div>` : ''}<p class="hint">글쓰기에 대사를 붙여넣으면 바꿀지 물어봐요. 발행 설정의 '캐릭터 대사'로 언제든 켜고 끌 수 있어요.</p></div>`; };
@@ -35,7 +35,6 @@ const toggle = id => { const g = k => k && $(`#cst .cg[data-id="${k}"]`), was = 
 async function click(e) {
     const q = s => e.target.closest(s), g = q('.cg'), id = g && g.dataset.id, i = id && +id.slice(1); let x;
     if (x = q('[data-m=talk]')) { x.disabled = true; H.say('예시 글을 넣는 중이에요', 1); try { await EX.putTalk(H.X, PK, f => H.say('예시 글을 넣는 중이에요', 1, 0, f)); H.sync(); draw(); H.say('Log › Talk 에 넣었어요'); } catch (er) { x.disabled = false; H.oops(er); } return; }
-    if (x = q('[data-k=z]')) { if (off()) return; edit(c => { c.z = +x.dataset.v; }); pushed([...x.parentElement.children], y => y === x); return again(); }
     if (x = q('[data-t]')) { const t = x.dataset.t, y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); edit(c => { const p = c.who[i]; if (t === 'me') c.who.forEach(z => { delete z.me; }); if (y) p[t] = 1; else delete p[t]; }); return setTimeout(draw, 260); }
     if (!(x = q('[data-a]'))) return; const a = x.dataset.a;
     if (a === 'op') return toggle(id);

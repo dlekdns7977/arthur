@@ -1,6 +1,7 @@
 /* 글 기호 → 화면. 빈 줄 = 문단 나누기 · 이어진 줄은 한 문단
    Txt.render(글, { chars }) → { html, blocks }   chars = { 이름표: { name 보이는 이름, img, c 색, me 내 쪽 } }
-   talk 1 = 캐릭터 글: 이름 | "대사" · 다음 줄 (번역) · 이름 없는 대사 + 번역 = 기본 인물 색만 (이름은 안 붙임) · <상태창 …/> (status.js) · 인물 = Txt.cast() → { who: [{ n, al 글 속 이름들, c 색, me 이름 없는 대사 색의 주인, b 글쓰기에 늘 보임 }], z 번역 크기, st 상태창 틀 }
+   up 1 = *나레이션* 줄을 기울이지 않음 (줄 안의 *기울임* 은 그대로)
+   talk 1 = 캐릭터 글: 이름 | "대사" · 다음 줄 (번역) · 이름 없는 대사 + 번역 = 기본 인물 색만 (이름은 안 붙임) · <상태창 …/> (status.js) · 인물 = Txt.cast() → { who: [{ n, al 글 속 이름들, c 색, me 이름 없는 대사 색의 주인, b 글쓰기에 늘 보임 }], st 상태창 틀 }
    사진 = ![설명](pic:<번호>/<이름>/<열쇠>) · 바깥 주소 사진은 안 그림 */
 (function () {
     'use strict';
@@ -95,6 +96,9 @@
         var f = false; for (var i = 0; i < L.length; i++) { var t = L[i].trim(); if (/^```/.test(t)) { f = !f; continue; } if (f) continue;
             var k = window.Txt.st ? window.Txt.st.lines(L, i) : 0; if (k) { if (st) st(); i += k - 1; continue; } var m = DLG.exec(t), s = say(t, nextOf(L, i)); if (s && (!m || /^["“]/.test(m[3]))) fn(s, m ? (m[1] || m[2]).trim() : '', i); }
     }
+    /* 줄 전체가 *나레이션* · mixed = 그런 줄과 대사가 같이 있는 글인지 */
+    var isNar = function (t) { return /^\*[^*]+\*$/.test(t.replace(/\*\*([^*]*)\*\*/g, '$1')); };
+    function mixed(src) { var o = talkIn(src); return !!(o && o.say) && bare(src).split('\n').some(function (x) { return isNar(x.trim()); }); }
     /* 글에 나온 사람: { none 이름 없는 대사 수, l: [{ n 이름, c 색, k 대사 수 }] } */
     function castIn(src) {
         var o = { none: 0, l: [] }; each(bare(src).split('\n'), function (s, n) { if (!n) { o.none++; return; } var p = who(n), nm = p ? p.n : n, x = o.l.find(function (y) { return y.n === nm; }); if (x) x.k++; else o.l.push({ n: nm, c: s.c, k: 1 }); }); return o;
@@ -128,7 +132,7 @@
                 if (sn) { blocks.push(window.Txt.st.draw(window.Txt.st.read(L.slice(i, i + sn).join('\n').replace(/^\s*```.*\n|\n\s*```\s*$/g, '').trim()))); push('<div class="tx-html tx-st" data-b="' + (blocks.length - 1) + '"></div>'); i += sn; continue; }
                 if ((sy = say(t, nextOf(L, i)))) {
                     var tj = after(L, i), tr = tj > -1 && TR.exec(L[tj].trim());
-                    push('<p class="tx-dl" style="' + (sy.c ? '--c:' + sy.c + ';' : '') + '--trz:' + (+cast().z || 12) + 'px">' + (sy.n ? '<b class="tx-dn">' + esc(sy.n) + '</b> | ' : '') + inline(sy.t) + (tr ? '<span class="tx-tr">' + inline(tr[1]) + '</span>' : '') + '</p>'); i = (tr ? tj : i) + 1; continue;
+                    push('<p class="tx-dl" style="' + (sy.c ? '--c:' + sy.c : '') + '">' + (sy.n ? '<b class="tx-dn">' + esc(sy.n) + '</b> | ' : '') + inline(sy.t) + (tr ? '<span class="tx-tr">' + inline(tr[1]) + '</span>' : '') + '</p>'); i = (tr ? tj : i) + 1; continue;
                 }
             }
             // ``` html 블록 ```
@@ -216,7 +220,7 @@
             while (i < L.length) {
                 var tn = L[i].trim();
                 if (!tn || (para.length && (isSpecial(tn) || opt.talk && (say(tn, nextOf(L, i)) || window.Txt.st.lines(L, i))))) break;
-                para.push(/^\*[^*]+\*$/.test(tn.replace(/\*\*([^*]*)\*\*/g, '$1')) ? '<i class="n">' + inline(tn.slice(1, -1)) + '</i>' : inline(tn));
+                para.push(!isNar(tn) ? inline(tn) : opt.up ? inline(tn.slice(1, -1)) : '<i class="n">' + inline(tn.slice(1, -1)) + '</i>');
                 i++;
             }
             var allI = para.every(function (x) { return x.indexOf('<i class="n">') === 0; });
@@ -226,5 +230,5 @@
         return { html: out.join('\n'), blocks: blocks };
     }
 
-    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, castIn: castIn, named: named, bare: bare, cast: function () { return null; } };
+    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, castIn: castIn, named: named, mixed: mixed, bare: bare, cast: function () { return null; } };
 })();

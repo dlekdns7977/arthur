@@ -10,11 +10,11 @@
    잠긴 글 = 글 한 줄에 lk: 1 · 목록에는 제목 · 날짜 · 태그만 남고 소개 · 사진 · 꾸민 곳은 B.lk.x[id] { pw(그 글만의 비밀번호 · 없으면 기본), summary, x, img, ai, mk } (주인만)
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
-   본문 { b, chars, html, talk 캐릭터 글 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=73';
-import * as L from './lock.js?v=73';
-import * as R from './repo.js?v=73';
-import { PACK } from '../skin/pack.js?v=73';
+   본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
+import { REPO } from './config.js?v=76';
+import * as L from './lock.js?v=76';
+import * as R from './repo.js?v=76';
+import { PACK } from '../skin/pack.js?v=76';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -173,7 +173,7 @@ async function move(p, from, to, files, read) {   // 본문을 다른 쪽 열쇠
     files[at(from, p.f)] = null; p.f = L.name(); files[at(to, p.f)] = await L.seal(to ? S.b : S.a, b);
 }
 export async function publish(e, text, board, busy) {
-    const id = e.id || uid(), body = { b: text, chars: e.chars, html: e.html ? 1 : 0, ...(e.talk && !e.html ? { talk: 1 } : {}) }, lk = e.lock && !e.hidden; let f;
+    const id = e.id || uid(), body = { b: text, chars: e.chars, html: e.html ? 1 : 0, ...(e.talk && !e.html ? { talk: 1, ...(e.up ? { up: 1 } : {}) } : {}) }, lk = e.lock && !e.hidden; let f;
     await change(async (A, B, files) => {
         const wasA = pull(A.posts, id), old = wasA || pull(B.posts, id); if (e.id && !old) throw halt('다른 기기에서 지운 글이에요');
         if (old && old.f) files[at(!wasA, old.f)] = null;

@@ -50,7 +50,7 @@
         var F0 = old ? {} : C.first(), S = {   // 지금 고르고 있는 값 (새 글 = 설정에서 정한 처음 값)
             board: p.board, date: p.date || C.today(), hidden: old ? !!p.hidden : F0.p == null || F0.p === 1, lock: old ? !!p.lock && !p.hidden : F0.p === 2, pw: p.pw || '', pin: !!p.pin, at: p.at || '',
             tags: (p.tags || []).slice(), chars: JSON.parse(JSON.stringify(p.chars || {})), img: p.img || '',
-            html: !!p.html, talk: old ? !!p.talk : !!F0.t, newBoard: null
+            html: !!p.html, talk: old ? !!p.talk : !!F0.t, up: !!p.up, newBoard: null
         };
         var dirty = false, saving = false, live = false, phone = false;
         var draftKey = old ? old.id : newKey(), S0 = JSON.stringify(S);
@@ -119,7 +119,7 @@
         /* ---------- 요약 줄 · 발행 설정 ---------- */
         var boards = function () { return DB.boards.concat(S.newBoard ? [S.newBoard] : []); };
         var cur = function () { return boards().find(function (y) { return y.id === S.board; }) || {}; };
-        function line() {
+        function line() { W.classList.toggle('wr-up', S.up);
             $('.wr-line').innerHTML = '<b>' + esc(cur().name || S.board) + '</b> · ' + (S.hidden ? '비공개' : S.lock ? '잠금' : '공개') + (S.pin ? ' · 고정' : '') +
                 ' · ' + esc((S.date || '').replace(/-/g, '.')) + (S.at ? ' ' + esc(S.at.slice(11, 16)) + ' 예약' : '') + ' · ' +
                 (S.tags.length ? esc(S.tags.map(function (t) { return '#' + t; }).join(' ')) : '<span class="mute">태그 없음</span>') + (S.html ? ' · HTML' : '');
@@ -141,6 +141,7 @@
                     '<input class="wr-tagin" placeholder="태그 (선택) — 쉼표나 엔터로 추가" autocomplete="off"><div class="wr-tagsg" hidden></div></div></div>' +
                 '<div class="wr-sr top"><label>등장인물</label><div class="wr-chs">' + (S.html ? '' : '<div class="wr-cast">' + castRows() + '</div>') + chRows + '<button type="button" class="wr-chadd" data-a="chadd">' + ic('plus') + '<span>추가</span></button>' +
                     '<small>글에 나온 사람은 저절로 들어와요. 추가한 이름표는 글에 이름표: 대사 라고 쓰면 나와요</small></div></div>' +
+                (!S.html && S.talk && Txt.mixed(ta.value) ? '<div class="wr-sr"><label>나레이션</label><div class="wr-chips"><button type="button" data-a="nar" aria-pressed="' + !S.up + '"' + (S.up ? '' : ' class="on"') + '>기울임</button></div></div>' : '') +   // 대사와 *나레이션* 이 같이 있을 때만
                 '<div class="wr-sr"><label>목록 사진</label><div class="wr-thumb"><button type="button" class="wr-thumbb" data-a="thumb"' + (S.img ? ' data-bg="' + esc(S.img) + '"' : '') + '>' + (S.img ? '' : ic('img')) + '</button>' +
                     '<span class="wr-mute">' + (S.img ? '' : '눌러서 올리기') + '</span>' + (S.img ? '<button type="button" class="wr-sq" data-a="thumbdel">' + ic('x') + '</button>' : '') + '</div>' + '</div>' +
                 '<div class="wr-sr"><label>형식</label><div class="wr-chips"><button type="button" data-a="fmt"' + (S.html ? ' class="on"' : '') + '>HTML로 쓰기</button><button type="button" data-a="htmlfile">↥ HTML 파일</button>' + (S.html ? '' : '<button type="button" data-a="talkon"' + (S.talk ? ' class="on"' : '') + '>캐릭터 대사</button>') + '</div>' + (S.talk && !S.html ? '<small>이름 | "대사" 다음 줄의 (번역)이 그 사람 색으로 보여요. 인물과 상태창은 Setting 의 Character 에서 고쳐요</small>' : '') + '</div>';
@@ -152,7 +153,7 @@
             o.l.forEach(function (y) { if (!l.some(function (x) { return x.n === y.n; })) l.push(y); });
             return l.map(function (x) { return '<div class="wr-pp' + (x.k ? ' in' : '') + '" style="--c:' + esc(x.c || '#8a867d') + '"><i></i><b>' + esc(x.n) + '</b>' + (x.k ? '<span>대사 ' + x.k + '</span>' : '') + (x.me && o.none ? '<button type="button" data-a="meall" data-n="' + esc(x.n) + '">이름 없는 대사 ' + o.none + '개 모두 ' + esc(x.n.split(/\s/)[0]) + ' 대사로</button>' : '') + '</div>'; }).join('');
         }
-        function upd() { setPanel(); line(); changed(); }   // 발행 설정을 바꾼 다음
+        function upd() { setPanel(); line(); changed(); if (live) livePrev(); }   // 발행 설정을 바꾼 다음
         function person(el, o) { var k = el.closest('.wr-ch').getAttribute('data-k'); S.chars[k] = Object.assign({}, S.chars[k], o); }   // 등장인물 한 줄
         function addTag(t) { t = t.trim().replace(/^#/, ''); if (t && S.tags.indexOf(t) < 0) S.tags.push(t); }
         /* 태그 추천: 쓰던 태그 (많이 쓴 순) · 치는 글자가 들어 있는 것만 */
@@ -267,7 +268,7 @@
         function onePic(fn) { pickFiles('image/*', false, function (fs) { upload(fs.slice(0, 1)).then(function (ps) { if (ps[0] && W) { fn(ps[0]); upd(); } }).catch(picErr); }); }   // 프사 · 목록 사진
         function addPics(fs) { askUp(fs).then(function (ps) { if (ps.length) block(ps.map(function (y) { return '![](' + y + ')'; }).join('\n')); }).catch(picErr); }   // 글에 넣기
         var livePrevT = 0;
-        function livePrev() { clearTimeout(livePrevT); livePrevT = setTimeout(function () { if (!W) return; prev.classList.toggle('tx', !S.html); C.mount(prev, ta.value, { chars: S.chars, html: S.html, talk: S.talk }); }, 250); }
+        function livePrev() { clearTimeout(livePrevT); livePrevT = setTimeout(function () { if (!W) return; prev.classList.toggle('tx', !S.html); C.mount(prev, ta.value, { chars: S.chars, html: S.html, talk: S.talk, up: S.up }); }, 250); }
         function setLive(on) {   // 미리보기: 넓은 화면 = 옆에 같이 · 좁은 화면 = 바꿔 보기
             sync(); live = on; var cs = $('.wr-cs'); if (cs) cs.hidden = true; W.classList.toggle('live', on); prev.hidden = !on; if (on) { prevSize(); livePrev(); } face();
         }
@@ -298,7 +299,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=73'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=76'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             rich.hidden = false; ta.hidden = true;
             E = M.open({ box: rich, wr: W, src: ta.value, talk: function () { return S.talk; }, hist: hist, chars: function () { return S.chars; }, img: C.imgUrl, people: folk, casted: function () { if (!S.talk) setTalk(true, 1); }, note: function (t) { state(t, 'dirty'); }, change: function () { clearTimeout(syncT); syncT = setTimeout(sync, 120); }, items: ITEMS, pick: pickItem,
@@ -410,7 +411,7 @@
             sync(); saving = true; W.classList.add('busy'); state('발행 중…', 'busy');
             try {
                 var chars = {}; Object.keys(S.chars).forEach(function (k) { var c = S.chars[k] || {}, o = {}; if (!k.trim()) return; ['name', 'img', 'c', 'me'].forEach(function (x) { if (c[x]) o[x] = c[x]; }); chars[k.trim()] = o; });
-                var nid = await C.publish({ id: old ? old.id : '', board: S.board, tags: S.tags, title: $('.wr-title').value.trim() || '(제목 없음)', summary: $('.wr-sum').value.trim(), date: S.date || C.today(), img: S.img, chars: chars, html: S.html, talk: S.talk, hidden: S.hidden, lock: S.lock, pw: S.pw.trim(), pin: S.pin, at: S.at },
+                var nid = await C.publish({ id: old ? old.id : '', board: S.board, tags: S.tags, title: $('.wr-title').value.trim() || '(제목 없음)', summary: $('.wr-sum').value.trim(), date: S.date || C.today(), img: S.img, chars: chars, html: S.html, talk: S.talk, up: S.up && Txt.mixed(ta.value), hidden: S.hidden, lock: S.lock, pw: S.pw.trim(), pin: S.pin, at: S.at },
                     S.html ? ta.value : ta.value.replace(/\r/g, '').replace(/\s+$/, '') + '\n', S.newBoard, function (s) { state('GitHub 대기 ' + s + '초…', 'busy'); });
                 clearTimeout(draftT); await C.draft.del(draftKey);
                 dirty = false; off(); C.back(nid);
@@ -492,6 +493,7 @@
                 });
             }
             if (a === 'talkon') return setTalk(!S.talk);
+            if (a === 'nar') { S.up = !S.up; return upd(); }
             if (a === 'meall') { sync(); var mn = Txt.castIn(ta.value).none; ta.value = Txt.named(ta.value, b.getAttribute('data-n')); if (E) E.set(ta.value); upd(); return state('대사 ' + mn + '개를 바꿨어요', 'dirty'); }
             if (a === 'keep') return keepNow();
             if (a === 'drafts') return drafts(b);

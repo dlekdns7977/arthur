@@ -1,12 +1,14 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=73';
-import * as M from '../engine/marks.js?v=73';
-const DEF = { f: 'ko', s: 15.5, l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
+import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=76';
+import * as M from '../engine/marks.js?v=76';
+import { area, beside } from '../engine/beside.js?v=76';
+const DEF = { f: 'ko', s: 15.5, t: '', l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];
 
+const T = ['t', '', 10, 24, .5, v => v + 'px'];   // 번역 크기: '' = 자동 (본문보다 1px 작게 따라감 · base.css) · 수 = 그 크기로
 export function tools(H) {
 const D = H.X.D, own = () => H.db().write;
 /* ── 보기 설정 ── */
@@ -14,22 +16,23 @@ let my = kept('vw') || {}, tab = 'one', edit = null;   // edit = 판에서 고�
 const base = () => ({ ...DEF, ...(H.db().site.view || {}) }), now = p => edit && edit.id === p.id ? { ...base(), ...edit.all, ...edit.one } : { ...base(), ...(p.v || {}), ...(own() ? {} : my) };
 const fit = p => {
     const v = now(p), b = $('#body'); if (!b || H.isH(p)) return; const s = b.style, n = (x, d) => isFinite(+x) ? +x : d;
-    s.setProperty('--read', `var(--${v.f === 'sans' ? 'sans' : 'ko'})`); s.fontSize = n(v.s, 15.5) + 'px'; s.lineHeight = n(v.l, 2); s.letterSpacing = n(v.k, 0) + 'em'; s.setProperty('--pg', n(v.p, 1.35) + 'em'); s.paddingInline = n(v.w, 0) + 'px'; s.textAlign = v.a === 'justify' ? 'justify' : ''; s.color = /^#[0-9a-f]{6}$/i.test(v.c) ? v.c : ''; b.classList.toggle('sayb', v.d === 'b');
+    s.setProperty('--read', `var(--${v.f === 'sans' ? 'sans' : 'ko'})`); s.fontSize = n(v.s, 15.5) + 'px'; s.setProperty('--trz', +v.t ? +v.t + 'px' : 'calc(1em - 1px)'); s.lineHeight = n(v.l, 2); s.letterSpacing = n(v.k, 0) + 'em'; s.setProperty('--pg', n(v.p, 1.35) + 'em'); s.paddingInline = n(v.w, 0) + 'px'; s.textAlign = v.a === 'justify' ? 'justify' : ''; s.color = /^#[0-9a-f]{6}$/i.test(v.c) ? v.c : ''; b.classList.toggle('sayb', v.d === 'b');
     $$('iframe', b).forEach(f => { const cs = getComputedStyle(b), i = f.contentDocument && f.contentDocument.body; if (i && f.fit) { Object.assign(i.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, lineHeight: v.l, color: cs.color }); f.fit(); } });
 };
 const V = pan('vs', '보기 설정', ok => { if (edit && !ok) { edit = null; if (H.cur()) fit(H.cur()); } edit = null; });
 const val = () => { const p = H.cur(); return own() ? tab === 'one' ? { ...base(), ...edit.one } : { ...DEF, ...edit.all } : now(p); };
+const row = ([k, n, a, b, st, t], v) => rng(k, n, v[k], a, b, st, t(v[k])), trRow = v => `<div class="ln"><span>번역 크기</span>${seg('t', [['', `자동 ${v.s - 1}px`], [+v.t || v.s - 1, '직접']], +v.t || '')}</div>${+v.t ? row(T, v) : ''}`;
 const draw = () => {
     const v = val(), y = ($('.pb1', V.el) || {}).scrollTop || 0;
-    V.el.innerHTML = head('View', own() ? `<span class="sgm tb0"><button type="button" data-tab="one" aria-pressed="${tab === 'one'}">이 글만</button><button type="button" data-tab="all" aria-pressed="${tab === 'all'}">모든 글</button></span>` : '') + `<div class="pb1"><div class="ln"><span>글꼴</span>${seg('f', [['ko', '고운바탕'], ['sans', '<span style="font-family:var(--sans)">프리텐다드</span>']], v.f)}</div>${ROW.map(([k, n, a, b, st, t]) => rng(k, n, v[k], a, b, st, t(v[k]))).join('')}<div class="ln"><span>정렬</span>${seg('a', [['left', '왼쪽'], ['justify', '양쪽']], v.a)}</div><div class="ln"><span>대사</span>${seg('d', [['n', '보통'], ['b', '굵게']], v.d)}</div><div class="ln"><span>글자 색</span><span class="cs">${INK.map(c => `<button type="button" data-k="c" data-v="${c}" aria-pressed="${(v.c || '') === c}" aria-label="${c || '기본'}" style="--c:${c || '#413f3b'}"></button>`).join('')}</span></div></div><footer><button type="button" data-a="reset">${own() && tab === 'one' ? '모든 글과 같게' : '처음 모양으로'}</button>${own() ? '<button type="button" class="btn" data-a="save">저장</button>' : '<span class="d">이 기기에만 남아요</span>'}</footer>`;
+    V.el.innerHTML = head('View', own() ? `<span class="sgm tb0"><button type="button" data-tab="one" aria-pressed="${tab === 'one'}">이 글만</button><button type="button" data-tab="all" aria-pressed="${tab === 'all'}">모든 글</button></span>` : '') + `<div class="pb1"><div class="ln"><span>글꼴</span>${seg('f', [['ko', '고운바탕'], ['sans', '<span style="font-family:var(--sans)">프리텐다드</span>']], v.f)}</div>${ROW.map(r => row(r, v) + (r[0] === 's' ? trRow(v) : '')).join('')}<div class="ln"><span>정렬</span>${seg('a', [['left', '왼쪽'], ['justify', '양쪽']], v.a)}</div><div class="ln"><span>대사</span>${seg('d', [['n', '보통'], ['b', '굵게']], v.d)}</div><div class="ln"><span>글자 색</span><span class="cs">${INK.map(c => `<button type="button" data-k="c" data-v="${c}" aria-pressed="${(v.c || '') === c}" aria-label="${c || '기본'}" style="--c:${c || '#413f3b'}"></button>`).join('')}</span></div></div><footer><button type="button" data-a="reset">${own() && tab === 'one' ? '모든 글과 같게' : '처음 모양으로'}</button>${own() ? '<button type="button" class="btn" data-a="save">저장</button>' : '<span class="d">이 기기에만 남아요</span>'}</footer>`;
     $('.pb1', V.el).scrollTop = y;
 };
 const set = (k, v) => { if (own()) { (tab === 'one' ? edit.one : edit.all)[k] = v; if (tab === 'all') delete edit.one[k]; } else { my[k] = v; keep('vw', my); } fit(H.cur()); };
 const openView = () => { const p = H.cur(); if (V.on()) return V.close(); edit = own() ? { id: p.id, one: { ...(p.v || {}) }, all: { ...(H.db().site.view || {}) } } : null; tab = 'one'; draw(); V.open(); };
-V.el.addEventListener('input', e => { const r = e.target, k = r.dataset.r; if (!k) return; fillR(r); r.nextElementSibling.textContent = ROW.find(x => x[0] === k)[5](r.value); set(k, +r.value); });
+V.el.addEventListener('input', e => { const r = e.target, k = r.dataset.r; if (!k) return; fillR(r); r.nextElementSibling.textContent = [T, ...ROW].find(x => x[0] === k)[5](r.value); set(k, +r.value); const t = k === 's' && $$('[data-k=t]', V.el); if (t) { t[0].textContent = `자동 ${r.value - 1}px`; if (!+val().t) t[1].dataset.v = r.value - 1; } });
 V.el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const { k, v, a } = b.dataset;
-    if (b.dataset.tab) { tab = b.dataset.tab; return draw(); } if (k) { set(k, v); pushed($$(`[data-k="${k}"]`, V.el), x => x === b); }
+    if (b.dataset.tab) { tab = b.dataset.tab; return draw(); } if (k === 't') { set(k, +v || ''); return draw(); } if (k) { set(k, v); pushed($$(`[data-k="${k}"]`, V.el), x => x === b); }
     if (a === 'reset') { if (!own()) { my = {}; keep('vw', null); } else if (tab === 'one') edit.one = {}; else edit.all = {}; fit(H.cur()); draw(); }
     if (a === 'save') {
         const { id, one, all } = edit, same = (o, d) => Object.fromEntries(Object.entries(o).filter(([k, v]) => String(v) !== String(d[k]))), o = same(one, { ...DEF, ...all }), g = same(all, DEF);
@@ -66,18 +69,19 @@ const drawBar = () => {
 };
 const show = y => { if (y) drawBar(); else open = ''; P.classList.toggle('on', y); P.inert = !y; document.body.classList.toggle('pen', y); if (y) place(); };
 const pinBar = y => { pinned = y; pushed($$('[data-a=brush]'), () => y); show(y || !!spot); if (y && !spot) H.say(phone() ? '글을 꾹 눌러서 꾸밀 곳을 골라요' : '꾸밀 글을 끌어서 골라요'); };
-const rectOf = () => { const r = root(), s = r && r.ownerDocument.getSelection(); if (!s || !s.rangeCount || s.isCollapsed) return null; const q = s.getRangeAt(0).getBoundingClientRect(), f = r.ownerDocument.defaultView.frameElement, o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; return { l: q.left + o.left, r: q.right + o.left, t: q.top + o.top, b: q.bottom + o.top }; };
+const rectOf = () => { const r = root(), s = r && r.ownerDocument.getSelection(); if (!s || !s.rangeCount || s.isCollapsed) return null; return area(s.getRangeAt(0), r.ownerDocument.defaultView.frameElement); };
 function place() {
-    const q = !phone() && rectOf(); P.classList.toggle('near', !!q); if (!q) { P.style.left = P.style.top = ''; return; }
-    const w = P.offsetWidth, h = P.offsetHeight, up = q.t - h - 10; P.style.left = Math.max(10, Math.min(innerWidth - w - 10, (q.l + q.r) / 2 - w / 2)) + 'px'; P.style.top = (up > 8 ? up : Math.min(innerHeight - h - 10, q.b + 10)) + 'px';
+    const q = rectOf(), f = phone(); P.classList.remove('k-hi', 'k-col'); P.classList.toggle('k-by', !!q && !f); P.style.left = P.style.top = ''; if (!q) return; const w = P.offsetWidth, h = P.offsetHeight;
+    if (f) return P.classList.toggle('k-hi', q.b > innerHeight - h + 10 && q.t > h + 70);   // 휴대폰: 아래쪽 글을 골랐으면 위로
+    const p = beside(q, w, h, { lo: 10, hi: innerHeight - 10, up: 14, dn: 14, col: $('#body') }); P.classList.toggle('k-col', !!p.side); P.style.left = p.x + 'px'; P.style.top = p.y + 'px';
 }
 let ct = 0; const check = () => { clearTimeout(ct); ct = setTimeout(() => {
     if (!own() || !H.cur()) return; const r = root(), s = r && r.ownerDocument.getSelection();
     if (s && s.rangeCount && !s.isCollapsed && r.contains(s.getRangeAt(0).commonAncestorContainer)) { const g = M.grab(r, s.getRangeAt(0)); if (g) { spot = g; if (!held) show(true); return; } }
     if (Date.now() - touchT < 700) return; spot = null; if (P.classList.contains('on') && !pinned) show(false); else if (pinned) place();
 }, 60); };
-const watch = d => { if (d._ar) return; d._ar = 1; d.addEventListener('selectionchange', check); d.addEventListener('mousedown', e => { if (!(e.target.closest && e.target.closest('#pen'))) held = true; }); d.addEventListener('mouseup', () => { held = false; check(); }); };
-watch(document); addEventListener('scroll', () => { if (P.classList.contains('near')) place(); }, { passive: true });
+const watch = d => { if (d._ar) return; d._ar = 1; d.addEventListener('selectionchange', check); d.addEventListener('mousedown', e => { if (!(e.target.closest && e.target.closest('#pen'))) { held = true; if (P.classList.contains('on') && !pinned && !phone()) show(false); } }); d.addEventListener('mouseup', () => { held = false; check(); }); };
+watch(document); addEventListener('scroll', () => { if (P.classList.contains('on') && spot) place(); }, { passive: true });
 P.addEventListener('pointerdown', e => { touchT = Date.now(); if (!e.target.closest('label')) e.preventDefault(); });
 const apply = (k, s) => {
     const p = H.cur(), r = root(); s = s || spot; if (!s) return H.say('꾸밀 글을 먼저 골라 주세요'); const l = k ? M.put(p.mk || [], s, k) : M.wipe(p.mk || [], s);

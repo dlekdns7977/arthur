@@ -1,6 +1,7 @@
 /* 글쓰기 '보면서 쓰기' (write.js 가 부름): 줄 편집 = note-edit.js · 여기 = 대사 · 나레이션 줄, 카드, 드래그 서식 바, 빈 줄 '/' 메뉴, 찾기 */
-import { mount } from './note-edit.js?v=73';
-import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=73';
+import { mount } from './note-edit.js?v=76';
+import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=76';
+import { area, beside, floor } from './beside.js?v=76';
 const T = window.Txt, esc = T.esc;
 const MSG = /^\s*\[[^:\]\n]{1,20}[:：]/, END = /\]\s*$/;
 
@@ -67,9 +68,9 @@ export function open(o) {
   function place() {
     casting();
     const s = getSelection(), k = E.sel(); if (held || !k || k.flat || !s.rangeCount || !String(s).trim() || el.querySelector('textarea:focus')) { fb.hidden = true; return; }
-    const r = s.getRangeAt(0).getBoundingClientRect(); if (!r.width && !r.height || r.bottom < tb.getBoundingClientRect().bottom || r.top > innerHeight - 40) { fb.hidden = true; return; }
-    fb.hidden = false; const w = fb.offsetWidth, h = fb.offsetHeight, up = r.top - h - 8; let y = coarse ? r.bottom + 14 : up; if (!coarse && up < Math.max(56, tb.getBoundingClientRect().bottom + 4)) y = r.bottom + 8; if (coarse && y + h > innerHeight - 90) y = Math.max(60, r.top - h - 52);   // 휴대폰: 기기 복사 메뉴가 위에 떠서 아래로
-    fb.style.left = Math.max(8, coarse ? 0 : el.getBoundingClientRect().left - 6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px'; fb.style.top = y + 'px';
+    const q = area(s.getRangeAt(0)), bar = W.querySelector('.wr-bar').getBoundingClientRect(), lo = Math.max(tb.getBoundingClientRect().bottom, 0) + 6, hi = Math.min(floor(), bar.top) - 6; if (!q || q.b < lo || q.t > hi) { fb.hidden = true; return; }
+    fb.hidden = false; fb.classList.remove('wr-col'); const p = beside(q, fb.offsetWidth, fb.offsetHeight, { lo, hi, up: coarse ? 54 : 8, dn: coarse ? 26 : 8, low: coarse, col: el, end: W.getBoundingClientRect().right });   // 휴대폰: 위에는 기기 복사 메뉴 · 아래에는 손잡이
+    fb.classList.toggle('wr-col', !!p.side); fb.style.left = p.x + 'px'; fb.style.top = p.y + 'px';
   }
   let ft = 0; const soon = () => { clearTimeout(ft); ft = setTimeout(place, 60); };
   const down = e => { if (e.pointerType === 'mouse' && el.contains(e.target)) { held = true; fb.hidden = cs.hidden = true; } }, upp = () => { if (held) { held = false; soon(); } };
@@ -97,7 +98,7 @@ export function open(o) {
   });
   const undo = e => { if (e.target === document.body && (e.metaKey || e.ctrlKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); E.act(e.shiftKey || /y/i.test(e.key) ? 'redo' : 'undo'); } }; document.addEventListener('keydown', undo);   // 사진을 끌거나 뺀 바로 다음 (글칸 밖)
   el.addEventListener('input', () => slash()); const selc = () => { soon(); if (!sl.hidden) { const s = E.sel(); if (!s || s.b !== at) sl.hidden = true; } };
-  document.addEventListener('selectionchange', selc); W.addEventListener('scroll', soon, { passive: true }); W.addEventListener('pointerdown', down); addEventListener('pointerup', upp);
+  document.addEventListener('selectionchange', selc); W.addEventListener('scroll', soon, { passive: true }); if (window.visualViewport) visualViewport.addEventListener('resize', soon); W.addEventListener('pointerdown', down); addEventListener('pointerup', upp);
 
   /* ---------- 찾기 ---------- */
   let hit = -1; const HI = window.CSS && CSS.highlights && window.Highlight; const mark = (l, i, n) => { if (!HI) return; CSS.highlights.set('wr-find', new Highlight(...l.map(x => E.rangeOf(x[0], x[1], n)))); if (l[i]) CSS.highlights.set('wr-find1', new Highlight(E.rangeOf(l[i][0], l[i][1], n))); else CSS.highlights.delete('wr-find1'); };
@@ -110,6 +111,6 @@ export function open(o) {
     say: () => { E.keep(); return getSelection().rangeCount && el.contains(getSelection().anchorNode) ? String(getSelection()) : ''; },
     type: t => { E.keep(); const s = getSelection(); if (s.rangeCount) s.collapseToEnd(); document.execCommand('insertText', false, t); },
     edit: l => { const c = l && l.find(x => x.classList.contains('ne-card')); if (c) { c.querySelector('[data-n=ed]').click(); return c.querySelector('textarea'); } },
-    close: () => { E.off(); unmark(); clearTimeout(ft); document.removeEventListener('selectionchange', selc); document.removeEventListener('keydown', undo); W.removeEventListener('scroll', soon); W.removeEventListener('pointerdown', down); removeEventListener('pointerup', upp); fb.remove(); sl.remove(); cs.remove(); o.box.innerHTML = ''; }
+    close: () => { E.off(); unmark(); clearTimeout(ft); document.removeEventListener('selectionchange', selc); document.removeEventListener('keydown', undo); W.removeEventListener('scroll', soon); if (window.visualViewport) visualViewport.removeEventListener('resize', soon); W.removeEventListener('pointerdown', down); removeEventListener('pointerup', upp); fb.remove(); sl.remove(); cs.remove(); o.box.innerHTML = ''; }
   });
 }
