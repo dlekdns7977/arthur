@@ -1,14 +1,14 @@
 /* 말풍선 메뉴 (board.k 'im'): 대화 하나 = 글 하나 · 목록은 여느 글 목록 그대로, 글을 열면 그 안이 채팅 · 여기 = 만드는 화면 (그리는 것은 engine/bub.js chat)
    본문 = { b 글로 바꾼 것, im 말풍선 묶음 } · 쓰던 것은 이 기기에 남음 (ar_imd) */
-import { esc, $, ib, kept, keep, mk, sw, pickFile, sending, ymd } from './kit.js?v=104';
-import { chat, faces, people, person, plain, split } from '../engine/bub.js?v=104';
+import { esc, $, ib, kept, keep, mk, sw, pickFile, sending, ymd } from './kit.js?v=105';
+import { chat, faces, people, person, plain, split } from '../engine/bub.js?v=105';
 export function talks(H) {
 const D = H.X.D, el = mk('div', 'tkp'); el.inert = true; document.body.append(el); let T = null, busy = 0;   // T = { id, board, sub, title, date, im, w 지금 말하는 사람, tx, ed 고치는 말풍선, was }
 const right = () => { const l = people(); return (l.find(p => p.b && !p.me) || l[1] || l[0] || { n: '' }).n; }, blank = () => ({ id: '', title: '', date: ymd(new Date()), im: { me: right(), ms: [] }, w: (people().find(p => p.me) || people()[0] || { n: '' }).n, tx: '', ed: -1 });
 const save0 = () => { if (!T.id) keep('imd', T.im.ms.length || T.title || T.tx ? { ...T, ed: -1, tx: T.ed < 0 ? T.tx : '' } : null); };
-const text = () => T.im.ms.length ? chat(T.im, 1) : '<p class="tkh">아래에서 사람을 고르고 한마디씩 보내 보세요.<br>다음 줄에 (괄호)로 적으면 번역이 돼요.<br>대사가 있는 글을 붙여넣으면 한 번에 나눠 드려요.</p>';
+const text = () => T.im.ms.length ? chat(T.im, 1) : '<p class="tkh">아래에서 사람을 고르고 한마디씩 보내 보세요.<br>Hello (안녕) 처럼 괄호로 적으면 번역이 돼요.<br>큰따옴표와 괄호는 채팅에 안 보여요.<br>대사가 있는 글을 붙여넣으면 한 번에 나눠 드려요.</p>';
 const body = end => { const b = $('.tks', el); b.innerHTML = text(); H.X.paint(b); if (end) b.scrollTop = b.scrollHeight; };
-const foot = f => { $('footer', el).innerHTML = `${T.ed >= 0 ? `<p class="thn"><span>고치는 중</span>${ib('no', 'x', '그만두기')}</p>` : ''}${faces(T.w)}<div class="tkr">${ib('img', 'image', '사진')}${ib('day', 'time', '날짜 · 시각 줄')}<textarea rows="1" placeholder="메시지" aria-label="메시지">${esc(T.tx)}</textarea>${ib('send', T.ed >= 0 ? 'ok' : 'go', T.ed >= 0 ? '고치기' : '보내기', T.tx.trim() ? '' : ' disabled')}</div>`; H.X.paint($('footer', el)); const t = $('textarea', el); tall(t); if (f) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } };
+const foot = f => { $('footer', el).innerHTML = `${T.ed >= 0 ? `<p class="thn"><span>고치는 중</span>${ib('no', 'x', '그만두기')}</p>` : ''}${faces(T.w)}<div class="tkr">${ib('img', 'image', '사진')}${ib('day', 'time', '날짜 · 시각 줄')}<textarea rows="1" placeholder="메시지 (번역)" aria-label="메시지">${esc(T.tx)}</textarea>${ib('send', T.ed >= 0 ? 'ok' : 'go', T.ed >= 0 ? '고치기' : '보내기', T.tx.trim() ? '' : ' disabled')}</div>`; H.X.paint($('footer', el)); const t = $('textarea', el); tall(t); if (f) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } };
 const tall = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 150) + 'px'; };
 const draw = () => { el.innerHTML = `<div class="tkc"><header>${ib('x', 'x', '닫기')}<input class="tkt" maxlength="80" placeholder="제목" aria-label="제목" value="${esc(T.title)}">${ib('save', 'ok', '저장')}</header><div class="tko"><button type="button" data-a="me">오른쪽 · <b>${esc(T.im.me || '없음')}</b></button>${sw('pf', '오른쪽 얼굴', !T.im.nf)}<input class="tkd" type="date" aria-label="날짜" value="${esc(T.date)}"></div><div class="tks"></div><footer></footer></div>`; body(1); foot(); };
 const fit = () => { const v = window.visualViewport; if (T && v) { el.style.height = v.height + 'px'; el.style.top = v.offsetTop + 'px'; } }; if (window.visualViewport) for (const n of ['resize', 'scroll']) visualViewport.addEventListener(n, fit);

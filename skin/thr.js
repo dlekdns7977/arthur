@@ -1,7 +1,7 @@
 /* 스레드 메뉴 (board.k 'th'): 캐릭터를 골라 짧은 글을 바로바로 · 쓰는 칸은 주인에게만
    글 줄(목록에 통째로 · 본문 파일 없음) = { th 1, by 누가, tx 글, ps [사진], tm 시각, up 이어 쓴 글의 맨 윗글 id, hr, hidden } */
-import { esc, $, $$, ic, ib, kept, keep, mix, pickFile, sending, ymd } from './kit.js?v=104';
-import { person, people, face, faces, lines } from '../engine/bub.js?v=104';
+import { esc, $, $$, ic, ib, kept, keep, mix, pickFile, sending, ymd } from './kit.js?v=105';
+import { person, people, face, faces, lines } from '../engine/bub.js?v=105';
 const MAX = 2000, PICS = 4;
 export function threads(H) {
 const D = H.X.D, main = H.main, zero = () => ({ tx: '', ps: [], hid: 0, up: '', id: '' }); let S = zero(), by = kept('thw') || '', busy = 0;
@@ -15,7 +15,7 @@ const one = (p, r, last, page) => {
 };
 const set = (p, page) => { const k = kids(p); return `<div class="twt">${one(p, 0, !k.length, page)}${k.map((x, i) => one(x, 1, i === k.length - 1, page)).join('')}</div>`; };
 /* 쓰는 칸 */
-const bar = () => { const up = S.up && post(S.up), old = S.id && post(S.id); return `${faces(who())}${up || old ? `<p class="thn"><span>${old ? '고치는 중' : esc(person(up.by).n) + ' 글에 이어 쓰기'}</span>${ib('th-x', 'x', '그만두기')}</p>` : ''}<textarea rows="2" maxlength="${MAX}" placeholder="${up ? '이어서 한마디' : '지금 무슨 생각을 하고 있나요?'}" aria-label="스레드 쓰기">${esc(S.tx)}</textarea>${S.ps.length ? `<div class="thp">${S.ps.map((x, i) => `<span><img alt="" data-pic="${esc(x)}" data-small><button type="button" data-rm="${i}" aria-label="사진 빼기">${ic('x')}</button></span>`).join('')}</div>` : ''}<div class="ibs">${ib('th-p', 'image', '사진 넣기', S.ps.length >= PICS ? ' disabled' : '')}${ib('th-v', S.hid ? 'me' : 'eye', S.hid ? '나만 보기' : '모두 보기', ` aria-pressed="${!!S.hid}"`)}<span class="vl">${S.hid ? '나만' : '모두'}</span>${ib('th-go', 'go', old ? '저장' : '올리기', S.tx.trim() || S.ps.length ? '' : ' disabled')}</div>`; };
+const bar = () => { const up = S.up && post(S.up), old = S.id && post(S.id); return `${faces(who())}${up || old ? `<p class="thn"><span>${old ? '고치는 중' : esc(person(up.by).n) + ' 글에 이어 쓰기'}</span>${ib('th-x', 'x', '그만두기')}</p>` : ''}<textarea rows="2" maxlength="${MAX}" placeholder="${up ? '이어서 한마디' : '지금 무슨 생각을 하고 있나요?&#10;(번역은 괄호로)'}" aria-label="스레드 쓰기">${esc(S.tx)}</textarea>${S.ps.length ? `<div class="thp">${S.ps.map((x, i) => `<span><img alt="" data-pic="${esc(x)}" data-small><button type="button" data-rm="${i}" aria-label="사진 빼기">${ic('x')}</button></span>`).join('')}</div>` : ''}<div class="ibs">${ib('th-p', 'image', '사진 넣기', S.ps.length >= PICS ? ' disabled' : '')}${ib('th-v', S.hid ? 'me' : 'eye', S.hid ? '나만 보기' : '모두 보기', ` aria-pressed="${!!S.hid}"`)}<span class="vl">${S.hid ? '나만' : '모두'}</span>${ib('th-go', 'go', old ? '저장' : '올리기', S.tx.trim() || S.ps.length ? '' : ' disabled')}</div>`; };
 const box = () => H.db().write ? `<form class="thb g">${bar()}</form>` : '';
 const redraw = f => { const b = $('.thb', main); if (!b) return; b.innerHTML = bar(); H.X.paint(b); const t = $('textarea', b); tall(t); if (f) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } };
 const tall = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
