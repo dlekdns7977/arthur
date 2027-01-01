@@ -1,8 +1,8 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Character(cast.js) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=78';
-import * as EX from './sample.js?v=78';
-import { people } from './cast.js?v=78';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=81';
+import * as EX from './sample.js?v=81';
+import { people } from './cast.js?v=81';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['cast', 'Character'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -27,7 +27,11 @@ const row = (b, s) => {
     const id = s ? b.id + '/' + s.id : b.id, x = s || b, on = op === id;
     return `<div class="cg${s ? ' s' : ''}${x.off ? ' off' : ''}${on ? ' op' : ''}" data-id="${esc(id)}"><div class="cr"><button type="button" class="ib gp" aria-label="끌어서 옮기기"${off()}>${ic('grip')}</button><input value="${esc(x.name)}" data-f="name" maxlength="40" aria-label="메뉴 이름" enterkeyhint="done"${off()}><span class="d">${num(b, s) || ''}</span><button type="button" class="ib" data-a="eye" aria-label="${x.off ? '숨김 · 누르면 보여요' : '보임 · 누르면 숨겨요'}"${off()}>${ic(x.off ? 'eyex' : 'eye')}</button><button type="button" class="ib" data-a="op" aria-label="더 보기" aria-expanded="${on}">${ic('dots')}</button></div><div class="co"><div>${on ? panel(b, s) : ''}</div></div>${s ? '' : `<div class="cs2" data-drag="sub">${(b.sub || []).map(y => row(b, y)).join('')}</div>`}</div>`;
 };
-const menu = () => `${H.seedBtn()}<div class="sheet g"><div id="bs" data-drag="top">${bs().map(b => row(b)).join('')}</div><div class="adds"><button type="button" data-add=""${off()}>${ic('plus')}글 메뉴</button><button type="button" data-add="gal"${off()}>${ic('plus')}갤러리 메뉴</button><button type="button" data-add="htm"${off()}>${ic('plus')}HTML 메뉴</button></div></div>`;
+// 오른쪽 위 작은 메뉴 켜고 끄기: site.qoff = 끈 것 · Notice 는 위 목록의 눈과 같은 것
+const QK = [['notice', 'Notice'], ['search', 'Search'], ['tag', 'Tags'], ['banner', 'Banner'], ['guest', 'Guestbook']], qoff = () => H.db().site.qoff || [], qon = k => !qoff().includes(k) && !(k === 'notice' && (find(k) || {}).off);
+const quick = () => `<div class="sheet g" id="qks"><p class="lb">오른쪽 위 메뉴</p>${QK.map(([k, n]) => sw(k, n, qon(k), off())).join('')}</div>`;
+const quickSet = (k, y) => run((A, B) => { const b = k === 'notice' && B.boards.find(x => x.id === k), l = (B.site.qoff || []).filter(x => x !== k); if (b) { if (y) delete b.off; else b.off = 1; } else if (!y) l.push(k); if (l.length) B.site.qoff = l; else delete B.site.qoff; });
+const menu = () => `${H.seedBtn()}<div class="sheet g"><div id="bs" data-drag="top">${bs().map(b => row(b)).join('')}</div><div class="adds"><button type="button" data-add=""${off()}>${ic('plus')}글 메뉴</button><button type="button" data-add="gal"${off()}>${ic('plus')}갤러리 메뉴</button><button type="button" data-add="htm"${off()}>${ic('plus')}HTML 메뉴</button></div></div>${quick()}`;
 const order = (box, ids) => { const by = pre => (x, y) => ids.indexOf(pre + x.id) - ids.indexOf(pre + y.id); return box.dataset.drag === 'top' ? run((A, B) => { B.boards.sort(by('')); }) : edit(ids[0].split('/')[0], b => { b.sub.sort(by(b.id + '/')); }); };
 /* 이름에서 주소를 만들고, 한글 이름이면 저절로 menu-1 … */
 const slug = (name, used) => { const good = i => H.X.okBoard(i) && !used.includes(i); let id = name.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^[^a-z]+/, '').slice(0, 16) || 'menu'; if (good(id)) return id; for (let n = 1; ; n++) if (good(id + '-' + n)) return id + '-' + n; };
@@ -97,6 +101,7 @@ const paint = () => { const x = $('#sb'); if (!x) return; x.innerHTML = BODY[sel
 main.addEventListener('click', async e => {
     if (!$('.set', main)) return; const q = s => e.target.closest(s); let x;
     if (sel === 'cast' && q('#cst')) return ppl.click(e);
+    if (q('#qks')) { if (x = q('[data-t]')) { const k = x.dataset.t, y = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', y); if (!quickSet(k, y)) return paint(); if (k === 'notice') setTimeout(paint, 260); } return; }
     if (x = q('[data-m]')) {
         const m = x.dataset.m; if (m === 'bgm') return H.bgm(); if (m === 'design') { location.hash = ''; return setTimeout(H.design, 500); }
         if (m === 'exin' || m === 'exout') {
@@ -112,8 +117,8 @@ main.addEventListener('click', async e => {
             const was = D.lockOf('').base, v = await UI.ask({ title: '잠글 때 쓰는 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요. 짧은 숫자는 컴퓨터로 금방 맞힐 수 있어서, 낱말을 이어 쓰면 훨씬 안전해요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
             x.disabled = true; H.say('새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
         }
-        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=78')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=78')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=81')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=81')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }

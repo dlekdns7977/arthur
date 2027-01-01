@@ -121,7 +121,7 @@ html.wr-open, html.wr-open body { overflow: hidden; }
 .wr-ne .tx-box { padding: 6px 16px; background: var(--wr-s); color: var(--wr-o); font-size: 13.5px; line-height: 1.7; border-radius: 10px; }
 .wr-ne .tx-box + .tx-box { border-top-left-radius: 0; border-top-right-radius: 0; } .wr-ne .tx-box:has(+ .tx-box) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .wr-ne .raw { padding: 2px 10px; border-radius: 8px; background: var(--wr-s); font-size: .93em; }
-.wr-ne .k-nar { font-style: italic; } .wr.wr-up .wr-ne .k-nar { font-style: normal; }
+.wr-ne .k-nar { font-style: italic; letter-spacing: -.032em; word-spacing: -.035em; } .wr.wr-up .wr-ne .k-nar { font-style: normal; letter-spacing: normal; word-spacing: normal; }
 .wr-ne .k-say { color: var(--c); font-weight: 700; } .wr-ne .k-say[data-n]::before { content: attr(data-n); display: block; font-size: 12px; line-height: 1.5; opacity: .85; }
 .wr-ne .k-dl::before { content: attr(data-n) ' | '; font-weight: 700; }
 .wr-ne .k-tr { font-size: var(--trz, calc(1em - 1px)); font-weight: 700; color: var(--c); min-height: 1.85em; } .wr-ne .k-tr::before { content: '('; } .wr-ne .k-tr::after { content: ')'; } .wr-ne .ne-card .tx-dl { margin: 0; }

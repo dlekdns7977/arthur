@@ -1,6 +1,6 @@
 /* 되돌리기 기록 하나가 무엇이었는지 짧은 말로: told(전, 후) = 형광펜 · 글 고치기 … (전 · 후 = data.js cut() 글자) */
 const MK = { b: '굵게', i: '기울임', u: '밑줄', s: '취소선', hl: '형광펜', fg: '글자색' };
-const SITE = { title: '블로그 이름', named: '블로그 이름', sub: '소개', look: '디자인', view: '보기 설정', songs: '노래 목록', lists: '노래 목록', bgm: '음악 설정', icon: '아이콘', rec: 'Home 글 고르기', lki: '잠긴 글 대표 사진', lkt: '잠긴 글 문구', bnr: '배너', cast: '캐릭터 설정', wr: '글쓰기 기본 설정', duo: 'Profile', prm: 'Prompt' };
+const SITE = { title: '블로그 이름', named: '블로그 이름', sub: '소개', look: '디자인', view: '보기 설정', songs: '노래 목록', lists: '노래 목록', bgm: '음악 설정', icon: '아이콘', rec: 'Home 글 고르기', lki: '잠긴 글 대표 사진', lkt: '잠긴 글 문구', bnr: '배너', cast: '캐릭터 설정', wr: '글쓰기 기본 설정', qoff: '오른쪽 위 메뉴', duo: 'Profile', prm: 'Prompt' };
 const POST = [['mk', 0], ['hr', '하트'], ['pin', '고정'], ['v', '보기 설정'], ['f', '글 고치기'], ['title', '글 고치기'], ['own', '공개 설정'], ['lk', '공개 설정'], ['board', '카테고리 옮기기'], ['sub', '카테고리 옮기기'], ['tags', '태그'], ['date', '날짜'], ['img', '대표 사진'], ['al', '사진 묶음'], ['al1', '사진 묶음']];
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), cutTo = t => { const a = [...String(t || '')]; return a.length > 14 ? a.slice(0, 14).join('') + '…' : a.join(''); };
 const rows = ([, , A, B, , lk]) => new Map([...A.map(p => [p, 0]), ...B.map(p => [p, 1])].map(([p, own]) => [p.id, { ...p, own, mk: p.mk || lk.x && lk.x[p.id] && lk.x[p.id].mk || [] }]));

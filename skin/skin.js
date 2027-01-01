@@ -1,16 +1,16 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=78';
-import { tools } from './post.js?v=78';
-import { setting, SEED } from './set.js?v=78';
-import { music } from './bgm.js?v=78';
-import { picker } from './pick.js?v=78';
-import { prof2 } from './sample.js?v=78';
-import { duo, ID } from './duo.js?v=78';
-import { prm, PID } from './prm.js?v=78';
-import { banner } from './bnr.js?v=78';
-import { face } from '../engine/card.js?v=78';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=81';
+import { tools } from './post.js?v=81';
+import { setting, SEED } from './set.js?v=81';
+import { music } from './bgm.js?v=81';
+import { picker } from './pick.js?v=81';
+import { prof2 } from './sample.js?v=81';
+import { duo, ID } from './duo.js?v=81';
+import { prm, PID } from './prm.js?v=81';
+import { banner } from './bnr.js?v=81';
+import { face } from '../engine/card.js?v=81';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -57,13 +57,13 @@ const words = () => db.posts.filter(p => !p.ph), gals = () => cats.filter(c => c
 /* ── 메뉴 (하위는 접힌 게 기본 · 이름을 누르면 펴짐) ── */
 const opened = new Set();
 const drawMenu = () => {
-    let i = 0; const st = () => `style="--i:${i++}"`, q = $('#q'), qv = q ? q.value : '', nt = cats.find(c => c.id === 'notice' && !c.off);   // 공지 · 검색 · 배너 · 방명록 = 오른쪽 위 작은 글자 (.qk)
+    let i = 0; const st = () => `style="--i:${i++}"`, q = $('#q'), qv = q ? q.value : '', nt = cat('notice'), on = k => !(site().qoff || []).includes(k) && !(k === 'notice' && nt && nt.off);   // on = Setting 에서 안 끈 것 · 공지 · 검색 · 배너 · 방명록 = 오른쪽 위 작은 글자 (.qk)
     $('.in', menu).innerHTML = cats.filter(c => !c.off && c.id !== 'notice').map(c => {
         const a = `<a class="row st" ${st()} href="#${c.id === 'home' ? '' : esc(c.id)}" data-id="${esc(c.id)}"${c.sub ? ` aria-expanded="${opened.has(c.id)}"` : ''}><span>${mix(c.n)}</span></a>`;
         return c.sub ? `<div class="pair ${opened.has(c.id) ? 'open' : 'shut'}">${a}<div class="fold"><div>${[{ id: c.id, n: 'All' }, ...c.sub].map((s, j) => `<a class="row sub" style="--j:${j}" href="#${esc(s.id)}" data-id="${esc(s.id)}"><span>${mix(s.n)}</span></a>`).join('')}</div></div></div>` : a;
     }).join('') + `<div class="ft"><div class="own st" ${st()}><button type="button" data-key aria-label="${db.owner ? '로그아웃' : '로그인'}">${ic(db.owner ? 'out' : 'key')}</button>${db.owner ? '<span class="ol">' + (db.write ? '<a href="#write">Write</a><button type="button" data-design>Design</button>' : '') + (db.posts.some(p => (p.mk || []).some(m => /^hl:/.test(m.k))) ? '<a href="#marks">Marks</a>' : '') + '<a href="#manage">Setting</a><button type="button" data-lock>Lock</button></span>' : ''}</div></div>
-<div class="qk">${nt || db.write ? `<a href="#${PK.duo ? ID : 'notice'}" data-id="notice"><span>${mix(nt ? nt.n : 'Notice')}</span></a>` : ''}<form class="find"><input id="q" type="text" enterkeyhint="search" aria-label="글 찾기" placeholder="Search" autocomplete="off"></form>${db.posts.some(p => p.tags && p.tags.length && !isH(p)) ? '<a href="#tag" data-id="tag">Tags</a>' : ''}<a href="#banner" data-id="banner">Banner</a><a href="#guest" data-id="guest">Guestbook</a></div>`;
-    $('#q').value = qv; mark(now.menu);
+<div class="qk">${on('notice') && (nt || db.write) ? `<a href="#${PK.duo ? ID : 'notice'}" data-id="notice"><span>${mix(nt ? nt.n : 'Notice')}</span></a>` : ''}${on('search') ? '<form class="find"><input id="q" type="text" enterkeyhint="search" aria-label="글 찾기" placeholder="Search" autocomplete="off"></form>' : ''}${on('tag') && db.posts.some(p => p.tags && p.tags.length && !isH(p)) ? '<a href="#tag" data-id="tag">Tags</a>' : ''}${on('banner') ? '<a href="#banner" data-id="banner">Banner</a>' : ''}${on('guest') ? '<a href="#guest" data-id="guest">Guestbook</a>' : ''}</div>`;
+    if (on('search')) $('#q').value = qv; mark(now.menu);
 };
 const mark = id => $$('.row,.qk a', menu).forEach(r => { if (noir(id)) id = 'notice'; const y = r.dataset.id === id; r.classList.toggle('on', y); y ? r.setAttribute('aria-current', 'page') : r.removeAttribute('aria-current'); });
 const openMenu = y => { B.classList.toggle('menu', y); const b = $('#mbtn'); b.setAttribute('aria-expanded', y); b.setAttribute('aria-label', y ? '메뉴 닫기' : '메뉴 열기'); document.documentElement.style.overflow = y ? 'hidden' : ''; if (phone()) menu.inert = !y; if (y) mark(now.menu); };
