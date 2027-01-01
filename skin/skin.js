@@ -1,16 +1,16 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=76';
-import { tools } from './post.js?v=76';
-import { setting, SEED } from './set.js?v=76';
-import { music } from './bgm.js?v=76';
-import { picker } from './pick.js?v=76';
-import { prof2 } from './sample.js?v=76';
-import { duo, ID } from './duo.js?v=76';
-import { prm, PID } from './prm.js?v=76';
-import { banner } from './bnr.js?v=76';
-import { face } from '../engine/card.js?v=76';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, fillR } from './kit.js?v=77';
+import { tools } from './post.js?v=77';
+import { setting, SEED } from './set.js?v=77';
+import { music } from './bgm.js?v=77';
+import { picker } from './pick.js?v=77';
+import { prof2 } from './sample.js?v=77';
+import { duo, ID } from './duo.js?v=77';
+import { prm, PID } from './prm.js?v=77';
+import { banner } from './bnr.js?v=77';
+import { face } from '../engine/card.js?v=77';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -34,7 +34,7 @@ const main = $('#main'), menu = $('#menu'), view = $('#view'), dlg = $('#big');
 const sym = k => PK.sym[k] ? `<svg class="s" viewBox="0 0 48 48" aria-hidden="true">${PK.sym[k]}</svg>` : '', symOf = p => sym(SY[p.n % (SY.length || 1)]);
 let sayT; const say = (t, stay, un, bar) => { const s = $('#say'), y = bar >= 0; s.classList.toggle('bar', y); if (y) s.style.setProperty('--p', bar);   // bar = 0~1 얼마나 했는지
     s.firstChild.textContent = t; s.classList.toggle('un', !!(un && X.D.canUndo())); s.classList.add('on'); clearTimeout(sayT); if (!stay) sayT = setTimeout(hush, un ? 4200 : 2600); }, hush = () => $('#say').classList.remove('on');
-$('#say button').onclick = () => undo();
+$('#say button').onclick = () => undo(false, 1);
 const oops = e => { hush(); console.warn(e); UI.say('하지 못했어요.\n' + e.message); };
 
 /* ── 자료 ── */
@@ -275,13 +275,16 @@ const body2 = () => { const c = here(), g = $('.pgr', main); if (!c || !g) retur
 
 /* ── 되돌리기 · 저장 알림 ── */
 const undoBtns = () => db.write ? ib('u', 'undo', '되돌리기', ' data-undo="0"' + (X.D.canUndo() ? '' : ' disabled')) + ib('r', 'redo', '다시', ' data-undo="1"' + (X.D.canRedo() ? '' : ' disabled')) : '';
-async function undo(re) {
+let undone = 0;   // 되돌린 것을 저장하는 중 (그 저장 알림에는 되돌리기 단추를 안 붙임 = 잘못 눌러 줄줄이 되돌아가지 않게)
+async function undo(re, any) {   // 글 안에서는 그 글에서 한 것만 · any = 방금 알림에 뜬 것
+    const id = any || !cur ? '' : cur.id;
     try {
-        say('되돌리는 중이에요', 1); const f = cur && cur.f; if (!await X.D.undo(re)) return say(re ? '다시 할 게 없어요' : '되돌릴 게 없어요');
-        sync(); const p = cur && db.posts.find(x => x.id === cur.id); if (cur && !p) location.hash = cid(cur); else if (cur && p.f === f && p.title === $('.post h1').textContent) post.again(p); else await draw(route()); say(re ? '다시 했어요' : '되돌렸어요');
-    } catch (e) { sync(); draw(route()); oops(e); }
+        if (X.D.isPost(re, id) && !await UI.yes(re ? '글 고친 것을 다시 할까요?' : '글을 고치기 전으로 되돌릴까요?', { ok: re ? '다시' : '되돌리기' })) return;
+        say(re ? '다시 하는 중이에요' : '되돌리는 중이에요', 1); undone = 1; const f = cur && cur.f, w = await X.D.undo(re, null, id); if (!w) { undone = 0; return say(re ? '다시 할 게 없어요' : '되돌릴 게 없어요'); }
+        sync(); const p = cur && db.posts.find(x => x.id === cur.id); if (cur && !p) location.hash = cid(cur); else if (cur && p.f === f && p.title === $('.post h1').textContent) post.again(p); else await draw(route()); say((re ? '다시 했어요 · ' : '되돌렸어요 · ') + w);
+    } catch (e) { undone = 0; sync(); draw(route()); oops(e); }
 }
-addEventListener('save', e => { const { t, e: er } = e.detail; if (!db) return; if (t === 'wait') hush(); if (t === 'run' && !$('#say').classList.contains('on')) say('저장하는 중이에요', 1); fresh(); if (t === 'ok') { if (/중이에요$/.test($('#say').firstChild.textContent) || !$('#say').classList.contains('on')) say('저장했어요', 0, 1); if (now.id.startsWith('manage')) $$('.set [data-undo]').forEach(b => { b.disabled = !(b.dataset.undo === '1' ? X.D.canRedo() : X.D.canUndo()); }); } if (t === 'fail') { sync(); draw(route()); oops(er); } });
+addEventListener('save', e => { const { t, e: er } = e.detail; if (!db) return; if (t === 'wait') hush(); if (t === 'run' && !$('#say').classList.contains('on')) say('저장하는 중이에요', 1); fresh(); if (t === 'ok') { if (/중이에요$/.test($('#say').firstChild.textContent) || !$('#say').classList.contains('on')) say('저장했어요', 0, !undone); if (now.id.startsWith('manage')) $$('.set [data-undo]').forEach(b => { b.disabled = !(b.dataset.undo === '1' ? X.D.canRedo() : X.D.canUndo()); }); } if (t === 'ok' || t === 'fail') undone = 0; if (t === 'fail') { sync(); draw(route()); oops(er); } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && db && db.write && !e.target.closest('input,textarea,[contenteditable]') && !$('.wr')) { e.preventDefault(); undo(e.shiftKey); } });
 /* ── 글 여러 개: 지우기 · 옮기기 · 공개 바꾸기 ── */
 const kill = async (ids, then) => { if (!await UI.yes((ids.length > 1 ? ids.length + '개를' : '이것을') + ' 지울까요?\n휴지통에서 30일 동안 되살릴 수 있어요', { danger: 1, ok: '지우기' })) return; say('지우는 중이에요', 1); try { await X.D.remove(ids); sync(); then(); say('휴지통으로 옮겼어요', 0, 1); } catch (e) { oops(e); } };

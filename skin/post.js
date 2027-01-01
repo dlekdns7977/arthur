@@ -1,9 +1,9 @@
 /* 글 화면 도구: 머리의 작은 단추 · 보기 설정(이 글만 / 기본) · 꾸미기 줄(글을 고르면 뜸) · 꾸민 곳 그리기
    보기 설정 = 주인: 기본은 site.view, 이 글만은 글 줄의 v → 방문자에게도 · 방문자: 이 기기에만 (ar_vw)
    꾸민 곳 = 글 줄의 mk (engine/marks.js) */
-import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=76';
-import * as M from '../engine/marks.js?v=76';
-import { area, beside } from '../engine/beside.js?v=76';
+import { esc, $, $$, ic, ib, strip, pushed, pan, head, seg, rng, fillR, keep, kept, phone } from './kit.js?v=77';
+import * as M from '../engine/marks.js?v=77';
+import { area, beside } from '../engine/beside.js?v=77';
 const DEF = { f: 'ko', s: 15.5, t: '', l: 2.05, k: -.01, p: 1.35, w: 0, a: 'left', d: 'n', c: '' };
 const ROW = [['s', '크기', 12, 22, .5, v => v + 'px'], ['l', '줄 간격', 1.4, 2.8, .05, v => (+v).toFixed(2)], ['k', '자간', -.06, .12, .01, v => Math.round(v * 100)], ['p', '문단 사이', 0, 3, .05, v => (+v).toFixed(2)], ['w', '양옆 여백', 0, 40, 1, v => v]];
 const INK = ['', '#1f1e1b', '#5d5a54', '#6b5b4a', '#4d5b66', '#5a6650'], HL = ['#f0cd62', '#a9cfe6', '#f2b8bf', '#bcd6a5', '#cfc0e6', '#f4c08f'], FG = ['#c0392b', '#c26a1b', '#a88a1f', '#4f7f4a', '#3f7fae', '#7a5ea8'];
@@ -65,7 +65,7 @@ const letter = (k, t, n) => `<button type="button" class="ib t" data-m="${k}" ar
 const drawBar = () => {
     const l = open === 'hl' ? HL : FG;
     P.innerHTML = (open ? `<div class="cs">${l.map(c => `<button type="button" data-c="${c}" aria-label="${c}" aria-pressed="${last[open] === c}" style="--c:${c}"></button>`).join('')}<label class="own" aria-label="다른 색"><input type="color" value="${last[open]}">${ic('plus')}</label></div>` : '') +
-        `<div class="ibs">${letter('b', '<b>B</b>', '굵게')}${letter('i', '<i>I</i>', '기울임')}${letter('u', '<u>U</u>', '밑줄')}${letter('s', '<s>S</s>', '취소선')}${letter('hl', `<span class="hl" style="--c:${last.hl}">가</span>`, '형광펜')}${letter('fg', `<span class="fg" style="--c:${last.fg}">A</span>`, '글자 색')}${ib('rub', 'rub', '지우개')}${ib('undo', 'undo', '되돌리기', D.canUndo() ? '' : ' disabled')}${ib('redo', 'redo', '다시', D.canRedo() ? '' : ' disabled')}${pinned ? ib('ok', 'ok', '꾸미기 끝') : ''}</div>`;
+        `<div class="ibs">${letter('b', '<b>B</b>', '굵게')}${letter('i', '<i>I</i>', '기울임')}${letter('u', '<u>U</u>', '밑줄')}${letter('s', '<s>S</s>', '취소선')}${letter('hl', `<span class="hl" style="--c:${last.hl}">가</span>`, '형광펜')}${letter('fg', `<span class="fg" style="--c:${last.fg}">A</span>`, '글자 색')}${ib('rub', 'rub', '지우개')}${ib('undo', 'undo', '되돌리기', D.canUndo((H.cur() || {}).id) ? '' : ' disabled')}${ib('redo', 'redo', '다시', D.canRedo((H.cur() || {}).id) ? '' : ' disabled')}${pinned ? ib('ok', 'ok', '꾸미기 끝') : ''}</div>`;
 };
 const show = y => { if (y) drawBar(); else open = ''; P.classList.toggle('on', y); P.inert = !y; document.body.classList.toggle('pen', y); if (y) place(); };
 const pinBar = y => { pinned = y; pushed($$('[data-a=brush]'), () => y); show(y || !!spot); if (y && !spot) H.say(phone() ? '글을 꾹 눌러서 꾸밀 곳을 골라요' : '꾸밀 글을 끌어서 골라요'); };

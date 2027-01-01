@@ -11,10 +11,11 @@
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=76';
-import * as L from './lock.js?v=76';
-import * as R from './repo.js?v=76';
-import { PACK } from '../skin/pack.js?v=76';
+import { REPO } from './config.js?v=77';
+import * as L from './lock.js?v=77';
+import * as R from './repo.js?v=77';
+import { told } from './told.js?v=77';
+import { PACK } from '../skin/pack.js?v=77';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -133,8 +134,8 @@ async function raw(fn, busy, step) {
     for (const q of Q) try { local(q); } catch (e) { console.warn(e); }   // 저장하는 사이에 고친 것
     return c && { ...c, files: ps };
 }
-export async function change(fn, busy, past, step) {   // past === 0 = 되돌리기에 안 남김
-    await flush(); const was = snap(), c = await raw(fn, busy, step); if (c && past !== 0) push({ a: was, b: snap(), ...c });
+export async function change(fn, busy, past, step) {   // past === 0 = 되돌리기에 안 남김 · 글자 = 이름표(tag)
+    await flush(); const was = snap(), c = await raw(fn, busy, step); if (c && past !== 0) push({ a: was, b: snap(), tag: past, ...c });
 }
 
 /* ---------- 화면 먼저, 저장은 뒤에서: quick(fn(A, B)) = 목록만 고치는 것 (본문 파일 없음) · 잠깐 모았다가 커밋 하나 · 'save' 이벤트 { t: wait 고침 · run 저장 중 · ok · fail } ---------- */
@@ -156,15 +157,35 @@ export async function flush() {
 addEventListener('beforeunload', e => { if (waiting()) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
-/* ---------- 되돌리기 · 다시 (이 창에서 한 것만 · 새로고침하면 비움) ---------- */
+/* ---------- 되돌리기 · 다시 (이 창에서 한 것만 · 새로고침하면 비움) ----------
+   기록 하나 = 전(a) · 후(b) → 그때 달라진 칸만 되돌림 (그 뒤에 다른 것을 고쳤어도 됨) · id 를 주면 그 글에서 한 것만 */
 const PAST = [], NEXT = [], cut = (A, B) => JSON.stringify([B.site, B.boards, A.posts, B.posts, B.trash, B.lk || {}]), snap = () => cut(S.A, S.B);
 const push = h => { if (h.a === h.b) return; PAST.push(h); NEXT.length = 0; if (PAST.length > 25) PAST.shift(); };
-export const canUndo = () => !!PAST.length, canRedo = () => !!NEXT.length;
-export async function undo(redo, busy) {
-    await (run || 0); const [from, to] = redo ? [NEXT, PAST] : [PAST, NEXT], h = from[from.length - 1]; if (!h) return false;
-    const [now, want] = redo ? [h.a, h.b] : [h.b, h.a], put = (A, B) => { if (cut(A, B) !== now) throw halt('그 사이에 다른 곳에서 바뀌어서 되돌릴 수 없어요'); [B.site, B.boards, A.posts, B.posts, B.trash, B.lk] = JSON.parse(want); };
-    try { if (!h.files) quick(put, 0); else await change(async (A, B, files) => { put(A, B); for (const p of h.files) files[p] = await R.read(REPO, p, redo ? h.sha : h.parent); }, busy, 0); } catch (e) { PAST.length = NEXT.length = 0; throw e; }
-    from.pop(); to.push(h); return true;
+const cells = t => {   // 칸으로 나눔: s 설정 · b 메뉴 · p 글 · t 휴지통 · k 잠금 · x 잠긴 글에서 가려 둔 것
+    const [site, boards, pa, pb, trash, lk] = typeof t === 'string' ? JSON.parse(t) : t, m = new Map([['b', boards]]);
+    for (const k in site) m.set('s ' + k, site[k]); pa.forEach(p => m.set('p ' + p.id, [0, p])); pb.forEach(p => m.set('p ' + p.id, [1, p])); trash.forEach(x => m.set('t ' + x.p.id, x));
+    for (const k in lk) if (k !== 'x') m.set('k ' + k, lk[k]); for (const k in lk.x || {}) m.set('x ' + k, lk.x[k]); return m;
+};
+const diff = h => { if (h.d && h.db === h.b) return h.d; const a = cells(h.a), b = cells(h.b); h.db = h.b; return h.d = [...new Set([...a.keys(), ...b.keys()])].map(k => [k, a.get(k), b.get(k)]).filter(([, x, y]) => JSON.stringify(x) !== JSON.stringify(y)); };
+const last = (l, id) => {   // 여러 글을 한꺼번에 고친 기록은 글 안에서 안 되돌림 (그 앞의 것도 순서가 꼬이니 멈춤)
+    const me = ([k]) => k === 'p ' + id || k === 'x ' + id;
+    for (let i = l.length; i--;) { const d = id ? diff(l[i]) : []; if (d.every(me)) return l[i]; if (d.some(me)) return null; } return null;
+};
+const putCell = (A, B, k, v) => {
+    const t = k[0], id = k.slice(2), del = v === undefined; if (t === 'b') { B.boards = clone(v); return; }
+    const o = t === 's' ? B.site : t === 'k' ? B.lk = B.lk || {} : t === 'x' ? (B.lk = B.lk || {}).x = B.lk.x || {} : 0; if (o) { if (del) delete o[id]; else o[id] = clone(v); return; }
+    if (t === 't') { const i = B.trash.findIndex(x => x.p.id === id); if (i >= 0) B.trash.splice(i, 1); if (!del) B.trash.push(clone(v)); return; }
+    const to = del ? null : v[0] ? B.posts : A.posts, i = to ? to.findIndex(p => p.id === id) : -1; if (i >= 0) { to[i] = clone(v[1]); return; } pull(A.posts, id); pull(B.posts, id); if (to) to.push(clone(v[1]));
+};
+export const canUndo = id => !!last(PAST, id), canRedo = id => !!last(NEXT, id), isPost = (redo, id) => (last(redo ? NEXT : PAST, id) || {}).tag === 'post';
+export async function undo(redo, busy, id) {
+    await (run || 0); const [from, to] = redo ? [NEXT, PAST] : [PAST, NEXT], h = last(from, id); if (!h) return false;
+    const d = diff(h).map(([k, x, y]) => redo ? [k, x, y] : [k, y, x]), put = (A, B) => {
+        const c = cells([B.site, B.boards, A.posts, B.posts, B.trash, B.lk || {}]); if (d.some(([k, now]) => JSON.stringify(c.get(k)) !== JSON.stringify(now))) throw halt('그 사이에 다른 곳에서 바뀌어서 되돌릴 수 없어요');
+        for (const [k, , want] of d) putCell(A, B, k, want);
+    };
+    try { if (!h.files) quick(put, 0); else await change(async (A, B, files) => { put(A, B); for (const p of h.files) files[p] = await R.read(REPO, p, redo ? h.sha : h.parent); }, busy, 0); } catch (e) { from.splice(from.indexOf(h), 1); throw e; }
+    from.splice(from.indexOf(h), 1); to.push(h); return told(h.a, h.b);
 }
 const pull = (l, id) => { const i = l.findIndex(p => p.id === id); return i < 0 ? null : l.splice(i, 1)[0]; };
 const later = p => p.at && new Date(p.at) > new Date(), tidy = p => { for (const k in p) if (p[k] === '' || p[k] === false || p[k] == null || Array.isArray(p[k]) && !p[k].length) delete p[k]; return p; };
@@ -182,7 +203,7 @@ export async function publish(e, text, board, busy) {
         const p = tidy({ ...old, id, n: old ? old.n : ++B.seq, f, board: e.board, sub: e.sub, title: e.title, summary: e.summary, x: e.x, ai: e.ai ? 1 : 0, cd: e.cd, date: e.date, tags: e.tags, img: e.img, pin: e.pin ? 1 : 0, hidden: e.hidden ? 1 : 0, at: own ? e.at : '', mk: (extra(B, id) || old || {}).mk, lk: '' });
         const x = B.lk && B.lk.x; if (x) delete x[id]; if (lk) hideAway(B, p, e.pw || '');
         (own ? B : A).posts.push(p); files[at(own, f)] = await L.sealJson(own ? S.b : S.a, lk ? await shut(B, p, body) : body);
-    }, busy);
+    }, busy, 'post'); if (!e.id) PAST.length = NEXT.length = 0;   // 새로 올린 글은 되돌리기로 사라지지 않음 (지우기 = 휴지통으로만)
     BODY.set(f, Promise.resolve(body)); return id;
 }
 /* 잠긴 글 */

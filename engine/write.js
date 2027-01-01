@@ -299,7 +299,7 @@
         async function setRich(on) {
             var me = W; if (on === !!E) return face();
             if (!on) { sync(); shutLive(); ta.hidden = false; face(); grow(); return; }
-            var M; try { M = await import(ENG + 'write-live.js?v=76'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
+            var M; try { M = await import(ENG + 'write-live.js?v=77'); } catch (er) { console.error('[write]', er); if (W === me) { face(); grow(); state('보면서 쓰기를 못 불러왔어요 · 마크다운으로 써 주세요', 'err'); } return; }
             if (W !== me || E || S.html) return;
             rich.hidden = false; ta.hidden = true;
             E = M.open({ box: rich, wr: W, src: ta.value, talk: function () { return S.talk; }, hist: hist, chars: function () { return S.chars; }, img: C.imgUrl, people: folk, casted: function () { if (!S.talk) setTalk(true, 1); }, note: function (t) { state(t, 'dirty'); }, change: function () { clearTimeout(syncT); syncT = setTimeout(sync, 120); }, items: ITEMS, pick: pickItem,
@@ -417,7 +417,7 @@
                 dirty = false; off(); C.back(nid);
             } catch (er) {
                 console.error('[write]', er); saving = false; W.classList.remove('busy');
-                state('발행 못 했어요 · ' + er.message, 'err');
+                state('발행 못 했어요 · ' + er.message, 'err'); await saveDraft(1).catch(function () {}); UI.say('글을 올리지 못했어요.\n' + er.message + '\n\n쓴 글은 임시저장 목록에 남겨 뒀어요.');
             }
         }
 

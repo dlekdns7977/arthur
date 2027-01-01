@@ -1,0 +1,30 @@
+/* 되돌리기: 글 안에서는 그 글에서 한 것만 · 올린 글은 안 사라짐 · 무엇을 되돌렸는지 알림 · 발행 실패 안내 · 새 코드로 새로고침: node .github/tests/undo.js [스크린샷 폴더] */
+const { born, SITE, F, ok, device, dress, said, shot, end, errs } = require('./fake');
+(async () => {
+    const P = await device({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }); await born(P); dress(); await P.goto(SITE); await P.reload(); await P.waitForSelector('#main .hero');
+    const open = async t => { await P.evaluate(t => import('./engine/data.js' + new URL(document.querySelector('script[src*="app.js"]').src).search).then(D => { const p = D.db().posts.find(p => p.title === t); location.hash = '#' + p.board + '/' + p.n; }), t); await P.waitForFunction(t => document.querySelector('.post h1') && document.querySelector('.post h1').textContent === t, t); await P.waitForSelector('#body p'); await P.waitForTimeout(700); };
+    const write = async (t, b) => { await P.goto(SITE + '#write'); await P.waitForSelector('.wr-ne'); await P.fill('.wr-title', t); await P.click('.wr-ne'); await P.keyboard.type(b); await P.click('.wr-pub'); };
+    const pick = (a, b) => P.evaluate(([a, b]) => { const w = document.createTreeWalker(document.querySelector('#body p'), 4); let n = w.nextNode(), x; while ((x = w.nextNode())) n = x; const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }, [a, b]);
+    const done = () => P.waitForFunction(() => import('./engine/data.js' + new URL(document.querySelector('script[src*="app.js"]').src).search).then(D => !D.waiting())), mk = () => P.$$eval('#body [data-mk]', l => l.length), off = a => P.$eval(`#pen [data-a=${a}]`, b => b.disabled);
+    const mark = async m => { await pick(0, 4); await P.waitForSelector('#pen.on'); await P.waitForTimeout(350); await P.click(`#pen [data-m=${m}]`); await P.waitForTimeout(300); };
+    const titles = () => P.evaluate(() => import('./engine/data.js' + new URL(document.querySelector('script[src*="app.js"]').src).search).then(D => D.db().posts.map(p => p.title).sort().join()));
+
+    console.log('글 안에서'); for (const t of ['가', '나']) { await write(t, t + ' 글 본문이 여기 길게 있어요'); await P.waitForSelector('.wr', { state: 'detached' }); await P.waitForSelector('#body p'); await P.waitForTimeout(500); }
+    await pick(0, 4); await P.waitForSelector('#pen.on'); await P.waitForTimeout(300); ok(await off('undo'), '방금 올린 글은 되돌리기 단추가 꺼져 있음');
+    await open('가'); await mark('b'); await open('나'); await mark('hl'); await done(); await open('가'); ok(await mk() === 1, '두 글에 하나씩 꾸밈');
+    await pick(3, 6); await P.waitForSelector('#pen.on'); await P.waitForTimeout(350); await P.click('#pen [data-a=undo]'); await said(P, '되돌렸어요 · 굵게'); await shot(P, 'u-say'); ok(1, '무엇을 되돌렸는지 알림'); ok(await mk() === 0, '이 글의 것이 되돌아감'); await done(); await P.waitForTimeout(300);
+    ok(!await P.$('#say.un.on'), '되돌린 뒤 알림에는 또 되돌리기가 없음'); await open('나'); ok(await mk() === 1, '다른 글은 그대로'); await open('가');
+    await pick(3, 6); await P.waitForSelector('#pen.on'); await P.waitForTimeout(350); ok(await off('undo') && !await off('redo'), '이 글에서 더 되돌릴 것 없음 · 다시는 됨'); await P.click('#pen [data-a=redo]'); await said(P, '다시 했어요 · 굵게'); ok(await mk() === 1, '다시'); await done(); await P.evaluate(() => getSelection().removeAllRanges());
+    await P.keyboard.press('Control+z'); await said(P, '되돌렸어요 · 굵게'); await done(); await P.keyboard.press('Control+z'); await P.waitForTimeout(500); ok(await mk() === 0 && await titles() === '가,나', '끝까지 눌러도 글이 안 사라짐');
+    await P.waitForTimeout(4500); await P.reload(); await P.waitForSelector('#body p'); await P.waitForTimeout(600); ok(await mk() === 0, '새로 열어도 저장돼 있음'); await open('나'); ok(await mk() === 1, '다른 글 것도 저장돼 있음');
+
+    console.log('글 고치기 · 지우기'); await P.click('.pb0 a[href^="#edit"]'); await P.waitForSelector('.wr-ne'); await P.fill('.wr-title', '나2'); await P.click('.wr-pub'); await P.waitForSelector('.wr', { state: 'detached' }); await P.waitForFunction(() => document.querySelector('.post h1').textContent === '나2'); await P.waitForTimeout(700);
+    await P.keyboard.press('Control+z'); await P.waitForSelector('.cv-ask .ok'); await shot(P, 'u-ask'); await P.waitForTimeout(300); await P.click('.cv-ask .ok'); await said(P, '되돌렸어요 · 글 고치기'); ok(await titles() === '가,나', '고친 글은 물어보고 되돌림'); await done(); await P.waitForSelector('#body p'); ok(/나 글 본문/.test(await P.textContent('#body')), '본문도 돌아옴');
+    await P.waitForTimeout(3200); await P.click('.pb0 [data-a=del]').catch(async () => { await P.evaluate(() => document.querySelector('.pb0 button:last-child').click()); }); await P.waitForSelector('.cv-ask .ok'); await P.waitForTimeout(300); await P.click('.cv-ask .ok'); await said(P, '휴지통으로'); await P.click('#say button'); await said(P, '글 지우기 「나」'); ok(await titles() === '가,나', '지운 글은 알림에서 되돌림');
+
+    console.log('발행'); await done(); await P.waitForTimeout(500); F.noNew = 'arthur'; await write('다', '다 글'); await P.waitForSelector('.cv-ask'); await P.waitForTimeout(400); await shot(P, 'u-fail'); ok(/올리지 못했어요/.test(await P.textContent('.cv-ask')), '못 올리면 창으로 알림'); await P.click('.cv-ask .ok'); ok(await P.$('.wr'), '쓰던 글은 그대로'); F.noNew = 0; for (let i = errs.length; i--;) if (/권한이 없어요/.test(errs[i])) errs.splice(i, 1);   // 일부러 막은 것
+    await P.waitForTimeout(400); await P.click('.wr-pub'); await P.waitForSelector('.wr', { state: 'detached' }); await P.waitForTimeout(600); ok(await titles() === '가,나,다', '다시 누르면 올라감');
+    await P.goto(SITE); await P.waitForSelector('#main .hero'); let n = 0; await P.route(/\/arthur\/\?\d+$/, async r => { n++; await r.fulfill({ contentType: 'text/html', body: `<script type="module" src="engine/app.js?v=${1e5}"></script>` }); }); await P.evaluate(() => { window.OLD = 1; location.hash = '#write'; });
+    await P.waitForFunction(() => !window.OLD); await P.waitForSelector('.wr-ne'); ok(n >= 1, '새 코드가 올라와 있으면 새로고침하고 글쓰기를 엶 (한 번만)');
+    await end();
+})().catch(e => { console.log(' FAIL', e.message.slice(0, 600)); process.exit(1); });
