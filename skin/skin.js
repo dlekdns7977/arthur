@@ -1,20 +1,20 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=99';
-import { tools } from './post.js?v=99';
-import { setting, SEED } from './set.js?v=99';
-import { music } from './bgm.js?v=99';
-import { picker } from './pick.js?v=99';
-import { prof2, putBub } from './sample.js?v=99';
-import { rim } from '../engine/bub.js?v=99';
-import { duo, ID } from './duo.js?v=99';
-import { prm, PID } from './prm.js?v=99';
-import { banner } from './bnr.js?v=99';
-import { stickers } from './stk.js?v=99';
-import { threads } from './thr.js?v=99';
-import { talks } from './talk.js?v=99';
-import { face } from '../engine/card.js?v=99';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=104';
+import { tools } from './post.js?v=104';
+import { setting, SEED } from './set.js?v=104';
+import { music } from './bgm.js?v=104';
+import { picker } from './pick.js?v=104';
+import { prof2, putBub } from './sample.js?v=104';
+import { rim } from '../engine/bub.js?v=104';
+import { duo, ID } from './duo.js?v=104';
+import { prm, PID } from './prm.js?v=104';
+import { banner } from './bnr.js?v=104';
+import { stickers } from './stk.js?v=104';
+import { threads } from './thr.js?v=104';
+import { talks } from './talk.js?v=104';
+import { face } from '../engine/card.js?v=104';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -23,7 +23,7 @@ export const note = (t, again, v) => `<div class="card"><p>${esc(t)}</p>${again 
 const year = () => new Date().getFullYear();
 const dayS = d => { const [y, m, z] = String(d || '').split('-'); return z ? (+y === year() ? '' : y + '.') + m + '.' + z : ''; }, dayL = d => String(d || '').replace(/-/g, '.');
 const pic = (p, extra) => `<img alt="" data-pic="${esc(p.img)}" ${extra || 'data-small'}>`;
-const flag = (k, n) => ` <span class="hh s">${ic(k)}<span class="vh">${n}</span></span>`, pv = p => p.hidden ? flag('eyex', '비공개') : p.at ? flag('time', '예약') : p.lk ? flag('lock', '잠긴 글') : '', sum = p => p.summary || p.x || '';
+const flag = (k, n) => ` <span class="hh s">${ic(k)}<span class="vh">${n}</span></span>`, pv = p => p.hidden ? flag('eyex', '비공개') : p.at ? flag('time', '예약') : p.lk ? flag('lock', '잠긴 글') : '', sum = p => p.summary || (Txt.cast() && Txt.cast().who || []).reduce((t, w) => w.pn ? t.split(w.pn + ' |').join(w.n + ' |') : t, p.x || '');
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export function start(X) {
 const ink = e => { X.paint(e); two.forEach(t => t.fill(e)); }, noir = h => two.find(t => t.id === h);   // noir = Notice 안의 검은 탭
@@ -66,7 +66,9 @@ const shutC = (c, h) => c && (c.v === 'shut' ? c.id : ((c.sub || []).find(s => s
 const opened = new Set();
 const drawMenu = () => {
     let i = 0; const st = () => `style="--i:${i++}"`, q = $('#q'), qv = q ? q.value : '', nt = cat('notice'), on = k => !(site().qoff || []).includes(k) && !(k === 'notice' && nt && nt.off);   // on = Setting 에서 안 끈 것 · 공지 · 검색 · 배너 · 방명록 = 오른쪽 위 작은 글자 (.qk)
-    $('.in', menu).innerHTML = cats.filter(c => !c.off && c.id !== 'notice').map(c => {
+    const out = c => stk && stk.takes(c.id);   // 스티커로 가는 것은 이름을 뺌 (안 보이는 기기에서는 그대로)
+    $('.in', menu).innerHTML = cats.filter(c => !c.off && c.id !== 'notice' && !out(c)).map(c0 => {
+        const sub = (c0.sub || []).filter(s => !out(s)), c = { ...c0, sub: sub.length ? sub : null };
         const a = `<a class="row st" ${st()} href="#${c.id === 'home' ? '' : esc(c.id)}" data-id="${esc(c.id)}"${c.sub ? ` aria-expanded="${opened.has(c.id)}"` : ''}><span>${mix(c.n)}${vm(c)}</span></a>`;
         return c.sub ? `<div class="pair ${opened.has(c.id) ? 'open' : 'shut'}">${a}<div class="fold"><div>${[{ id: c.id, n: 'All' }, ...c.sub].map((s, j) => `<a class="row sub" style="--j:${j}" href="#${esc(s.id)}" data-id="${esc(s.id)}"><span>${mix(s.n)}${c.v ? '' : vm(s)}</span></a>`).join('')}</div></div></div>` : a;
     }).join('') + `<div class="ft"><div class="own st" ${st()}><button type="button" data-key aria-label="${db.owner ? '로그아웃' : '로그인'}">${ic(db.owner ? 'out' : 'key')}</button>${db.owner ? '<span class="ol">' + (db.write ? '<a href="#write">Write</a><button type="button" data-design>Design</button>' : '') + (db.posts.some(p => (p.mk || []).some(m => /^hl:/.test(m.k))) ? '<a href="#marks">Marks</a>' : '') + '<a href="#manage">Setting</a><button type="button" data-lock>Lock</button></span>' : ''}</div></div>
@@ -422,12 +424,15 @@ const stkTab = () => {
     const l = stk.free(), k = l.find(x => '*' + x.id === sk1) || null, pl = p => p === 'home' ? '첫 화면' : p === 'menu' ? '메뉴' : nameOf(p);
     return `<div class="skl">${l.map(x => `<button type="button" data-sk="*${esc(x.id)}" aria-pressed="${x === k}" aria-label="스티커"><img alt="" data-pic="${esc(x.i)}" data-small></button>`).join('')}<button type="button" data-sk="+" aria-label="스티커 넣기">${ic('plus')}</button></div>${k ? `<div class="ln"><span>붙일 곳</span><button type="button" class="pk1" data-sk="p">${esc(pl(k.p))}</button></div><div class="ln"><span>누르면</span><button type="button" class="pk1" data-sk="to">${k.to ? esc(nameOf(k.to)) + ' 열기' : '아무 일 없음'}</button></div><div class="sta"><button type="button" data-sk="at">자리 · 크기</button><button type="button" data-sk="i">그림 바꾸기</button><button type="button" data-sk="x">지우기</button></div>` : `<p class="lb" style="white-space:normal;margin:6px 0 0">${l.length ? '그림을 누르면 자리와 크기를 바꿀 수 있어요.' : '배경이 투명한 그림을 넣어 보세요. 첫 화면 · 메뉴 · 카테고리 어디든 붙일 수 있어요.'}</p>`}`;
 };
+const spotAt = (id, w) => { DP.close(1); stk.place(id, w, () => { openDesign(); dt = 'stk'; drawDesign(); }); };
+const calm = async () => { if (snap() === saved) return true; if (!await UI.yes('저장하지 않은 디자인은 전으로 돌아가요. 자리를 먼저 잡을까요?', { ok: '자리 잡기' })) return false; [D, ST] = JSON.parse(saved); restyle(); again(); return true; };
+const held = (id, w) => DP.on() && (calm().then(y => { if (!y) return; if (id[0] === '*') sk1 = id; spotAt(id, w); }, oops), true);   // 디자인을 연 채로 스티커를 꾹 눌렀을 때
 async function stkAct(a) {
-    const spot = () => { const k = stk.free().find(x => '*' + x.id === sk1); DP.close(1); stk.place(sk1, k.p, () => { openDesign(); dt = 'stk'; drawDesign(); }); }, redo = () => { stk.again('home'); const c = here(); if (c) stk.again(c.id); drawDesign(); };
+    const spot = () => spotAt(sk1, stk.free().find(x => '*' + x.id === sk1).p), redo = () => { stk.again('home'); const c = here(); if (c) stk.again(c.id); drawDesign(); };
     try {
         if (a[0] === '*') { sk1 = sk1 === a ? '' : a; return drawDesign(); }
         if (a === '+' || a === 'i') { const o = await stk.pick(); if (!o) return; if (a === 'i') { stk.edit(sk1, k => { delete k.o; Object.assign(k, o); }); return redo(); } const c = here(); sk1 = stk.add({ ...o, p: c ? c.id : 'home' }); if (snap() !== saved) { redo(); return say('넣었어요. 자리 · 크기를 눌러 옮겨 보세요'); } return spot(); }
-        if (a === 'at') { if (snap() !== saved && !await UI.yes('저장하지 않은 디자인은 전으로 돌아가요. 자리를 먼저 잡을까요?', { ok: '자리 잡기' })) return; if (snap() !== saved) { [D, ST] = JSON.parse(saved); restyle(); again(); } return spot(); }
+        if (a === 'at') return await calm() && spot();
         if (a === 'x') { if (!await UI.yes('이 스티커를 지울까요?', { danger: 1, ok: '지우기' })) return; stk.drop(sk1); sk1 = ''; redo(); return say('스티커를 지웠어요', 0, 1); }
         const v = await UI.ask({ title: a === 'p' ? '어디에 붙일까요?' : '누르면 어디로 갈까요?', choices: [...(a === 'p' ? [['home', '첫 화면'], ['menu', '메뉴']] : [['-', '아무 일 없음']]), ...(a === 'p' ? spotsOf().filter(x => !x[0].includes('/')) : spotsOf())] }); if (!v) return;
         stk.edit(sk1, k => { if (a === 'p') k.p = v; else if (v === '-') delete k.to; else k.to = v; }); redo();
@@ -462,7 +467,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || $('.cv-ask') || dlg
 /* ── 재 → 꽃잎 ── */
 const cv = $('#fall'), cx = cv.getContext('2d'); let bits = [], raf = 0, mode = 'ash', white = 0;
 const size = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); };
-addEventListener('resize', () => { size(); useBg(); setDot(true); menu.inert = phone() && !B.classList.contains('menu'); });
+let wk = ''; addEventListener('resize', () => { const k = [innerWidth < 600, phone()].join(); if (db && wk && k !== wk) drawMenu(); wk = k; size(); useBg(); setDot(true); menu.inert = phone() && !B.classList.contains('menu'); });
 const mote = top => ({ x: Math.random() * innerWidth, y: top ? -20 - Math.random() * 200 : Math.random() * innerHeight, r: 1.2 + Math.random() * 2.6, v: .22 + Math.random() * .5, a: Math.random() * 6.3, w: .004 + Math.random() * .012, s: Math.random() * 6.3, p: Math.random() < .34 });
 const tick = () => {
     raf = 0; cx.clearRect(0, 0, innerWidth, innerHeight); if (mode === 'petal') white = Math.min(1, white + .02);
@@ -480,7 +485,7 @@ const settle = () => { mode = 'petal'; };
 const ashes = y => { if (y) { mode = 'ash'; white = 0; bits = Array.from({ length: phone() ? 46 : 80 }, () => mote()); raf = raf || requestAnimationFrame(tick); } else if (mode === 'ash') settle(); };
 
 /* ── 시작 ── */
-const H = { X, PK, main, empty, isH, href, cname, big, flags: pv, back: backTo, where: () => { const c = here(); return c && [c.id, now.id.split('/')[1] || '']; }, seedBtn: () => seedBtn() + profBtn() + bubBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, who, move, askPw, openMenu, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
+const H = { held, X, PK, main, empty, isH, href, cname, big, flags: pv, back: backTo, where: () => { const c = here(); return c && [c.id, now.id.split('/')[1] || '']; }, seedBtn: () => seedBtn() + profBtn() + bubBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, who, move, askPw, openMenu, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
 bgm = music(H); post = tools(H); set = setting(H); pick = picker(H); bnr = banner(H); H.stk = stk = stickers(H); thr = threads(H); tk = talks(H); { const K = { db: () => db, PK, img, say, hush, oops, sync, big: l => big(l, l[0]) }; two = [PK.duo && duo(X, K), PK.prm && prm(X, K)].filter(Boolean); }
 size(); if (phone()) menu.inert = true; let first = true;
 const playScene = () => { ashes(true); let done = 0; const evs = ['pointerdown', 'wheel', 'keydown'], open = () => { if (done++) return; B.classList.remove('opening'); settle(); evs.forEach(e => removeEventListener(e, open)); }; setTimeout(open, 2900); evs.forEach(e => addEventListener(e, open, { passive: true })); };

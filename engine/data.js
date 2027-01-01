@@ -16,11 +16,11 @@
    site.stks = 디자인에서 넣은 스티커들 [{ id, … }] (skin/stk.js)
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=99';
-import * as L from './lock.js?v=99';
-import * as R from './repo.js?v=99';
-import { told } from './told.js?v=99';
-import { PACK } from '../skin/pack.js?v=99';
+import { REPO } from './config.js?v=104';
+import * as L from './lock.js?v=104';
+import * as R from './repo.js?v=104';
+import { told } from './told.js?v=104';
+import { PACK } from '../skin/pack.js?v=104';
 export const S = { cfg: null, a: null, b: null, A: null, B: null, C: new Map() };   // a · b = 열쇠, A · B = 목록 · C = 방문자가 비밀번호로 연 카테고리
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];

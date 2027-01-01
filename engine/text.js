@@ -72,11 +72,11 @@
     var DLG = /^(?:\*\*([^*|｜│]{1,40})\*\*|(\p{L}[^|｜│"“”‘’*<>:：]{0,40}?))\s*[|｜│]\s*(\S.*)$/u, TR = /^[(（]([\s\S]*)[)）]$/, QT = /^["“]/, ETC = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'];
     var cast = function () { return window.Txt.cast() || {}; };
     /* 이름 → 인물 (그대로 같은 것 먼저 · 없으면 들어 있는 것) */
-    function who(n) { var x = n.trim().toLowerCase(), l = cast().who || [], all = function (p) { return [p.n].concat(p.al || []).filter(Boolean).map(function (a) { return a.toLowerCase(); }); }; return l.find(function (p) { return all(p).indexOf(x) > -1; }) || l.find(function (p) { return all(p).some(function (a) { return a.length > 1 && x.indexOf(a) > -1; }); }); }
+    function who(n) { var x = n.trim().toLowerCase(), l = cast().who || [], all = function (p) { return [p.n, p.pn].concat(p.al || []).filter(Boolean).map(function (a) { return a.toLowerCase(); }); }; return l.find(function (p) { return all(p).indexOf(x) > -1; }) || l.find(function (p) { return all(p).some(function (a) { return a.length > 1 && x.indexOf(a) > -1; }); }); }
     var hue = function (p) { return p && /^#[0-9a-f]{6}$/i.test(p.c || '') ? p.c : ''; }, etc = function (n) { var h = 0; for (var i = 0; i < n.length; i++) h = h * 31 + n.charCodeAt(i) >>> 0; return ETC[h % ETC.length]; };
     /* 한 줄 → { n 보일 이름, c 색, t 대사, p 앞 기호 } · 이름 없는 따옴표는 다음에 (번역) 이 있을 때만 */
     function say(t, next) {
-        var m = DLG.exec(t); if (m) { var n = (m[1] || m[2]).trim(), p = who(n); return { n: n, c: hue(p) || etc(n), t: m[3], p: t.slice(0, t.length - m[3].length) }; }
+        var m = DLG.exec(t); if (m) { var n = (m[1] || m[2]).trim(), p = who(n); if (p && n === p.pn) n = p.n; return { n: n, c: hue(p) || etc(n), t: m[3], p: t.slice(0, t.length - m[3].length) }; }
         if (QT.test(t) && TR.test(next || '')) { var b = (cast().who || []).find(function (x) { return x.me; }); return { n: '', c: hue(b), t: t, p: '' }; } return null;
     }
     var after = function (L, i) { for (var j = i + 1; j < L.length; j++) if (L[j].trim()) return j; return -1; }, nextOf = function (L, i) { var j = after(L, i); return j < 0 ? '' : L[j].trim(); };
@@ -110,7 +110,10 @@
     var SPECIAL = /^(```|\+\+\+(\s|$)|-{3,}$|\*{3,}$|_{3,}$|#{1,3}(?!#)\S|#{1,3}\s|@@|!\[[^\]]*\]\([^)\s]+\)$|♪\s|>(\s|$)|\[[^:\]\n]{1,20}[:：]|[-•]\s|\*\s)/;
     var ROLE_NOW = null;
     function isSpecial(t) { return SPECIAL.test(t) || (ROLE_NOW && ROLE_NOW.test(t)); }
+    /* 대사 줄에 예전 이름(pn)으로 적힌 것은 새 이름으로 보임 (원문은 그대로) */
+    function newName(src) { var l = (cast().who || []).filter(function (p) { return p.pn && src.indexOf(p.pn) > -1; }); return l.length ? src.split('\n').map(function (s) { var m = DLG.exec(s.trim()), n = m && (m[1] || m[2]).trim(), p = m && l.find(function (q) { return q.pn === n; }); return p ? s.replace(n, p.n) : s; }).join('\n') : src; }
     function render(src, opt) {
+        src = newName(String(src || ''));
         opt = opt || {};
         var chars = opt.chars || {}, me = ['나'];
         var names = Object.keys(chars).filter(function (k) { return /^[^\s:：[\]*#>@]{1,12}$/.test(k); });

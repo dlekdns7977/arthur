@@ -1,13 +1,13 @@
 /* Setting → Character: 인물(이름 · 글 속 이름 · 색 · 사진 i(스레드 · 말풍선의 얼굴 · '' = 뺌) · 글쓰기에 늘 보임 · 이름 없는 대사 색의 주인) · 상태창(글 속 <이름표 … /> 를 그리는 HTML 틀)
    저장 = site.cast { v 2, who, z, st: [{ tag, code 고친 틀(없으면 처음 틀), off }] } · 처음 것은 모양 묶음 안 (PK.cast) */
-import { esc, $, ic, sw, unfold, pickFile, sending } from './kit.js?v=99';
-import { face } from '../engine/bub.js?v=99';
-import * as EX from './sample.js?v=99';
+import { esc, $, ic, sw, unfold, pickFile, sending } from './kit.js?v=104';
+import { face } from '../engine/bub.js?v=104';
+import * as EX from './sample.js?v=104';
 const NEW = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'], MAX = 60000;
 
 export function people(H, { run, off, r, paint }) {
 const PK = H.PK, base = () => PK.cast || { who: [], st: [], demo: {}, ex: [] }, now = () => Txt.cast(); let op = '';
-const edit = (fn, key) => run((A, B) => { const c = B.site.cast = B.site.cast || {}; if (!c.v) { c.who = H.X.cast(c, PK.cast).who.map(x => { const y = { ...x }; delete y.was; delete y.nm; return y; }); c.v = 2; } c.st = c.st || base().st.map(x => ({ tag: x.tag })); fn(c); }, key);
+const edit = (fn, key) => run((A, B) => { const c = B.site.cast = B.site.cast || {}; if (!c.v) { c.who = H.X.cast(c, PK.cast).who.map(x => { const y = { ...x }; delete y.was; delete y.nm; delete y.pn; return y; }); c.v = 2; } c.st = c.st || base().st.map(x => ({ tag: x.tag })); fn(c); }, key);
 const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disabled' : off()}>${ic(k)}<span>${n}</span></button>`, dots = (id, on) => `<button type="button" class="ib" data-a="op" aria-label="더 보기" aria-expanded="${on}">${ic('dots')}</button>`;
 const dot = (p, i) => `<label class="cdt" style="--c:${esc(Txt.hue(p) || '#8a867d')}"><input type="color" data-f="c" value="${esc(Txt.hue(p) || '#8a867d')}" aria-label="${esc(p.n || i + 1 + '번째 인물')} 색"${off()}></label>`;
 

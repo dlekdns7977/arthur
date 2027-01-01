@@ -1,15 +1,15 @@
 /* 시작 · 본문과 사진 그리기 · 글쓰기 열기 (화면은 전부 skin/skin.js) */
-import { chat } from './bub.js?v=99';
-import * as D from './data.js?v=99';
-import { card, intake } from './card.js?v=99';
-import * as K from '../skin/skin.js?v=99';
-import { paint as marks } from './marks.js?v=99';
-import { $, press, fade, ymd } from '../skin/kit.js?v=99';
+import { chat } from './bub.js?v=104';
+import * as D from './data.js?v=104';
+import { card, intake } from './card.js?v=104';
+import * as K from '../skin/skin.js?v=104';
+import { paint as marks } from './marks.js?v=104';
+import { $, press, fade, ymd } from '../skin/kit.js?v=104';
 const app = document.getElementById('app');
 const RES = ['home', 'login', 'lock', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'banner', 'all'];   // 카테고리 주소로 못 쓰는 이름
 let ui = null;
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=99');
+const own = () => import('./owner.js?v=104');
 export const parts = () => location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
 export const okBoard = s => /^[a-z][a-z0-9_-]{0,20}$/.test(s) && !RES.includes(s);
 
@@ -31,7 +31,7 @@ async function fill(x) {
 }
 function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립트는 안 돎 · 바깥 사진은 안 불러옴)
     const f = document.createElement('iframe'), cs = getComputedStyle(box); f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); f.scrolling = 'no';
-    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=99', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src.replace(/\ssrc=(["']?)(?=pic:)/g, ' data-pic=$1')}`;   // 올린 사진은 푼 다음에 (그대로 두면 브라우저가 그 주소를 먼저 열어 보려다 막힘)
+    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=104', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src.replace(/\ssrc=(["']?)(?=pic:)/g, ' data-pic=$1')}`;   // 올린 사진은 푼 다음에 (그대로 두면 브라우저가 그 주소를 먼저 열어 보려다 막힘)
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
@@ -50,7 +50,9 @@ export function mount(box, text, o) {
 /* 인물 · 상태창 = 설정에서 고친 것 (site.cast) 먼저, 없으면 처음 것 · 상태창은 고친 틀이 없으면 처음 틀 */
 const mine = (y, x) => !!y && !!y.was && y.was.includes(String(x.c).toLowerCase());   // 저장해 둔 색이 예전 기본색 그대로면 지금 기본색으로
 const oldCast = (l, d) => l.map(x => { const y = d.find(z => z.n === x.n); return y && y.b ? { ...x, b: 1, ...(mine(y, x) ? { c: y.c } : {}) } : x; }).concat(d.filter(y => y.b && !l.some(x => x.n === y.n)));   // v 없음 = 예전에 저장한 인물: 늘 보이는 사람 표시 · 새로 생긴 사람을 더함
-export const cast = (c, d) => { d = d || { who: [], st: [] }; c = c || {}; return { who: (!c.who ? d.who : c.v ? c.who.map(x => { const y = d.who.find(z => z.n === x.n); return mine(y, x) ? { ...x, c: y.c } : x; }) : oldCast(c.who, d.who)).map(x => 'i' in x ? x : { ...x, i: (d.who.find(y => y.i && y.n === x.n) || {}).i }), st: (c.st || d.st).map(x => x.code ? x : { ...x, code: (d.st.find(y => y.tag === x.tag) || {}).code }) }; };
+/* 기본 인물의 이름이 바뀌면(pn = 예전 기본 이름) 저장해 둔 것도, 글 속 대사에 적힌 것도 새 이름으로 보임 (원문은 그대로 · text.js say) */
+const renamed = (l, d) => l && l.map(x => { const y = d.find(z => z.pn && z.pn === x.n); return !y || l.some(z => z.n === y.n) ? x : { ...x, n: y.n, al: (x.al || []).filter(a => a !== y.n && a !== y.pn) }; });
+export const cast = (c, d) => { d = d || { who: [], st: [] }; c = c || {}; c = { ...c, who: renamed(c.who, d.who) }; return { who: (!c.who ? d.who : c.v ? c.who.map(x => { const y = d.who.find(z => z.n === x.n); return mine(y, x) ? { ...x, c: y.c } : x; }) : oldCast(c.who, d.who)).map(x => { const y = d.who.find(z => z.pn && z.n === x.n); return y ? { ...x, pn: y.pn } : x; }).map(x => 'i' in x ? x : { ...x, i: (d.who.find(y => y.i && y.n === x.n) || {}).i }), st: (c.st || d.st).map(x => x.code ? x : { ...x, code: (d.st.find(y => y.tag === x.tag) || {}).code }) }; };
 
 /* ---------- 글쓰기 ---------- */
 const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('글쓰기를 불러오지 못했어요')); document.head.append(s); });
@@ -69,7 +71,7 @@ async function stale() {
 export async function write(id, to) {
     if (window.Editor && Editor.isOpen()) return; if (await stale()) return; const d = view(), p = id && d.posts.find(x => x.id === id); let o = null; const at = location.hash;
     try {
-        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=99', import.meta.url).href; await Promise.all([load(new URL('write.js?v=99', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
+        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=104', import.meta.url).href; await Promise.all([load(new URL('write.js?v=104', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
         if (id && !p) throw new Error('글을 찾지 못했어요'); if (p) o = await D.body(p);
     } catch (e) { await UI.say(e.message); location.hash = p ? K.href(p).slice(1) : ''; return; }
     if (location.hash !== at || Editor.isOpen()) return; trSize();

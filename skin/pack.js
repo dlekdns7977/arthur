@@ -1,1 +1,1 @@
-export const PACK = '27e475375c7feae18c06';
+export const PACK = '8672cec7d21b3ca317e6';

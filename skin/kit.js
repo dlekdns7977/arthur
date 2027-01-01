@@ -84,7 +84,7 @@ export const slip = (box, s, was) => { $$(s, box).forEach(e => { const a = was.g
 /* 꾹 누르기 → fn(요소) · 뒤따르는 톡은 먹음 */
 export function press(box, s, fn, ok) {
     let t = 0, x = 0, y = 0, ate = 0; const off = () => { clearTimeout(t); t = 0; };
-    box.addEventListener('pointerdown', e => { const q = e.target.closest(s); off(); if (!q || e.button || ok && !ok(e)) return; x = e.clientX; y = e.clientY; t = setTimeout(() => { t = 0; ate = Date.now(); if (navigator.vibrate) navigator.vibrate(8); fn(q, e); }, 440); });
+    box.addEventListener('pointerdown', e => { const q = e.target.closest(s); off(); ate = 0; if (!q || e.button || ok && !ok(e)) return; x = e.clientX; y = e.clientY; t = setTimeout(() => { t = 0; ate = Date.now(); if (navigator.vibrate) navigator.vibrate(8); fn(q, e); }, 440); });
     box.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 9) off(); }); ['pointerup', 'pointercancel', 'scroll'].forEach(n => addEventListener(n, () => { off(); if (ate) ate = Date.now(); }, true));
     box.addEventListener('contextmenu', e => { if (e.target.closest(s) && (!ok || ok(e))) e.preventDefault(); });
     box.addEventListener('click', e => { if (ate && Date.now() - ate < 350) { ate = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);

@@ -1,9 +1,9 @@
 /* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Character(cast.js) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold, rng, fillR } from './kit.js?v=99';
-import * as EX from './sample.js?v=99';
-import { people } from './cast.js?v=99';
-import { rim, face, people as folks } from '../engine/bub.js?v=99';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold, rng, fillR } from './kit.js?v=104';
+import * as EX from './sample.js?v=104';
+import { people } from './cast.js?v=104';
+import { rim, face, people as folks } from '../engine/bub.js?v=104';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
 const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['cast', 'Character'], ['key', 'Key'], ['trash', 'Trash']];
 
@@ -28,7 +28,7 @@ const setWd = async (id, k) => {
 };
 const wdRow = (id, x) => { const k = wd(x); return `<div class="ln"><span>보기</span>${seg('wd', wdL(id).map(y => [y, WD[y][0]]), k)}</div><p class="lb wdn">${WD[k][2]}${k === 'lock' ? ` <button type="button" data-a="wpw"${off()}>비밀번호 바꾸기</button>` : ''}</p>`; };
 // 스티커 (그림 · 자리는 stk.js)
-const stRow = x => { const k = x.stk || {}; return `${sw('stk', '스티커', k.on, off())}${k.on && k.i ? `<div class="stp"><img alt="" data-pic="${esc(k.i)}" data-small style="aspect-ratio:${+k.w || 1}/${+k.h || 1}"><div><div class="ln"><span>붙일 곳</span>${seg('stw', [['home', '첫 화면'], ['menu', '메뉴'], ['both', '둘 다']], k.p || 'home')}</div><p class="lb">누르면 이 카테고리로 들어가요. 자리는 휴대폰과 컴퓨터가 따로예요.</p><div class="sta">${k.p === 'menu' ? '' : `<button type="button" data-a="sth"${off()}>첫 화면 자리</button>`}${(k.p || 'home') === 'home' ? '' : `<button type="button" data-a="stm"${off()}>메뉴 자리</button>`}<button type="button" data-a="sti"${off()}>그림 바꾸기</button></div></div></div>` : ''}`; };
+const stRow = x => { const k = x.stk || {}; return `${sw('stk', '스티커', k.on, off())}${k.on && k.i ? `<div class="stp"><img alt="" data-pic="${esc(k.i)}" data-small style="aspect-ratio:${+k.w || 1}/${+k.h || 1}"><div><div class="ln"><span>붙일 곳</span>${seg('stw', [['home', '첫 화면'], ['menu', '메뉴'], ['both', '둘 다']], k.p || 'home')}</div><p class="lb">메뉴에는 이름 대신 스티커만 나와요. 꾹 누르면 옮길 수 있고, 자리는 휴대폰과 컴퓨터가 따로예요.</p><div class="sta">${k.p === 'menu' ? '' : `<button type="button" data-a="sth"${off()}>첫 화면 자리</button>`}${(k.p || 'home') === 'home' ? '' : `<button type="button" data-a="stm"${off()}>메뉴 자리</button>`}<button type="button" data-a="sti"${off()}>그림 바꾸기</button></div></div></div>` : ''}`; };
 const stPic = async id => { try { const o = await H.stk.pick(); if (!o) return false; H.stk.edit(id, k => { delete k.o; Object.assign(k, { on: 1, ...o }); }); return true; } catch (er) { H.oops(er); return false; } };
 const KD = [['', '글', '새 글 메뉴'], ['gal', '갤러리', '새 갤러리 메뉴'], ['htm', 'HTML', '새 HTML 메뉴'], ['th', 'Thread', '새 Thread 메뉴'], ['im', 'Chat', '새 Chat 메뉴']];   // 메뉴 종류
 const act = (a, k, n, dis) => `<button type="button" data-a="${a}"${dis ? ' disabled' : off()}>${ic(k)}<span>${n}</span></button>`;
@@ -135,8 +135,8 @@ main.addEventListener('click', async e => {
             const was = D.lockOf('').base, v = await UI.ask({ title: '잠글 때 쓰는 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요. 짧은 숫자는 컴퓨터로 금방 맞힐 수 있어서, 낱말을 이어 쓰면 훨씬 안전해요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
             x.disabled = true; H.say('새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
         }
-        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=99')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=99')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=104')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=104')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }
