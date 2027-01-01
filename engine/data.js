@@ -16,11 +16,11 @@
    site.stks = 디자인에서 넣은 스티커들 [{ id, … }] (skin/stk.js)
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=105';
-import * as L from './lock.js?v=105';
-import * as R from './repo.js?v=105';
-import { told } from './told.js?v=105';
-import { PACK } from '../skin/pack.js?v=105';
+import { REPO } from './config.js?v=107';
+import * as L from './lock.js?v=107';
+import * as R from './repo.js?v=107';
+import { told } from './told.js?v=107';
+import { PACK } from '../skin/pack.js?v=107';
 export const S = { cfg: null, a: null, b: null, A: null, B: null, C: new Map() };   // a · b = 열쇠, A · B = 목록 · C = 방문자가 비밀번호로 연 카테고리
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -344,11 +344,20 @@ function bodyAt(p) {
 const NEWPIC = {}, URLS = new Map(), FULL = 900, REF = /^(?:pic|snd):(\d+)\/([0-9a-f]{20})\/([\w-]{43})$/;   // NEWPIC: 올렸지만 아직 목록에 안 적은 것
 export const pics = () => [...new Set(Object.values(NEWPIC).reverse().concat(Object.values(S.B.pics).reverse()))];
 export const bitmap = f => createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('사진을 읽지 못했어요'); });
+/* 그림 파일에서 그림 아닌 칸을 전부 뺌 (브라우저가 새로 적은 것까지) · JPG = APP · 주석 / PNG = 그림에 꼭 필요한 칸만 남김 */
+const pure = b => {
+    const out = [], v = new DataView(b.buffer, b.byteOffset, b.length); let i = 2, n = 0;
+    if (b[0] === 0x89) { out.push(b.subarray(0, 8)); for (i = 8; i + 12 <= b.length; i += n) { n = v.getUint32(i) + 12; if (/^(IHDR|PLTE|tRNS|IDAT|IEND)$/.test(String.fromCharCode(...b.subarray(i + 4, i + 8)))) out.push(b.subarray(i, i + n)); } }
+    else if (b[0] === 0xff && b[1] === 0xd8) { out.push(b.subarray(0, 2)); while (i + 4 <= b.length && b[i] === 0xff && b[i + 1] !== 0xda) { n = v.getUint16(i + 2) + 2; if (!(b[i + 1] > 0xe0 && b[i + 1] <= 0xef && b[i + 1] !== 0xee || b[i + 1] === 0xfe)) out.push(b.subarray(i, i + n)); i += n; } out.push(b.subarray(i)); }
+    else return b;
+    const z = new Uint8Array(out.reduce((a, x) => a + x.length, 0)); let p = 0; for (const x of out) { z.set(x, p); p += x.length; } return z;
+};
 async function draw(bmp, max, q) {
     const s = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
-    const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, c.width, c.height); const px = g.getImageData(0, 0, c.width, c.height).data; let clear = false; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { clear = true; break; }
+    const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, c.width, c.height); const im = g.getImageData(0, 0, c.width, c.height), px = im.data; let clear = false; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { clear = true; break; }
+    if (clear) { for (let i = 0; i < px.length; i += 4) { const a = px[i + 3]; px[i + 3] = a > 249 ? 255 : a & 252; if (px[i + 3]) { px[i] |= 1; px[i + 1] |= 1; px[i + 2] |= 1; } else px[i] = px[i + 1] = px[i + 2] = 0; } g.putImageData(im, 0, 0); }   // 투명도 · 색의 끝자리에 숨긴 AI 정보 지우기 (NovelAI · 눈에는 안 보이는 차이)
     if (!clear) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
-    const b = await new Promise(ok => c.toBlob(ok, clear ? 'image/png' : 'image/jpeg', q)); if (!b) throw new Error('사진을 읽지 못했어요'); return new Uint8Array(await b.arrayBuffer());
+    const b = await new Promise(ok => c.toBlob(ok, clear ? 'image/png' : 'image/jpeg', q)); if (!b) throw new Error('사진을 읽지 못했어요'); return pure(new Uint8Array(await b.arrayBuffer()));
 }
 let IMGS;   // [{ n, mb }] 번호 순
 async function places() {
@@ -367,7 +376,7 @@ async function store(files, step) {   // { 경로: 잠근 바이트 } → 넣은
 export async function icon(f) {
     const m = await bitmap(f), c = document.createElement('canvas'), g = c.getContext('2d'), z = Math.min(m.width, m.height); c.width = c.height = 512;
     g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); g.drawImage(m, (m.width - z) / 2, (m.height - z) / 2, z, z, 0, 0, 512, 512); const b = new Uint8Array(await (await new Promise(ok => c.toBlob(ok, 'image/png'))).arrayBuffer());
-    await R.commit(REPO, async () => ({ 'icon.png': b })); const v = Date.now(); quick((A, B) => { B.site.icon = v; }, 0); return URL.createObjectURL(new Blob([b], { type: 'image/png' }));
+    await R.commit(REPO, async () => ({ 'icon.png': pure(b) })); const v = Date.now(); quick((A, B) => { B.site.icon = v; }, 0); return URL.createObjectURL(new Blob([b], { type: 'image/png' }));
 }
 export async function sound(f, step) {
     if (f.size > 40 * 1048576) throw new Error('40MB 보다 작은 노래만 올릴 수 있어요');
@@ -379,12 +388,12 @@ export async function upload(files, step, keep) {   // step(몇 번째, 모두, 
     const out = [], put = [], n = files.length, tell = f => { if (step) step(Math.max(1, Math.ceil(f * n - 1e-6)), n, f); }; let i = 0;
     for (const f of files) {
         tell(.3 * i++ / n);
-        const src = new Uint8Array(await f.arrayBuffer()), sum = L.b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', src))).slice(0, 24) + (keep ? '.o' : ''), had = NEWPIC[sum] || S.B.pics[sum] || put.find(x => x.sum === sum);
+        const src = new Uint8Array(await f.arrayBuffer()), sum = L.b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', src))).slice(0, 24) + (keep ? '.o' : KIND(src) === 'jpeg' ? '' : '.c'), had = NEWPIC[sum] || S.B.pics[sum] || put.find(x => x.sum === sum);
         if (had) { out.push(had); continue; }   // 같은 사진은 예전 것 그대로
         const bmp = await bitmap(f);
         if (keep && !KIND(src)) throw new Error('이 사진 형식은 메타데이터를 남길 수 없어요. JPG · PNG 로 바꾸거나, 메타데이터 지우기를 켜고 올려 주세요.');
         if (keep && src.length > 40 * 1048576) throw new Error('원본 그대로는 40MB 보다 작은 사진만 올릴 수 있어요');
-        const raw = L.rand(32), k = await L.key(raw), big = keep ? src : await draw(bmp, 4096, .92), small = await draw(bmp, 720, .82); if (bmp.close) bmp.close();
+        const raw = L.rand(32), k = await L.key(raw), big = keep ? src : await draw(bmp, 4096, .97), small = await draw(bmp, 720, .82); if (bmp.close) bmp.close();
         const x = { sum, id: L.name(), key: L.b64url(raw), big, p: await L.seal(k, big), t: await L.seal(k, small) }; put.push(x); out.push(x);
     }
     if (put.length) {

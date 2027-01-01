@@ -3,7 +3,7 @@
    at 값 0 = 그 기기에서는 안 보임 · 없으면 처음 자리 · x = 칸 너비의 % · y = 화면 높이의 % · s = 너비(칸 너비의 % · 컴퓨터 메뉴만 px) · r = 기울기 · o = 화면 밖으로 내민 만큼(0~1)
    컴퓨터 · 태블릿의 칸 = 글이 있는 가운데 폭(--side 안쪽) → 화면 폭이 달라져도 글 옆 같은 자리, 같은 비율 (u 2 · u 없는 것 = 처음에 화면 너비로 적은 것이라 읽을 때 바꿈)
    방문자에게 안 보이는 카테고리는 목록째 안 나가서 스티커도 안 나감 (data.js derive) */
-import { esc, $, ib, press, rng, fillR, phone, strip, pickFile, sending } from './kit.js?v=105';
+import { esc, $, ib, press, rng, fillR, phone, strip, pickFile, sending } from './kit.js?v=107';
 export function stickers(H) {
 const D = H.X.D, small = () => innerWidth < 600, key = w => w === 'menu' ? phone() ? 'mm' : 'mw' : w === 'home' ? small() ? 'hm' : 'hw' : small() ? 'pm' : 'pw', main = H.main, menu = $('#menu'), P = strip('stb'), lay = document.createElement('div'); lay.className = 'stks'; lay.dataset.w = 'menu'; menu.append(lay);
 let ed = null;   // 자리 잡는 중 { id, w 'home' | 'menu', v { x, y, s, r } | 0, was, key }
