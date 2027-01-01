@@ -1,6 +1,6 @@
 /* 글쓰기 '보면서 쓰기' (write.js 가 부름): 줄 편집 = note-edit.js · 여기 = 대사 · 나레이션 줄, 카드, 드래그 서식 바, 빈 줄 '/' 메뉴, 찾기 */
-import { mount } from './note-edit.js?v=60';
-import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=60';
+import { mount } from './note-edit.js?v=62';
+import { G, B, fmtBtns, eraseBtn, IC_HL } from './bar.js?v=62';
 const T = window.Txt, esc = T.esc;
 const MSG = /^\s*\[[^:\]\n]{1,20}[:：]/, END = /\]\s*$/;
 
@@ -21,8 +21,11 @@ function group(L, i) {
 export function open(o) {
   const W = o.wr, PIC = /!\[[^\]]*\]\([^)\s]*\)/;
   const role = () => { const l = Object.keys(o.chars() || {}).filter(Boolean); return !l.length ? /(?!)/ : new RegExp('^(' + l.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s*[:：]\\s?'); };
-  function kind(t) {
-    let m;
+  function kind(t, who) {
+    let m; if (o.talk()) {   // 캐릭터 글: 대사 줄 · 그다음 (번역) 줄은 그 사람 색
+      if (who && (m = /^[(（][\s\S]*[)）]$/.exec(t))) return { k: 'k-tr', p: t[0], z: t.slice(-1), c: who };
+      if ((m = T.say(t, '()'))) { const c = m.c || 'var(--wr-m, #8a867d)'; return { k: m.n ? 'k-dl' : '', p: m.p, n: m.n, c, who: c }; }
+    }
     if ((m = role().exec(t))) { const c = (o.chars() || {})[m[1]] || {}; return { k: 'k-say', p: m[0], n: c.name || m[1], c: /^#[0-9a-f]{6}$/i.test(c.c || '') ? c.c : 'var(--wr-o)' }; }
     if (/^\*(?!\*)/.test(t) && /^\*[^*\s][^*]*\*$/.test(t.replace(/\*\*([^*]+)\*\*/g, '$1'))) return { k: 'k-nar', p: '*', z: '*' };
     return null;
@@ -33,11 +36,11 @@ export function open(o) {
     f.onload = () => { const d = f.contentDocument, fit = () => { f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); d.addEventListener('toggle', () => { f.style.height = '0'; fit(); }, true); d.addEventListener('load', fit, true); }; return f;
   }
   async function card(src, box) {
-    const r = T.render(src, { chars: o.chars() }); box.innerHTML = '<div class="tx">' + r.html + '</div>'; box.querySelectorAll('.tx-html').forEach(x => x.append(frame(r.blocks[+x.dataset.b])));
-    if (!box.textContent.trim() && !box.querySelector('img,iframe,hr')) box.innerHTML = `<pre>${esc(src)}</pre>`; paint(box);
+    const r = T.render(src, { chars: o.chars(), talk: o.talk() }); box.innerHTML = '<div class="tx">' + r.html + '</div>'; box.querySelectorAll('.tx-html').forEach(x => { const b = r.blocks[+x.dataset.b]; if (x.classList.contains('tx-st')) T.st.put(x, b); else x.append(frame(b)); });
+    if (!box.textContent.trim() && !box.querySelector('img,iframe,hr,.tx-st')) box.innerHTML = `<pre>${esc(src)}</pre>`; paint(box);
   }
   o.box.innerHTML = ''; const el = document.createElement('div'); el.className = 'wr-ne'; o.box.append(el);
-  let E = null; E = mount(el, o.src, { para: 1, runs: s => T.inline(s), isRaw: t => PIC.test(t) || /^(\+\+\+|```)/.test(t) || MSG.test(t), note: o.note, paint, kind, group, card, scroll: W, files: 1, change: () => { if (E) { ph(); o.change(); } } });
+  let E = null; E = mount(el, o.src, { para: 1, runs: s => T.inline(s), isRaw: t => PIC.test(t) || /^(\+\+\+|```)/.test(t) || MSG.test(t), note: o.note, paint, kind, group: (L, i) => o.talk() && T.st.lines(L, i) || group(L, i), card, hist: o.hist, scroll: W, files: 1, change: () => { if (E) { ph(); o.change(); } } });
   const ph = () => { const b = E.blocks(); el.classList.toggle('mt', b.length === 1 && E.blank(b[0])); }; ph();
   el.addEventListener('click', e => { if (e.target.closest('.ne-cv a')) e.preventDefault(); });
 

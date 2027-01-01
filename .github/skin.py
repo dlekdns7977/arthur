@@ -24,7 +24,8 @@ def put(b):   # 이름 = 내용 + 열쇠 지문 → 그대로인 것은 다시 �
 art = json.loads((SRC / 'src/art.json').read_text())
 art['css'] = re.sub(r'\n\s*', '\n', re.sub(r'/\*.*?\*/', '', (SRC / 'src/skin.css').read_text(), flags=re.S))
 art['img'] = {p.stem: put(p.read_bytes()) for p in sorted((SRC / 'src/img').glob('*.webp'))}
-for k in ('prof', 'duo', 'prm'):
+if (SRC / 'src/cast.json').exists(): art['cast'] = json.loads((SRC / 'src/cast.json').read_text()) | {'st': [{'tag': p.stem[3:].capitalize(), 'code': p.read_text()} for p in sorted((SRC / 'src').glob('st-*.html'))]}
+for k in ('prof', 'duo', 'prm', 'talk'):
     if (SRC / f'src/{k}.json').exists(): art[k] = put((SRC / f'src/{k}.json').read_bytes())
 name = put(json.dumps(art, ensure_ascii=False, sort_keys=True).encode())
 for p in OUT.iterdir():

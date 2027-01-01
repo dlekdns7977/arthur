@@ -1,9 +1,10 @@
-/* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Key(비밀번호 · 토큰) · Trash
+/* Setting 화면: Menu(카테고리) · Blog(이름 · 첫 문장 · 아이콘) · Character(cast.js) · Key(비밀번호 · 토큰) · Trash
    고치면 화면 먼저 바뀌고 저장은 뒤에서 (data.js quick) */
-import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, EASE } from './kit.js?v=60';
-import * as EX from './sample.js?v=60';
+import { esc, $, $$, kept, ic, mix, pushed, pan, head, seg, sw, drag, tops, slip, pickFile, sending, unfold } from './kit.js?v=62';
+import * as EX from './sample.js?v=62';
+import { people } from './cast.js?v=62';
 export const SEED = [{ id: 'notice', name: 'Notice', st: 'list' }, { id: 'profile', name: 'Profile', k: 'htm' }, { id: 'log', name: 'Log', st: 'web' }, { id: 'story', name: 'Story', st: 'web', sub: [{ id: 'long', name: 'Long' }, { id: 'short', name: 'Short' }] }, { id: 'gallery', name: 'Gallery', k: 'gal', st: 'wall' }];
-const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['key', 'Key'], ['trash', 'Trash']];
+const TABS = [['menu', 'Menu'], ['blog', 'Blog'], ['cast', 'Character'], ['key', 'Key'], ['trash', 'Trash']];
 
 export function setting(H) {
 const D = H.X.D, main = H.main; let op = '', sel = 'menu', iconU = '';
@@ -56,7 +57,7 @@ async function menuAct(a, id) {
     }
 }
 const toggle = id => {   // 부드럽게 펴고 접기
-    const el = $(`.cg[data-id="${CSS.escape(id)}"]`, main), was = op && $(`.cg[data-id="${CSS.escape(op)}"]`, main), co = e => e.querySelector(':scope>.co'), go = (e, y) => { const c = co(e), d = c.firstElementChild, h0 = c.offsetHeight; if (y) d.innerHTML = panelOf(e.dataset.id); e.classList.toggle('op', y); $('[data-a=op]', e).setAttribute('aria-expanded', y); const h1 = c.offsetHeight; const an = c.animate([{ height: h0 + 'px', opacity: y ? 0 : 1 }, { height: h1 + 'px', opacity: y ? 1 : 0 }], { duration: 420, easing: EASE }); an.onfinish = () => { if (!e.classList.contains('op')) d.innerHTML = ''; }; };
+    const el = $(`.cg[data-id="${CSS.escape(id)}"]`, main), was = op && $(`.cg[data-id="${CSS.escape(op)}"]`, main), go = (e, y) => unfold(e, y, () => panelOf(e.dataset.id));
     op = op === id ? '' : id; if (was) go(was, false); if (op) go(el, true);
 };
 const panelOf = id => { const [a, b] = id.split('/'), x = find(a); return panel(x, b && x.sub.find(y => y.id === b)); };
@@ -84,13 +85,15 @@ const blog = () => { const s = H.db().site; return `${home()}<div class="sheet g
 const s0 = () => H.db().site, lkRows = () => { const s = H.db().site, y = D.lockOf('').base; return `<div class="sheet g" id="lkx"><p class="lb">잠긴 글 · 사진</p>${r('기본 비밀번호', y ? '비밀번호를 따로 안 적고 잠근 것은 전부 이걸로 열려요' : '정해 두면 잠글 때마다 안 적어도 돼요', 'lpw', y ? '바꾸기' : '정하기')}${r('문구', esc(D.lkText()).replace(/\n/g, '<br>'), 'lkt', '바꾸기')}<div class="st1">${s.lki ? `<img class="ico lki" alt="" data-pic="${esc(s.lki)}" data-small>` : `<span class="ico lki">${ic('lock')}</span>`}<div><b>대표 사진</b><p>잠긴 사진과 글은 이 그림으로 가려져요</p></div>${s.lki ? `<button type="button" class="btn" data-m="lkx"${off()}>빼기</button>` : ''}<button type="button" class="btn" data-m="lki"${off()}>${s.lki ? '바꾸기' : '고르기'}</button></div></div>`; };
 const key = () => { const w = H.db().write, open = !!D.S.cfg.a.k; return `<div class="sheet g">${r('방문자', open ? '누구나 볼 수 있어요' : '비밀번호를 아는 사람만 볼 수 있어요', 'vpw', open ? '비밀번호 걸기' : '바꾸기')}${open ? '' : r('비밀번호 없애기', '누구나 볼 수 있게 돼요', 'vopen', '없애기')}${r('내 비밀번호', '로그인할 때 써요', 'pw', '바꾸기')}${r('글쓰기 토큰', w ? '이 기기에 있어요' : '이 기기에 없어요', 'tk', w ? '바꾸기' : '넣기', 1)}${r('복구 키', '비밀번호를 잊었을 때 써요', 'rk', '보기', 1)}</div>${lkRows()}`; };
 const trash = () => { const l = D.S.B.trash; return l.length ? `<div class="sheet g">${l.map(x => `<div class="st1"><div><b>${esc(x.p.title || (x.p.ph ? '사진' : '제목 없음'))}</b><p>${H.dayS(x.p.date)}</p></div><button type="button" class="btn" data-m="back" data-id="${esc(x.p.id)}"${off()}>되살리기</button><button type="button" class="btn" data-m="gone" data-id="${esc(x.p.id)}"${off()}>지우기</button></div>`).join('')}</div><p class="hint">30일이 지나면 저절로 지워져요.</p>` : H.empty('비어 있어요.'); };
-const BODY = { menu, blog, key, trash };
+const ppl = people(H, { run, off, r, paint: () => paint() });
+const BODY = { menu, blog, cast: ppl.html, key, trash };
 const html = t => { sel = BODY[t] ? t : 'menu'; return `<div class="set"><div class="h"><h1>Setting</h1><span class="ibs">${H.undoBtns()}</span></div><div class="tabs">${TABS.map(([k, n]) => `<a href="#manage/${k}" class="${k === sel ? 'on' : ''}">${n}</a>`).join('')}<i class="dot"></i></div><div id="sb">${BODY[sel]()}</div></div>`; };
-const wire = () => { if (sel === 'menu' && $('#bs')) { drag($('#bs'), '.gp', ids => { order($('#bs'), ids); }); $$('.cs2', main).forEach(x => drag(x, '.gp', ids => order(x, ids))); } };
+const wire = () => { if (sel === 'cast') ppl.wire(); if (sel === 'menu' && $('#bs')) { drag($('#bs'), '.gp', ids => { order($('#bs'), ids); }); $$('.cs2', main).forEach(x => drag(x, '.gp', ids => order(x, ids))); } };
 const paint = () => { const x = $('#sb'); if (!x) return; x.innerHTML = BODY[sel](); H.X.paint(x); const u = $('.set .ibs'); if (u) u.innerHTML = H.undoBtns(); wire(); };
 
 main.addEventListener('click', async e => {
     if (!$('.set', main)) return; const q = s => e.target.closest(s); let x;
+    if (sel === 'cast' && q('#cst')) return ppl.click(e);
     if (x = q('[data-m]')) {
         const m = x.dataset.m; if (m === 'bgm') return H.bgm(); if (m === 'design') { location.hash = ''; return setTimeout(H.design, 500); }
         if (m === 'exin' || m === 'exout') {
@@ -105,8 +108,8 @@ main.addEventListener('click', async e => {
             const was = D.lockOf('').base, v = await UI.ask({ title: '잠글 때 쓰는 기본 비밀번호', msg: '블로그 비밀번호와 다른 걸로 정해 주세요. 볼 사람에게 알려 줄 비밀번호예요. 짧은 숫자는 컴퓨터로 금방 맞힐 수 있어서, 낱말을 이어 쓰면 훨씬 안전해요.', fields: [{ value: was, raw: 1 }], ok: '저장' }); if (!v || v[0].trim() === was) return;
             x.disabled = true; H.say('새 비밀번호를 거는 중이에요', 1); try { await D.lockPw(v[0].trim()); H.sync(); H.say(v[0].trim() ? '기본 비밀번호를 정했어요' : '기본 비밀번호를 지웠어요'); } catch (er) { H.oops(er); } return paint();
         }
-        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=60')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
-        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=60')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'unzip') { x.disabled = true; try { if (await (await import('../engine/restore.js?v=62')).restore(H)) paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
+        if (m === 'zip') { x.disabled = true; try { await (await import('../engine/backup.js?v=62')).backup(H); paint(); } catch (er) { H.oops(er); } x.disabled = false; return; }
         if (m === 'icon') { const [f] = await pickFile('image/*'); if (!f) return; H.say('올리는 중이에요', 1); try { iconU = await D.icon(f); H.sync(); paint(); H.say('아이콘을 바꿨어요. 홈 화면에는 1~2분 뒤에 추가해 주세요'); } catch (er) { H.oops(er); } return; }
         try { const A = await H.X.own(), t = await A.act(m, x.dataset.id, () => { x.disabled = true; H.say('잠깐만 기다려 주세요', 1); }); H.hush(); if (t) { H.say(t); H.sync(); paint(); } else x.disabled = false; } catch (er) { x.disabled = false; H.oops(er); } return;
     }
@@ -127,7 +130,7 @@ main.addEventListener('click', async e => {
 });
 let tT = 0, wait = null; const soon = fn => { clearTimeout(tT); wait = fn; tT = setTimeout(now, 500); }, now = () => { clearTimeout(tT); const f = wait; wait = null; if (f) f(); };
 main.addEventListener('input', e => {
-    const t = e.target, v = t.value, g = t.closest('.cg'), id = g && g.dataset.id; if (!$('.set', main)) return;
+    const t = e.target, v = t.value, g = t.closest('.cg'), id = g && g.dataset.id; if (!$('.set', main)) return; if (t.closest('#cst')) return ppl.input(t, soon);
     if (t.nodeName === 'TEXTAREA') { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
     if (t.id === 'sn') soon(() => run((A, B) => { B.site.title = v.trim(); B.site.named = 1; }, 'sn')); else if (t.id === 'sl') soon(() => run((A, B) => { B.site.sub = v.replace(/\s+$/, ''); }, 'sl'));
     else if (id && t.dataset.f === 'name') soon(() => { if (v.trim()) edit(id, b => { b.name = v.trim(); }, 'n' + id); }); else if (id && t.dataset.f === 'nt') soon(() => edit(id, b => { if (v.trim()) b.nt = v.trim(); else delete b.nt; }, 'nt' + id));

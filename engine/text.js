@@ -1,5 +1,6 @@
 /* 글 기호 → 화면. 빈 줄 = 문단 나누기 · 이어진 줄은 한 문단
    Txt.render(글, { chars }) → { html, blocks }   chars = { 이름표: { name 보이는 이름, img, c 색, me 내 쪽 } }
+   talk 1 = 캐릭터 글: 이름 | "대사" · 다음 줄 (번역) · 이름 없는 대사 + 번역 = 기본 인물 · <상태창 …/> (status.js) · 인물 = Txt.cast() → { who: [{ n, al 글 속 이름들, c 색, me 이름 없는 대사의 주인, nm 이름도 보이기 }], z 번역 크기, st 상태창 틀 }
    사진 = ![설명](pic:<번호>/<이름>/<열쇠>) · 바깥 주소 사진은 안 그림 */
 (function () {
     'use strict';
@@ -66,6 +67,25 @@
         return out;
     }
 
+    /* ---------- 캐릭터 글 ---------- */
+    var DLG = /^(?:\*\*([^*|｜│]{1,40})\*\*|(\p{L}[^|｜│"“”‘’*<>:：]{0,40}?))\s*[|｜│]\s*(\S.*)$/u, TR = /^[(（]([\s\S]*)[)）]$/, QT = /^["“]/, ETC = ['#9a7fbd', '#c27f9b', '#b0923a', '#5597a0', '#b08463'];
+    var cast = function () { return window.Txt.cast() || {}; };
+    /* 이름 → 인물 (그대로 같은 것 먼저 · 없으면 들어 있는 것) */
+    function who(n) { var x = n.trim().toLowerCase(), l = cast().who || [], all = function (p) { return [p.n].concat(p.al || []).filter(Boolean).map(function (a) { return a.toLowerCase(); }); }; return l.find(function (p) { return all(p).indexOf(x) > -1; }) || l.find(function (p) { return all(p).some(function (a) { return a.length > 1 && x.indexOf(a) > -1; }); }); }
+    var hue = function (p) { return p && /^#[0-9a-f]{6}$/i.test(p.c || '') ? p.c : ''; }, etc = function (n) { var h = 0; for (var i = 0; i < n.length; i++) h = h * 31 + n.charCodeAt(i) >>> 0; return ETC[h % ETC.length]; };
+    /* 한 줄 → { n 보일 이름, c 색, t 대사, p 앞 기호 } · 이름 없는 따옴표는 다음에 (번역) 이 있을 때만 */
+    function say(t, next) {
+        var m = DLG.exec(t); if (m) { var n = (m[1] || m[2]).trim(), p = who(n); return { n: n, c: hue(p) || etc(n), t: m[3], p: t.slice(0, t.length - m[3].length) }; }
+        if (QT.test(t) && TR.test(next || '')) { var b = (cast().who || []).find(function (x) { return x.me; }); return { n: b && b.nm ? b.n : '', c: hue(b), t: t, p: '' }; } return null;
+    }
+    var after = function (L, i) { for (var j = i + 1; j < L.length; j++) if (L[j].trim()) return j; return -1; }, nextOf = function (L, i) { var j = after(L, i); return j < 0 ? '' : L[j].trim(); };
+    /* 캐릭터 글인지: { say 대사 수, st 상태창 수, no 등록 안 한 이름들 } (아니면 null) */
+    function talkIn(src) {
+        var L = String(src || '').replace(/\r/g, '').split('\n'), o = { say: 0, st: 0, no: [] };
+        for (var i = 0; i < L.length; i++) { var k = window.Txt.st ? window.Txt.st.lines(L, i) : 0; if (k) { o.st++; i += k - 1; continue; } var t = L[i].trim(), m = DLG.exec(t); if (m ? /^["“]/.test(m[3]) : say(t, nextOf(L, i))) { o.say++; if (m && !who(m[1] || m[2]) && o.no.indexOf((m[1] || m[2]).trim()) < 0) o.no.push((m[1] || m[2]).trim()); } }
+        return o.say || o.st ? o : null;
+    }
+
     // 나레이션 문단을 끊는 줄 (다른 덩어리의 시작)
     var SPECIAL = /^(```|\+\+\+(\s|$)|-{3,}$|\*{3,}$|_{3,}$|#{1,3}(?!#)\S|#{1,3}\s|@@|!\[[^\]]*\]\([^)\s]+\)$|♪\s|>(\s|$)|\[[^:\]\n]{1,20}[:：]|[-•]\s|\*\s)/;
     var ROLE_NOW = null;
@@ -87,6 +107,14 @@
         while (i < L.length) {
             var line = L[i], t = line.trim(), m;
             if (!t) { i++; continue; }
+            if (opt.talk) {
+                var sn = window.Txt.st.lines(L, i), sy;
+                if (sn) { blocks.push(window.Txt.st.draw(window.Txt.st.read(L.slice(i, i + sn).join('\n').replace(/^\s*```.*\n|\n\s*```\s*$/g, '').trim()))); push('<div class="tx-html tx-st" data-b="' + (blocks.length - 1) + '"></div>'); i += sn; continue; }
+                if ((sy = say(t, nextOf(L, i)))) {
+                    var tj = after(L, i), tr = tj > -1 && TR.exec(L[tj].trim());
+                    push('<p class="tx-dl" style="' + (sy.c ? '--c:' + sy.c + ';' : '') + '--trz:' + (+cast().z || 12) + 'px">' + (sy.n ? '<b class="tx-dn">' + esc(sy.n) + '</b> | ' : '') + inline(sy.t) + (tr ? '<span class="tx-tr">' + inline(tr[1]) + '</span>' : '') + '</p>'); i = (tr ? tj : i) + 1; continue;
+                }
+            }
             // ``` html 블록 ```
             if (/^```/.test(t)) {
                 var buf = []; i++;
@@ -171,7 +199,7 @@
             var para = [];
             while (i < L.length) {
                 var tn = L[i].trim();
-                if (!tn || (para.length && isSpecial(tn))) break;
+                if (!tn || (para.length && (isSpecial(tn) || opt.talk && (say(tn, nextOf(L, i)) || window.Txt.st.lines(L, i))))) break;
                 para.push(/^\*[^*]+\*$/.test(tn.replace(/\*\*([^*]*)\*\*/g, '$1')) ? '<i class="n">' + inline(tn.slice(1, -1)) + '</i>' : inline(tn));
                 i++;
             }
@@ -182,5 +210,5 @@
         return { html: out.join('\n'), blocks: blocks };
     }
 
-    window.Txt = { render: render, inline: inline, esc: esc };
+    window.Txt = { render: render, inline: inline, esc: esc, say: say, who: who, hue: hue, talkIn: talkIn, cast: function () { return null; } };
 })();

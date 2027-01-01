@@ -48,6 +48,8 @@ export function pan(id, name, off) {   // off(닫힐 때)
     e.addEventListener('click', v => { if (v.target.closest('[data-close]')) P.close(); });
     return P;
 }
+/* 줄 하나 펴기 · 접기 (.cg > .co > div) · fill = 펼 때 채울 글 */
+export const unfold = (e, y, fill) => { const c = e.querySelector(':scope>.co'), d = c.firstElementChild, h0 = c.offsetHeight; if (y) d.innerHTML = fill(); e.classList.toggle('op', y); $('[data-a=op]', e).setAttribute('aria-expanded', y); const h1 = c.offsetHeight, an = c.animate([{ height: h0 + 'px', opacity: y ? 0 : 1 }, { height: h1 + 'px', opacity: y ? 1 : 0 }], { duration: 420, easing: EASE }); an.onfinish = () => { if (!e.classList.contains('op')) d.innerHTML = ''; }; };
 export const head = (t, extra) => `<header class="ph1"><h2>${t}</h2><span>${extra || ''}<button type="button" class="ib" data-close aria-label="닫기">${ic('x')}</button></span></header>`;
 /* 판 · 설정에 쓰는 줄 */
 export const seg = (k, l, v) => `<span class="sgm">${l.map(([a, t]) => `<button type="button" data-k="${k}" data-v="${esc(a)}" aria-pressed="${String(a) === String(v)}">${t}</button>`).join('')}</span>`;

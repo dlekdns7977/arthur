@@ -129,9 +129,10 @@ export function mount(el, raw, o) {
     /* ---------- 되돌리기 (글 전체 + 커서) ---------- */
     const H = []; let at = -1, timer = 0;
     const snap = () => { const s = sel(), B = blocks(); return { v: value(), n: s ? B.indexOf(s.b) : -1, k: s ? s.j : 0 }; };
-    const rec = () => { clearTimeout(timer); timer = 0; if (o.change) o.change(); const x = snap(); if (H[at] && H[at].v === x.v) { if (x.n >= 0) H[at] = x; return; } H.length = at + 1; H.push(x); if (H.length > 200) H.shift(); at = H.length - 1; };
-    const recSoon = () => { if (o.change) o.change(); clearTimeout(timer); timer = setTimeout(rec, 500); };
-    function go(d) { if (timer) rec(); const x = H[at + d]; if (!x) return; at += d; const y = SC.scrollTop; load(x.v); SC.scrollTop = y; const b = blocks()[x.n]; if (b && !isA(b)) caret(b, x.k); if (o.change) o.change(); }
+    const rec = () => { clearTimeout(timer); timer = 0; if (o.change) o.change(); const x = snap(); if (H[at] && H[at].v === x.v) { if (x.n >= 0) H[at] = x; return; } H.length = at + 1; H.push(x); if (H.length > 200) H.shift(); at = H.length - 1; hist(); };
+    const hist = y => { if (o.hist) o.hist(y || at > 0, !y && at < H.length - 1); };
+    const recSoon = () => { if (o.change) o.change(); hist(1); clearTimeout(timer); timer = setTimeout(rec, 500); };
+    function go(d) { if (timer) rec(); const x = H[at + d]; if (!x) return; at += d; const y = SC.scrollTop; load(x.v); SC.scrollTop = y; const b = blocks()[x.n]; if (b && !isA(b)) caret(b, x.k); if (o.change) o.change(); hist(); }
 
     /* ---------- 줄 나누기 · 합치기 ---------- */
     const put = (b, L, k, p) => { const d = mk(k, p, html(join(L))); if (k && k === kindOf(b)) { ['z', 'n', 'who'].forEach(q => { if (b.dataset[q]) d.dataset[q] = b.dataset[q]; }); if (b.getAttribute('style')) d.setAttribute('style', b.getAttribute('style')); } else if (ZED[k]) d.dataset.z = ZED[k]; b.replaceWith(d); return d; };
@@ -176,7 +177,7 @@ export function mount(el, raw, o) {
         const B = blocks(), n = B.indexOf(s.b);
         if (/^delete(Content|Word|SoftLine|HardLine)Backward$/.test(y) && s.i === 0) {
             e.preventDefault(); const k = kindOf(s.b), pv = B[n - 1];
-            if (/^k-(say|dl|tr)$/.test(k)) { const p = s.b.dataset.p.replace(/^<br>/, ''); caret(put(s.b, [{ f: '', css: '', t: p }].concat(segsOf(s.b), [{ f: '', css: '', t: s.b.dataset.z || '' }]), '', ''), p.length); }   // 대사 = 이름표를 글자로 꺼냄
+            if (/^k-(say|dl|tr)$/.test(k)) { const p = (s.b.dataset.p || '').replace(/^<br>/, ''); caret(put(s.b, [{ f: '', css: '', t: p }].concat(segsOf(s.b), [{ f: '', css: '', t: s.b.dataset.z || '' }]), '', ''), p.length); }   // 대사 = 이름표를 글자로 꺼냄
             else if (k && k !== 'raw') caret(put(s.b, segsOf(s.b), '', ''), 0);   // 줄 맨 앞에서 지우기 = 목록 · 제목 풀기
             else if (!pv) return; else if (pv.classList.contains('ne-hr')) pv.remove();
             else if (isA(pv)) { if (blank(s.b) && B[n + 1] && !isA(B[n + 1])) { s.b.remove(); caret(B[n + 1], 0); } }   // 사진은 지우기 키로 안 지워짐 (빼기 버튼)
@@ -199,7 +200,7 @@ export function mount(el, raw, o) {
     const onPaste = e => {
         if (own(e)) return; if (o.files && e.clipboardData && [...e.clipboardData.files].some(f => /^image\//.test(f.type))) return;   // 사진 붙여넣기는 바깥에서
         e.preventDefault(); const t = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\r/g, ''); if (!t) return;
-        const s0 = sel(); if (!s0) return; if (isA(s0.a) || isA(s0.b)) { document.execCommand('insertText', false, t.replace(/\n/g, ' ')); return rec(); }
+        if (!sel()) { const b = blocks().pop(); if (!b) return; caret(b, isA(b) ? 0 : txt(b).length); } const s0 = sel(); if (!s0) return;   // 커서가 줄 밖(빈 바닥)이면 맨 끝에 if (isA(s0.a) || isA(s0.b)) { document.execCommand('insertText', false, t.replace(/\n/g, ' ')); return rec(); }
         if (!s0.flat) { document.execCommand('delete'); fix(); }
         if (o.para && blank(s0.b)) { const s = sel(), l = many(t.replace(/\n+$/, ''), whoAt(s.b)); s.b.replaceWith(...l); fix(); l.forEach(x => o.paint(x)); const d = l[l.length - 1]; if (!isA(d)) caret(d, txt(d).length); else if (d.nextElementSibling) caret(d.nextElementSibling, 0); return rec(); }   // 빈 줄에 붙여넣기 = 원문 그대로 읽기 (카드 · 대사)
         const L = t.split('\n'); if (L.length === 1) { document.execCommand('insertText', false, t); fix(); return rec(); }

@@ -10,11 +10,11 @@
    잠긴 글 = 글 한 줄에 lk: 1 · 목록에는 제목 · 날짜 · 태그만 남고 소개 · 사진 · 꾸민 곳은 B.lk.x[id] { pw(그 글만의 비밀번호 · 없으면 기본), summary, x, img, ai, mk } (주인만)
       본문 파일 = { lk: 비밀번호로 감싼 열쇠, o: 주인 열쇠로 감싼 것, z: 잠근 본문 { …본문, m: { summary, img, ai } } } · 기본 비밀번호 = B.lk.pw · 대표 사진 = site.lki
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
-   본문 { b, chars, html } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=60';
-import * as L from './lock.js?v=60';
-import * as R from './repo.js?v=60';
-import { PACK } from '../skin/pack.js?v=60';
+   본문 { b, chars, html, talk 캐릭터 글 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
+import { REPO } from './config.js?v=62';
+import * as L from './lock.js?v=62';
+import * as R from './repo.js?v=62';
+import { PACK } from '../skin/pack.js?v=62';
 export const S = { cfg: null, a: null, b: null, A: null, B: null };   // a · b = 열쇠, A · B = 목록
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -173,7 +173,7 @@ async function move(p, from, to, files, read) {   // 본문을 다른 쪽 열쇠
     files[at(from, p.f)] = null; p.f = L.name(); files[at(to, p.f)] = await L.seal(to ? S.b : S.a, b);
 }
 export async function publish(e, text, board, busy) {
-    const id = e.id || uid(), body = { b: text, chars: e.chars, html: e.html ? 1 : 0 }, lk = e.lock && !e.hidden; let f;
+    const id = e.id || uid(), body = { b: text, chars: e.chars, html: e.html ? 1 : 0, ...(e.talk && !e.html ? { talk: 1 } : {}) }, lk = e.lock && !e.hidden; let f;
     await change(async (A, B, files) => {
         const wasA = pull(A.posts, id), old = wasA || pull(B.posts, id); if (e.id && !old) throw halt('다른 기기에서 지운 글이에요');
         if (old && old.f) files[at(!wasA, old.f)] = null;
@@ -222,7 +222,7 @@ export async function where(ref) {
 // 예시 글 · 메뉴 (smp 표시) 한꺼번에 넣기 · 지우기
 export const samples = (boards, l, step) => change(async (A, B, files) => {
     for (const b of boards) { const x = B.boards.find(y => y.id === b.id); if (!x) { const at = b.id === 'profile' ? B.boards.findIndex(y => y.id === 'notice') + 1 : B.boards.length; B.boards.splice(at, 0, b); continue; } if (b.sub) x.sub = (x.sub || []).concat(b.sub.filter(y => !(x.sub || []).some(z => z.id === y.id)).map(y => ({ ...y, smp: 1 }))); }   // 있던 메뉴에는 없는 하위만 더함
-    for (const x of l) { const p = tidy({ id: uid(), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: x.html ? 1 : 0 }); } A.posts.push(p); }
+    for (const x of l) { const p = tidy({ id: uid(), n: ++B.seq, ...x.p }); if (x.text) { p.f = L.name(); files[at(0, p.f)] = await L.sealJson(S.a, { b: x.text, html: x.html ? 1 : 0, ...(x.talk ? { talk: 1 } : {}) }); } A.posts.push(p); }
 }, null, 1, step);
 export const unsample = () => change((A, B, files) => {
     const out = (l, own, f = x => x) => l.filter(x => { const p = f(x); if (!p.smp) return true; if (p.f) files[at(own, p.f)] = null; return false; });

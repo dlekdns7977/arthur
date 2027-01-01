@@ -1,14 +1,14 @@
 /* 시작 · 본문과 사진 그리기 · 글쓰기 열기 (화면은 전부 skin/skin.js) */
-import * as D from './data.js?v=60';
-import { card, intake } from './card.js?v=60';
-import * as K from '../skin/skin.js?v=60';
-import { paint as marks } from './marks.js?v=60';
-import { $, press, fade, ymd } from '../skin/kit.js?v=60';
+import * as D from './data.js?v=62';
+import { card, intake } from './card.js?v=62';
+import * as K from '../skin/skin.js?v=62';
+import { paint as marks } from './marks.js?v=62';
+import { $, press, fade, ymd } from '../skin/kit.js?v=62';
 const app = document.getElementById('app');
 const RES = ['home', 'login', 'lock', 'manage', 'write', 'edit', 'tag', 'search', 'guest', 'banner', 'all'];   // 카테고리 주소로 못 쓰는 이름
 let ui = null;
 export const view = () => Object.assign(D.db(), { owner: D.owner(), write: D.canWrite() });
-const own = () => import('./owner.js?v=60');
+const own = () => import('./owner.js?v=62');
 export const parts = () => location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
 export const okBoard = s => /^[a-z][a-z0-9_-]{0,20}$/.test(s) && !RES.includes(s);
 
@@ -30,7 +30,7 @@ async function fill(x) {
 }
 function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립트는 안 돎 · 바깥 사진은 안 불러옴)
     const f = document.createElement('iframe'), cs = getComputedStyle(box); f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'); f.scrolling = 'no';
-    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=60', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src}`;
+    f.srcdoc = `<meta charset="utf-8"><link rel="stylesheet" href="${new URL('../skin/font.css?v=62', import.meta.url).href}"><style>body{margin:0;font:${cs.fontSize}/${parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.8} ${cs.fontFamily.replace(/["<]/g, "'")};color:${cs.color};word-break:keep-all;overflow-wrap:anywhere}img{max-width:100%;height:auto}${'bare' in box.dataset ? '*,*::before,*::after{box-sizing:border-box}' : ''}</style>${src}`;
     f.onload = () => {
         const d = f.contentDocument, fit = () => { f.style.height = '0'; f.style.height = Math.max(24, d.documentElement.scrollHeight) + 'px'; }; fit(); f.fit = fit;
         d.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; }); d.querySelectorAll('form').forEach(x => x.remove());
@@ -40,22 +40,25 @@ function html(src, box) {   // HTML 글은 따로 된 틀 안에서 (스크립�
 }
 export function mount(box, text, o) {
     box.innerHTML = ''; if (o.html) return box.append(html(text, box));
-    const r = Txt.render(text, { chars: o.chars }); box.innerHTML = r.html; box.querySelectorAll('.tx-html').forEach(x => x.append(html(r.blocks[+x.dataset.b], box))); paint(box);
+    const r = Txt.render(text, { chars: o.chars, talk: o.talk }); box.innerHTML = r.html; box.querySelectorAll('.tx-html').forEach(x => { const b = r.blocks[+x.dataset.b]; if (!x.classList.contains('tx-st')) return x.append(html(b, box)); Txt.st.put(x, b).querySelectorAll('img[src^="pic:"]').forEach(i => { const u = i.getAttribute('src'); i.removeAttribute('src'); D.pic(u).then(v => { i.src = v; }, () => {}); }); }); paint(box);
 }
+
+/* 인물 · 상태창 = 설정에서 고친 것 (site.cast) 먼저, 없으면 처음 것 · 상태창은 고친 틀이 없으면 처음 틀 */
+export const cast = (c, d) => { d = d || { who: [], st: [] }; c = c || {}; return { who: c.who || d.who, z: c.z || 12, st: (c.st || d.st).map(x => x.code ? x : { ...x, code: (d.st.find(y => y.tag === x.tag) || {}).code }) }; };
 
 /* ---------- 글쓰기 ---------- */
 const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('글쓰기를 불러오지 못했어요')); document.head.append(s); });
 const flat = (bs, gal) => bs.filter(b => (b.k === 'gal') === !!gal).flatMap(b => [{ id: b.id, name: b.name, k: b.k }, ...(b.sub || []).map(s => ({ id: b.id + '/' + s.id, name: b.name + ' › ' + s.name, k: b.k }))]);   // 글쓰기 창에서는 하위도 한 줄로
-const words = (text, o) => { const x = document.createElement('div'); x.innerHTML = o.html ? new DOMParser().parseFromString(text, 'text/html').body.textContent.replace(/[&<]/g, '') : Txt.render(text, { chars: o.chars }).html; x.querySelectorAll('.tx-html, style').forEach(y => y.remove()); x.querySelectorAll('p, div').forEach(y => y.append(' ')); return x.textContent.trim().replace(/\s+/g, ' ').slice(0, 110); };
+const words = (text, o) => { const x = document.createElement('div'); x.innerHTML = o.html ? new DOMParser().parseFromString(text, 'text/html').body.textContent.replace(/[&<]/g, '') : Txt.render(text, { chars: o.chars, talk: o.talk }).html; x.querySelectorAll('.tx-html, style').forEach(y => y.remove()); x.querySelectorAll('p, div').forEach(y => y.append(' ')); return x.textContent.trim().replace(/\s+/g, ' ').slice(0, 110); };
 export async function write(id) {
     if (window.Editor && Editor.isOpen()) return; const d = view(), p = id && d.posts.find(x => x.id === id); let o = null; const at = location.hash;
     try {
-        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=60', import.meta.url).href; await Promise.all([load(new URL('write.js?v=60', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
+        if (!window.Editor) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('write.css?v=62', import.meta.url).href; await Promise.all([load(new URL('write.js?v=62', import.meta.url).href), new Promise(ok => { c.onload = c.onerror = ok; document.head.insertBefore(c, $('#skin')); })]); }
         if (id && !p) throw new Error('글을 찾지 못했어요'); if (p) o = await D.body(p);
     } catch (e) { await UI.say(e.message); location.hash = p ? K.href(p).slice(1) : ''; return; }
     if (location.hash !== at || Editor.isOpen()) return;
     let bs = flat(d.boards), first = null; if (!bs.length && !p) { first = { id: 'log', name: 'Log' }; bs = [first]; }   // 첫 글
-    const path = x => x.board + (x.sub ? '/' + x.sub : ''), last = ui.last(), posts = d.posts.map(x => Object.assign({}, x, { board: path(x) }, x === p ? { chars: o.chars, html: o.html, img: x.ai ? '' : x.img, lock: x.lk, pw: D.lockOf(x.id).pw } : {}));
+    const path = x => x.board + (x.sub ? '/' + x.sub : ''), last = ui.last(), posts = d.posts.map(x => Object.assign({}, x, { board: path(x) }, x === p ? { chars: o.chars, html: o.html, talk: o.talk, img: x.ai ? '' : x.img, lock: x.lk, pw: D.lockOf(x.id).pw } : {}));
     if (p && !bs.some(b => b.id === path(p))) bs.push({ id: path(p), name: path(p) });
     Editor.open(id, {
         db: () => ({ boards: bs, posts }), today: () => ymd(new Date()),
@@ -106,6 +109,7 @@ export async function boot() {
 export async function go() {
     if (!ui) { const pack = await D.skin().catch(e => { console.error(e); return null; });   // 모양을 못 받아도 블로그는 열림
         if (await Promise.race([fresh, new Promise(k => setTimeout(k, 1200))])) return; if (app.firstElementChild) await app.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease' }).finished.catch(() => {});
+        Txt.cast = () => cast(D.db().site.cast, pack && pack.cast);
         app.innerHTML = ''; ui = K.start({ D, pack, view, parts, paint, mount, write, own, okBoard, words }); }
     on = true; ui.sync(); await ui.go();
     D.due().then(x => { if (x) { ui.sync(); ui.go(); } }).catch(e => console.warn(e));
