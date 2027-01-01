@@ -1,8 +1,8 @@
 /* 백업 되살리기 (backup.js 가 만든 zip 하나 또는 나뉜 것 여러 개 · 주인 + 토큰 있는 기기만)
    빠진 글만 채우기 = 지금 없는 글만 더함 · 백업 때로 되돌리기 = 같은 글은 백업 내용으로 (그 뒤에 새로 쓴 글은 그대로)
    지금 있는 것을 지우지 않음 · 백업 때 휴지통에 있던 글은 안 넣음 · 사진은 저장소에 남아 있으면 다시 안 올림 · 커밋 하나라 되돌리기 됨 */
-import * as D from './data.js?v=81';
-import { pickFile, sending } from '../skin/kit.js?v=81';
+import * as D from './data.js?v=83';
+import { pickFile, sending } from '../skin/kit.js?v=83';
 const nfc = s => s.normalize('NFC'), TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', mp3: 'audio/mpeg', m4a: 'audio/mp4' }, REF = /^(?:pic:\d+\/[0-9a-f]{20}\/[\w-]{43}|art:[\w-]+)$/;
 
 /* ---------- 압축 파일 읽기: 목록만 먼저, 내용은 쓸 때 (줄인 것도 읽음 = 다시 압축한 파일) ---------- */
@@ -39,7 +39,7 @@ export async function restore(H) {
             const fs = await Promise.all(l.map(t => fileOf(t[0]))), refs = /^음악/.test(l[0][0]) ? [await D.sound(fs[0], step)] : await D.upload(fs, (i, m, f) => step(f * l.length), true); l.forEach(([p, sum], i) => { map[p] = refs[i]; if (sum) D.alias(sum, refs[i]); }); n += l.length;
         }
         if (look) s = s.replace(look, x => map[JSON.parse('"' + x + '"')]); const o = JSON.parse(s); for (const { p } of o.posts) if (p.img && !REF.test(p.img)) delete p.img; o.site.songs = (o.site.songs || []).filter(x => /^(snd|yt):/.test(x.f));
-        H.say('되살리는 중이에요', 1, 0, 0); await D.refill(o, f => H.say('되살리는 중이에요', 1, 0, f)); H.sync(); const hid = o.hid ? ` · 비밀번호를 모르는 잠긴 글 ${o.hid}개는 비공개로 넣었어요` : '';
+        H.say('되살리는 중이에요', 1, 0, 0); await D.refill(o, f => H.say('되살리는 중이에요', 1, 0, f)); H.sync(); const hid = o.hid ? ` · 비밀번호를 모르는 잠긴 글 ${o.hid}개는 비공개로 넣었어요` : o.shut ? ` · 잠금 카테고리 ${o.shut}개는 비밀번호를 몰라서 비공개로 뒀어요` : '';
         H.say((o.n ? o.n + '개를 되살렸어요' : '되살렸어요') + hid, 0, 1); return true;
     } finally { on = 0; }
 }

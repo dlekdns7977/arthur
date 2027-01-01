@@ -1,7 +1,7 @@
 /* Notice 안의 Profile 탭: 두 사람 그림 + 이름(누르면 정보) + 접힌 문장(누르면 글) · 자료와 고치기 = slab.js
    글 { intro, im(바꾼 그림 pic:…), who: [{ n, s: [[이름, 값] × 4], l: [[이름, 값]] } × 2], f: [{ t, s, b }] } */
-import { esc, $, $$, mk, btn, phone, glide } from './kit.js?v=81';
-import { slab } from './slab.js?v=81';
+import { esc, $, $$, mk, btn, phone, glide } from './kit.js?v=83';
+import { slab } from './slab.js?v=83';
 export const ID = 'notice/pair';
 /* 같은 짜임의 HTML(details 로 접힌 글)이면 칸에 채울 글로 */
 const read = t => {
