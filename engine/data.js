@@ -3,7 +3,7 @@
    data/a/index   방문자가 보는 것 { site: { title, sub }, boards, posts }             · data/a/<이름> 본문
    data/b/index   주인만 { site, boards(전부), posts(비공개 · 예약), seq, trash, pics } · data/b/<이름> 본문
    data/a/skin    모양 묶음 열쇠 (방문자 열쇠로 잠금) → data/skin/<이름> (.github/skin.py 가 만듦 · 지금 것 이름 = skin/pack.js)
-   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본) · viewIm(Chat 것) · viewTh(Thread 것 · 셋은 안 섞임), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름),
+   site { title, named(이름을 직접 고침), sub, look(디자인 값), view(글 보기 기본) · viewIm(Chat 것) · viewTh(Thread 것 · 셋은 안 섞임), songs: [{ id, t, by, f }], lists: [{ id, n, s: [노래 id] }], bgm { form, off, rep, auto(들어오면 바로 틀기) }, icon(바꾼 때), duo · prm(Notice 의 Profile · Prompt 탭을 고쳤으면 그 파일 이름),
           rec { on, l: [글 id] }(Home 에 최신 글 대신 고른 글), lki(잠긴 글 대표 사진), qoff([오른쪽 위 메뉴에서 끈 것: notice · search · tag · banner · guest]), bnr(Banner 화면 = skin/bnr.js 맨 위 · 없으면 모양 묶음에 든 것) }
    board { id, name, k: 'gal'(사진) · 'htm'(HTML 소개) · 'th'(스레드) · 'im'(말풍선) 없으면 글, st(목록 모양), off(숨김 = 아무 데도 안 나옴) · v 'own'(비공개 = 나만) 'lock'(잠금 = 비밀번호), stk(스티커 = skin/stk.js 맨 위), nt(공지), per(한 번에), old(오래된 순), np(목록 사진 없이), tg(태그 줄), ord(손으로 정한 순서 [글 id]), sub: [{ id, name, off, v, st(이 하위만 다른 목록 모양) }] }
    숨김 · 비공개 · 잠금 카테고리의 글 = 전부 B 쪽에 { bo: 1 } (settle 이 저장할 때마다 맞춤 · 공개로 바꾸면 A 로 돌아감) · 잠금은 방문자용 사본을 그 카테고리 열쇠로 잠가 data/a 에 하나 더
@@ -16,11 +16,11 @@
    site.stks = 디자인에서 넣은 스티커들 [{ id, … }] (skin/stk.js)
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=109';
-import * as L from './lock.js?v=109';
-import * as R from './repo.js?v=109';
-import { told } from './told.js?v=109';
-import { PACK } from '../skin/pack.js?v=109';
+import { REPO } from './config.js?v=112';
+import * as L from './lock.js?v=112';
+import * as R from './repo.js?v=112';
+import { told } from './told.js?v=112';
+import { PACK } from '../skin/pack.js?v=112';
 export const S = { cfg: null, a: null, b: null, A: null, B: null, C: new Map() };   // a · b = 열쇠, A · B = 목록 · C = 방문자가 비밀번호로 연 카테고리
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];

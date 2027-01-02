@@ -1,6 +1,6 @@
 /* 카드 팝업: 글 하나를 화면은 그대로 둔 채 카드로 띄움 (스티커 → H.pop(글, 누른 것)) · 글 · Chat · Thread · HTML · 잠긴 글 다 됨 · 사진은 크게 보기로
    본문이 다 준비된 다음에 누른 자리에서 스르르 커짐 · 닫기 = × · 바깥 · Esc · 다른 화면으로 가면 저절로 · 고치기는 '전체 화면으로 보기' 에서 */
-import { esc, $, ic, ib, phone, rise } from './kit.js?v=109';
+import { esc, $, ic, ib, phone, rise } from './kit.js?v=112';
 export function popup(H) {
 const D = H.X.D, main = H.main, menu = $('#menu'), el = document.createElement('div'); el.id = 'pop'; el.inert = true; el.className = 'out'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el);
 let id = '', n = 0, back = null, dirty = 0;   // dirty = 비밀번호로 열었으니 닫을 때 뒤 화면도 다시
