@@ -1,9 +1,9 @@
 /* 백업: 글 · 사진 · 음악을 전부 받아서 파일(zip)로 (설정 > Blog · 주인만)
    열어 보기.html 목록 · 글/ 읽기용 · 원문/ 쓴 그대로 · 사진/ · 음악/ · 자료.json 전부(되살리기 = restore.js · 사진 자리는 파일 이름으로 바꿔 둠)
    열쇠 · 토큰은 안 들어감 · 풀린 글이라 받기 전에 꼭 알림 · 못 받은 것은 세어서 알림 · 크면 여러 개로 나눔(MAX) */
-import * as D from './data.js?v=107';
-import * as M from './marks.js?v=107';
-import { esc, ymd, keep, mk } from '../skin/kit.js?v=107';
+import * as D from './data.js?v=109';
+import * as M from './marks.js?v=109';
+import { esc, ymd, keep, mk } from '../skin/kit.js?v=109';
 const MAX = 350 * 1048576, REFS = /(?:pic|snd):\d+\/[0-9a-f]{20}\/[\w-]{43}|art:[\w-]+/g, enc = s => new TextEncoder().encode(s);
 
 /* ---------- 압축 파일 (줄이지 않고 담기만) ---------- */

@@ -32,7 +32,7 @@ const I = {
     image: '<rect x="2.8" y="3.8" width="12.4" height="10.4" rx="1.6"/><circle cx="6.4" cy="7.2" r="1"/><path d="M3 12.600l3.600-3.100 2.500 2.100 2.600-2.600 3.300 3.200"/>',
     lock: '<rect x="4" y="8" width="10" height="7" rx="1.6"/><path d="M6.200 8V6a2.800 2.800 0 015.600 0v2"/>', time: '<circle cx="9" cy="9" r="6"/><path d="M9 5.600V9l2.300 1.500"/>',
     me: '<circle cx="9" cy="6.2" r="2.7"/><path d="M3.8 15c.5-3 2.5-4.600 5.200-4.600s4.700 1.600 5.200 4.600"/>',
-    ok: '<path d="M3.5 9.500l3.7 3.7 7.3-8"/>', pin: '<path d="M6.5 3h5l-.6 4.5 2.1 2.300H5l2.1-2.300zM9 9.800V15"/>'
+    ok: '<path d="M3.5 9.500l3.7 3.7 7.3-8"/>', full: '<path d="M10.5 3.500h4v4M14.5 3.500L10 8M7.5 14.500h-4v-4M3.5 14.500L8 10"/>', pin: '<path d="M6.5 3h5l-.6 4.5 2.1 2.300H5l2.1-2.300zM9 9.800V15"/>'
 };
 export const ic = k => `<svg class="i ic-${k}" viewBox="0 0 18 18" aria-hidden="true">${I[k]}</svg>`;
 export const ib = (a, k, n, more) => `<button type="button" class="ib" data-a="${a}" aria-label="${n}"${more || ''}>${ic(k)}</button>`;

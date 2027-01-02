@@ -1,20 +1,21 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=107';
-import { tools } from './post.js?v=107';
-import { setting, SEED } from './set.js?v=107';
-import { music } from './bgm.js?v=107';
-import { picker } from './pick.js?v=107';
-import { prof2, putBub } from './sample.js?v=107';
-import { rim } from '../engine/bub.js?v=107';
-import { duo, ID } from './duo.js?v=107';
-import { prm, PID } from './prm.js?v=107';
-import { banner } from './bnr.js?v=107';
-import { stickers } from './stk.js?v=107';
-import { threads } from './thr.js?v=107';
-import { talks } from './talk.js?v=107';
-import { face } from '../engine/card.js?v=107';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=109';
+import { tools } from './post.js?v=109';
+import { setting, SEED } from './set.js?v=109';
+import { music } from './bgm.js?v=109';
+import { picker } from './pick.js?v=109';
+import { prof2, putBub } from './sample.js?v=109';
+import { rim } from '../engine/bub.js?v=109';
+import { duo, ID } from './duo.js?v=109';
+import { prm, PID } from './prm.js?v=109';
+import { banner } from './bnr.js?v=109';
+import { stickers } from './stk.js?v=109';
+import { popup } from './pop.js?v=109';
+import { threads } from './thr.js?v=109';
+import { talks } from './talk.js?v=109';
+import { face } from '../engine/card.js?v=109';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;
@@ -27,7 +28,7 @@ const flag = (k, n) => ` <span class="hh s">${ic(k)}<span class="vh">${n}</span>
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export function start(X) {
 const ink = e => { X.paint(e); two.forEach(t => t.fill(e)); }, noir = h => two.find(t => t.id === h);   // noir = Notice 안의 검은 탭
-let bgm, post, set, pick, bnr, stk, thr, tk, two = [];   // 다른 파일의 화면 조각 (맨 아래에서 연결)
+let bgm, post, set, pick, bnr, stk, thr, tk, POP, two = [];   // 다른 파일의 화면 조각 (맨 아래에서 연결)
 const PK = X.pack || { css: '', sym: {}, img: {} }, B = document.body, SY = Object.keys(PK.sym);
 const css = document.createElement('style'); css.id = 'skin'; css.textContent = PK.css; document.head.append(css);
 B.classList.add('opening', 'boot', 'wt');
@@ -238,8 +239,8 @@ async function go() {
 }
 /* 다 준비된 다음에 스르르: 글꼴 · 보이는 사진 · 본문이 올 때까지 가려 두고 기다림 (오래 걸리면 가는 선이 숨 쉼 · 끝까지 안 오면 그냥 보여 줌) */
 const nap = ms => new Promise(k => setTimeout(k, ms)), waitOn = y => B.classList.toggle('wt', y);
-const inked = () => document.fonts.status !== 'loading' && $$('[data-pic],[data-src],[data-bg]', main).every(x => { const b = x.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight || x.classList.contains('no')) return true; return x.nodeName === 'IMG' ? x.getAttribute('src') && x.complete && x.style.opacity !== '0' : x.style.backgroundImage; }) && $$('#body iframe', main).every(f => f.fit) && $$('[data-body]:not([data-ok])', main).every(x => { const b = x.getBoundingClientRect(); return b.bottom < 0 || b.top > innerHeight; });
-const ready = async (me, ms) => { const t = performance.now(); let n = 0; while (me === turn && n < 2 && performance.now() - t < ms) { await nap(30); n = inked() ? n + 1 : 0; } };
+const inked = (box = main) => document.fonts.status !== 'loading' && $$('[data-pic],[data-src],[data-bg]', box).every(x => { const b = x.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight || x.classList.contains('no')) return true; return x.nodeName === 'IMG' ? x.getAttribute('src') && x.complete && x.style.opacity !== '0' : x.style.backgroundImage; }) && $$(':is(#body,#popb) iframe', box).every(f => f.fit) && $$('[data-body]:not([data-ok])', box).every(x => { const b = x.getBoundingClientRect(); return b.bottom < 0 || b.top > innerHeight; });
+const settled = async (box, ms, live) => { const t = performance.now(); let n = 0; while (live() && n < 2 && performance.now() - t < ms) { await nap(30); n = inked(box) ? n + 1 : 0; } }, ready = (me, ms) => settled(main, ms, () => me === turn);
 const near = () => { const c = here(), g = $('.pgr', main); if (!c || !c.sub || !g) return; const l = idsOf(c), i = +g.dataset.i, d = document.createElement('template'); [i + 1, i - 1].forEach(k => { if (!l[k] || noir(l[k])) return; d.innerHTML = bodyOf(c, l[k]); [...d.content.querySelectorAll('img[data-pic]')].slice(0, 6).forEach(x => X.D.pic(x.dataset.pic, 'small' in x.dataset || 'full' in x.dataset).catch(() => {})); }); };   // 옆 탭 사진은 미리
 async function draw(r) {
     const me = ++turn, leave = scrollY, same = now.id === r.id; if (!same) { more = 0; tagOn = ''; } openMenu(false); pick.off(); if (!same) post.leave();
@@ -408,7 +409,7 @@ const drawDesign = () => {
         col: () => `<div class="ln"><span>유리</span><span class="sgm">${GL.map(([, n], i) => `<button type="button" data-l="${i}" aria-pressed="${D.glass === i}">${n}</button>`).join('')}</span></div><div class="ln"><span>포인트 색</span><span class="cs">${PT.map(([v, n], i) => `<button type="button" data-p="${i}" aria-pressed="${D.pt === i}" aria-label="${n}" style="--c:${v}"></button>`).join('')}${hue('pt', ptOf(), !PT[D.pt])}</span></div>`
     };
     if (t === 'stk') B0.stk = stkTab;
-    const k = [t, t === 'stk' ? sk1 + JSON.stringify(stk.free()) : '', c ? c.id + (own1(c, now.id) ? now.id : '') : now.id, my ? 1 : 0].join(), same = ds._k === k; ds._k = k;
+    const k = [t, t === 'stk' ? sk1 + (pq == null) + JSON.stringify(stk.free()) : '', c ? c.id + (own1(c, now.id) ? now.id : '') : now.id, my ? 1 : 0].join(), same = ds._k === k; ds._k = k;
     if (same) {
         const on = (q, f) => pushed($$(q, ds), b => f(b.dataset));
         on('[data-st]', d => d.st === stOf(c, now.id)); on('[data-g]', d => d.g === D.bg); on('[data-l]', d => +d.l === D.glass); on('[data-p]', d => +d.p === D.pt); { const o = $('.own', ds); if (o) { o.classList.toggle('on', !PT[D.pt]); o.style.setProperty('--c', ptOf()); } } $$('[data-t]', ds).forEach(b => b.setAttribute('aria-checked', !!D[b.dataset.t]));
@@ -419,10 +420,14 @@ const drawDesign = () => {
     const o = $('.chips .on', ds); if (o) o.parentElement.scrollLeft = o.offsetLeft - 60;
 };
 /* 스티커 칸: 넣은 그림들 · 고르면 아래에 붙일 곳 · 누르면 갈 곳 · 자리 · 지우기 (디자인의 다른 것과 달리 바로 저장) */
+let pq = null;   // 글 고르는 중이면 찾는 말
+const goal = k => { const p = db.posts.find(x => '@' + x.id === k.to && !gone(x)); return p ? [pname(p), p.hidden || p.at || p.bo || vis(p) ? '방문자는 못 보는 글이라, 방문자가 누르면 아무 일도 없어요.' : ''] : ['지워진 글', '다른 글을 골라 주세요.']; }, pname = p => p.title || sum(p).slice(0, 30) || (p.ph ? '사진' : '글');
+const pkl = () => { const q = pq.trim().toLowerCase(), l = db.posts.filter(p => !gone(p) && (!q || (p.title + ' ' + sum(p) + ' ' + (p.tags || []).join(' ') + ' ' + cname(p)).toLowerCase().includes(q))); return l.slice(0, 40).map(p => `<button type="button" data-sk="@${esc(p.id)}">${p.img ? pic(p) : ''}<span><b>${esc(pname(p))}${pv(p)}</b><span class="d">${esc(cname(p))} · ${dayS(p.date)}</span></span></button>`).join('') + (l.length > 40 ? '<p class="lb">더 있어요. 위에서 찾아보세요.</p>' : l.length ? '' : '<p class="lb">찾는 글이 없어요.</p>'); };
 let sk1 = ''; const spotsOf = () => cats.filter(c => c.id !== 'home' && !c.off).flatMap(c => [[c.id, c.n], ...(c.sub || []).filter(s => !noir(s.id)).map(s => [s.id, c.n + ' › ' + s.n])]), nameOf = id => (spotsOf().find(x => x[0] === id) || [0, '없어진 메뉴'])[1];
 const stkTab = () => {
-    const l = stk.free(), k = l.find(x => '*' + x.id === sk1) || null, pl = p => p === 'home' ? '첫 화면' : p === 'menu' ? '메뉴' : nameOf(p);
-    return `<div class="skl">${l.map(x => `<button type="button" data-sk="*${esc(x.id)}" aria-pressed="${x === k}" aria-label="스티커"><img alt="" data-pic="${esc(x.i)}" data-small></button>`).join('')}<button type="button" data-sk="+" aria-label="스티커 넣기">${ic('plus')}</button></div>${k ? `<div class="ln"><span>붙일 곳</span><button type="button" class="pk1" data-sk="p">${esc(pl(k.p))}</button></div><div class="ln"><span>누르면</span><button type="button" class="pk1" data-sk="to">${k.to ? esc(nameOf(k.to)) + ' 열기' : '아무 일 없음'}</button></div><div class="sta"><button type="button" data-sk="at">자리 · 크기</button><button type="button" data-sk="i">그림 바꾸기</button><button type="button" data-sk="x">지우기</button></div>` : `<p class="lb" style="white-space:normal;margin:6px 0 0">${l.length ? '그림을 누르면 자리와 크기를 바꿀 수 있어요.' : '배경이 투명한 그림을 넣어 보세요. 첫 화면 · 메뉴 · 카테고리 어디든 붙일 수 있어요.'}</p>`}`;
+    const l = stk.free(), k = l.find(x => '*' + x.id === sk1) || null, pl = p => p === 'home' ? '첫 화면' : p === 'menu' ? '메뉴' : nameOf(p), kd = !k || !k.to ? 'kn' : k.to[0] === '@' ? 'kp' : 'kc';
+    if (k && pq != null) return `<div class="ln pkq"><input id="pq" type="search" placeholder="카드로 띄울 글 찾기" aria-label="글 찾기" value="${esc(pq)}"><button type="button" class="pk1" data-sk="kx">그만</button></div><div class="pkl">${pkl()}</div>`;
+    return `<div class="skl">${l.map(x => `<button type="button" data-sk="*${esc(x.id)}" aria-pressed="${x === k}" aria-label="스티커"><img alt="" data-pic="${esc(x.i)}" data-small></button>`).join('')}<button type="button" data-sk="+" aria-label="스티커 넣기">${ic('plus')}</button></div>${k ? `<div class="ln"><span>붙일 곳</span><button type="button" class="pk1" data-sk="p">${esc(pl(k.p))}</button></div><div class="ln"><span>누르면</span><span class="sgm">${[['kn', '그냥 그림'], ['kc', '카테고리'], ['kp', '글 1개']].map(([a, n]) => `<button type="button" data-sk="${a}" aria-pressed="${a === kd}">${n}</button>`).join('')}</span></div>${kd === 'kn' ? '' : `<div class="ln"><span>${kd === 'kp' ? '카드로 띄울 글' : '갈 곳'}</span><button type="button" class="pk1 cut" data-sk="${kd}">${esc(kd === 'kp' ? goal(k)[0] : nameOf(k.to))}</button></div>${kd === 'kp' && goal(k)[1] ? `<p class="lb" style="white-space:normal;margin:0 0 8px">${goal(k)[1]}</p>` : ''}`}<div class="sta"><button type="button" data-sk="at">자리 · 크기</button><button type="button" data-sk="i">그림 바꾸기</button><button type="button" data-sk="x">지우기</button></div>` : `<p class="lb" style="white-space:normal;margin:6px 0 0">${l.length ? '그림을 누르면 자리와 크기를 바꿀 수 있어요.' : '배경이 투명한 그림을 넣어 보세요. 첫 화면 · 메뉴 · 카테고리 어디든 붙일 수 있어요.'}</p>`}`;
 };
 const spotAt = (id, w) => { DP.close(1); stk.place(id, w, () => { openDesign(); dt = 'stk'; drawDesign(); }); };
 const calm = async () => { if (snap() === saved) return true; if (!await UI.yes('저장하지 않은 디자인은 전으로 돌아가요. 자리를 먼저 잡을까요?', { ok: '자리 잡기' })) return false; [D, ST] = JSON.parse(saved); restyle(); again(); return true; };
@@ -430,12 +435,15 @@ const held = (id, w) => DP.on() && (calm().then(y => { if (!y) return; if (id[0]
 async function stkAct(a) {
     const spot = () => spotAt(sk1, stk.free().find(x => '*' + x.id === sk1).p), redo = () => { stk.again('home'); const c = here(); if (c) stk.again(c.id); drawDesign(); };
     try {
+        if (a === 'kp' || a === 'kx') { pq = a === 'kp' ? '' : null; return drawDesign(); }
+        if (a[0] === '@') { pq = null; stk.edit(sk1, k => { k.to = a; }); redo(); return say('글을 연결했어요', 0, 1); }
+        if (a === 'kn') { stk.edit(sk1, k => { delete k.to; }); return redo(); }
         if (a[0] === '*') { sk1 = sk1 === a ? '' : a; return drawDesign(); }
         if (a === '+' || a === 'i') { const o = await stk.pick(); if (!o) return; if (a === 'i') { stk.edit(sk1, k => { delete k.o; Object.assign(k, o); }); return redo(); } const c = here(); sk1 = stk.add({ ...o, p: c ? c.id : 'home' }); if (snap() !== saved) { redo(); return say('넣었어요. 자리 · 크기를 눌러 옮겨 보세요'); } return spot(); }
         if (a === 'at') return await calm() && spot();
         if (a === 'x') { if (!await UI.yes('이 스티커를 지울까요?', { danger: 1, ok: '지우기' })) return; stk.drop(sk1); sk1 = ''; redo(); return say('스티커를 지웠어요', 0, 1); }
-        const v = await UI.ask({ title: a === 'p' ? '어디에 붙일까요?' : '누르면 어디로 갈까요?', choices: [...(a === 'p' ? [['home', '첫 화면'], ['menu', '메뉴']] : [['-', '아무 일 없음']]), ...(a === 'p' ? spotsOf().filter(x => !x[0].includes('/')) : spotsOf())] }); if (!v) return;
-        stk.edit(sk1, k => { if (a === 'p') k.p = v; else if (v === '-') delete k.to; else k.to = v; }); redo();
+        const v = await UI.ask({ title: a === 'p' ? '어디에 붙일까요?' : '누르면 어디로 갈까요?', choices: [...(a === 'p' ? [['home', '첫 화면'], ['menu', '메뉴']] : []), ...(a === 'p' ? spotsOf().filter(x => !x[0].includes('/')) : spotsOf())] }); if (!v) return;
+        stk.edit(sk1, k => { if (a === 'p') k.p = v; else k.to = v; }); redo();
     } catch (e) { oops(e); }
 }
 const again = (w, s) => {
@@ -445,10 +453,10 @@ const again = (w, s) => {
     if (w !== 'kind') scrollTo(0, y); if (now.id !== 'home') pale(cur ? 1 : D.fog); scrollPale(); drawDesign();
 };
 let saved = ''; const snap = () => JSON.stringify([D, ST]), restyle = () => cats.forEach(c => { const b = db.boards.find(x => x.id === c.id); if (b) c.st = ST[c.id] || b.st || (c.k === 'wall' ? 'wall' : 'web'); for (const s of b && c.sub || []) s.st = ST[s.id] || ((b.sub || []).find(y => c.id + '/' + y.id === s.id) || {}).st; });
-const openDesign = () => { saved = snap(); dt = 'page'; ds._k = ''; drawDesign(); DP.open(); };
-ds.addEventListener('input', e => { if (e.target.dataset.h !== 'pt') return; D.pt = e.target.value; useDesign(); drawDesign(); });
+const openDesign = () => { saved = snap(); dt = 'page'; pq = null; ds._k = ''; drawDesign(); DP.open(); };
+ds.addEventListener('input', e => { if (e.target.id === 'pq') { pq = e.target.value; const l = $('.pkl', ds); l.innerHTML = pkl(); return X.paint(l); } if (e.target.dataset.h !== 'pt') return; D.pt = e.target.value; useDesign(); drawDesign(); });
 ds.addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.sk) return stkAct(b.dataset.sk); const { st: k, g, l, p, t, d, tab: tb } = b.dataset, c = here(); if (tb) { dt = tb; return drawDesign(); } if (!k && !g && !l && !p && !t && !d) return;
+    const b = e.target.closest('button'); if (!b) return; if (b.dataset.sk) return stkAct(b.dataset.sk); const { st: k, g, l, p, t, d, tab: tb } = b.dataset, c = here(); if (tb) { dt = tb; pq = null; return drawDesign(); } if (!k && !g && !l && !p && !t && !d) return;
     if (k) { const x = own1(c, now.id) || c; ST[x.id] = k; x.st = k; } if (g) D.bg = g; if (l) D.glass = +l; if (p) D.pt = +p; if (t) D[t] = D[t] ? 0 : 1;
     if (d === 's') {
         b.disabled = true;
@@ -462,7 +470,7 @@ ds.addEventListener('change', async e => { const f = e.target.files && e.target.
 
 /* ── 닫기 ── */
 addEventListener('pointerdown', e => { const p = pans(); if (p && p !== DP && !e.target.closest('.pan,.pb0,#dock,#bgm,#bb,.cv-ask,[data-m]')) p.close(); });
-addEventListener('keydown', e => { if (e.key !== 'Escape' || $('.cv-ask') || dlg.open) return; const p = pans(); if (p) return p.close(); if (pick.on()) return pick.off(); if (B.classList.contains('menu')) { openMenu(false); $('#mbtn').focus(); } });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || $('.cv-ask') || dlg.open) return; if (POP.on()) return POP.close(); const p = pans(); if (p) return p.close(); if (pick.on()) return pick.off(); if (B.classList.contains('menu')) { openMenu(false); $('#mbtn').focus(); } });
 
 /* ── 재 → 꽃잎 ── */
 const cv = $('#fall'), cx = cv.getContext('2d'); let bits = [], raf = 0, mode = 'ash', white = 0;
@@ -485,8 +493,8 @@ const settle = () => { mode = 'petal'; };
 const ashes = y => { if (y) { mode = 'ash'; white = 0; bits = Array.from({ length: phone() ? 46 : 80 }, () => mote()); raf = raf || requestAnimationFrame(tick); } else if (mode === 'ash') settle(); };
 
 /* ── 시작 ── */
-const H = { held, X, PK, main, empty, isH, href, cname, big, flags: pv, back: backTo, where: () => { const c = here(); return c && [c.id, now.id.split('/')[1] || '']; }, seedBtn: () => seedBtn() + profBtn() + bubBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, who, move, askPw, openMenu, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
-bgm = music(H); post = tools(H); set = setting(H); pick = picker(H); bnr = banner(H); H.stk = stk = stickers(H); thr = threads(H); tk = talks(H); { const K = { db: () => db, PK, img, say, hush, oops, sync, big: l => big(l, l[0]) }; two = [PK.duo && duo(X, K), PK.prm && prm(X, K)].filter(Boolean); }
+const H = { held, gone, lockBox, settled, wait: waitOn, lay: (p, b) => post.lay(p, b), thread: p => thr.card(p), pop: (p, from) => { if (!p.ph) return POP.open(p, from); openMenu(false); big(p.al ? album(p) : [p], p); }, X, PK, main, empty, isH, href, cname, big, flags: pv, back: backTo, where: () => { const c = here(); return c && [c.id, now.id.split('/')[1] || '']; }, seedBtn: () => seedBtn() + profBtn() + bubBtn(), say, hush, oops, sync, keepPic, fresh, undo, undoBtns, kill, who, move, askPw, openMenu, cid, dayS, title, pans, db: () => db, cur: () => cur, draw: () => draw(route()), listed: id => raw(cat(id)), kinds: g => Object.keys(g ? G : L).map(k => [k, ...(SK[k] || [k, ''])]), design: openDesign, bgm: () => bgm.open() };
+bgm = music(H); post = tools(H); set = setting(H); pick = picker(H); bnr = banner(H); POP = popup(H); H.stk = stk = stickers(H); thr = threads(H); tk = talks(H); { const K = { db: () => db, PK, img, say, hush, oops, sync, big: l => big(l, l[0]) }; two = [PK.duo && duo(X, K), PK.prm && prm(X, K)].filter(Boolean); }
 size(); if (phone()) menu.inert = true; let first = true;
 const playScene = () => { ashes(true); let done = 0; const evs = ['pointerdown', 'wheel', 'keydown'], open = () => { if (done++) return; B.classList.remove('opening'); settle(); evs.forEach(e => removeEventListener(e, open)); }; setTimeout(open, 2900); evs.forEach(e => addEventListener(e, open, { passive: true })); };
 return {

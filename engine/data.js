@@ -16,11 +16,11 @@
    site.stks = 디자인에서 넣은 스티커들 [{ id, … }] (skin/stk.js)
    사진 갤러리 한 장 = 글 한 줄인데 본문 없이 { ph: 1, img, w, h }
    본문 { b, chars, html, talk 캐릭터 글, up 나레이션 안 기울임 } · 노래 = snd:… (m/) · 사진 = pic:<저장소 번호>/<이름>/<그 사진만의 열쇠> (p/ 큰 것 · t/ 작은 것) → 열쇠는 잠긴 본문 안에만 있음 */
-import { REPO } from './config.js?v=107';
-import * as L from './lock.js?v=107';
-import * as R from './repo.js?v=107';
-import { told } from './told.js?v=107';
-import { PACK } from '../skin/pack.js?v=107';
+import { REPO } from './config.js?v=109';
+import * as L from './lock.js?v=109';
+import * as R from './repo.js?v=109';
+import { told } from './told.js?v=109';
+import { PACK } from '../skin/pack.js?v=109';
 export const S = { cfg: null, a: null, b: null, A: null, B: null, C: new Map() };   // a · b = 열쇠, A · B = 목록 · C = 방문자가 비밀번호로 연 카테고리
 const EMPTY = () => ({ A: { site: { title: '', sub: '' }, boards: [], posts: [] }, B: { site: { title: '', sub: '' }, boards: [], posts: [], seq: 0, trash: [], pics: {} } });
 const TABS = ['duo', 'prm'];
@@ -126,7 +126,7 @@ const STAY = ['home', 'menu', 'both'], derive = (A, B) => {   // 방문자가 �
         if (x.ord) x.ord = x.ord.filter(i => A.posts.some(p => p.id === i)); for (const y of [x, ...x.sub || []]) if (y.stk && !y.stk.on) delete y.stk; if (x.sub) x.sub = x.sub.filter(y => ward(y) === 'lock' || !ward(y) && has(x.id, y.id)).map(y => ward(y) ? { id: y.id, name: y.name, ...(y.stk ? { stk: y.stk } : {}), lc: lc(x.id + '/' + y.id) } : y); if (x.sub && !x.sub.length) delete x.sub;
         return x.id === 'notice' || has(x.id) || x.sub ? x : null;
     }).filter(Boolean);
-    if (A.site.stks) { const see = i => A.boards.some(b => b.id === i || (b.sub || []).some(s => b.id + '/' + s.id === i)); A.site.stks = A.site.stks.filter(k => k.on && (STAY.includes(k.p) || see(k.p))).map(k => k.to && !see(k.to) ? sans(k, 'to') : k); }   // 방문자가 못 보는 카테고리에 붙인 것 · 거기로 가는 길은 안 내보냄
+    if (A.site.stks) { const see = i => A.boards.some(b => b.id === i || (b.sub || []).some(s => b.id + '/' + s.id === i)); A.site.stks = A.site.stks.filter(k => k.on && (STAY.includes(k.p) || see(k.p))).map(k => k.to && !(k.to[0] === '@' ? A.posts.some(p => '@' + p.id === k.to) : see(k.to)) ? sans(k, 'to') : k); }   // 방문자가 못 보는 카테고리에 붙인 것 · 거기로 가는 길은 안 내보냄
 };
 /* ---------- 카테고리마다 누가 보는지 ---------- */
 const ward = x => !x ? '' : x.off ? 'off' : x.v || '', HARD = { '': 0, lock: 1, own: 2, off: 3 };

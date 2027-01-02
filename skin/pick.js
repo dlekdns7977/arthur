@@ -1,5 +1,5 @@
 /* 여러 개 고르기 (주인만 · 목록에서 꾹) → 아래 아이콘 줄: 하트 · 옮기기 · 공개/비공개 · 태그 · 사진 묶기 · 지우기 */
-import { $$, ib, press, strip, tagsOf } from './kit.js?v=107';
+import { $$, ib, press, strip, tagsOf } from './kit.js?v=109';
 export function picker(H) {
 const D = H.X.D, main = H.main, set = new Set(); let on = false; const P = strip('pk');
 const row = id => H.db().posts.find(p => p.id === id), many = () => [...set].map(row).filter(Boolean), whole = () => many().flatMap(p => p.al ? H.db().posts.filter(x => x.al === p.al) : [p]);   // 묶음은 통째로

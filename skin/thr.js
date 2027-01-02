@@ -1,7 +1,7 @@
 /* 스레드 메뉴 (board.k 'th'): 캐릭터를 골라 짧은 글을 바로바로 · 쓰는 칸은 주인에게만
    글 줄(목록에 통째로 · 본문 파일 없음) = { th 1, by 누가, tx 글, ps [사진], tm 시각, up 이어 쓴 글의 맨 윗글 id, hr, hidden } */
-import { esc, $, $$, ic, ib, kept, keep, mix, pickFile, sending, ymd } from './kit.js?v=107';
-import { person, people, face, faces, lines } from '../engine/bub.js?v=107';
+import { esc, $, $$, ic, ib, kept, keep, mix, pickFile, sending, ymd } from './kit.js?v=109';
+import { person, people, face, faces, lines } from '../engine/bub.js?v=109';
 const MAX = 2000, PICS = 4;
 export function threads(H) {
 const D = H.X.D, main = H.main, zero = () => ({ tx: '', ps: [], hid: 0, up: '', id: '' }); let S = zero(), by = kept('thw') || '', busy = 0;
@@ -54,5 +54,5 @@ main.addEventListener('click', async e => {
         if (c === 'bin') return H.kill(all, () => { if ($('.thb', main)) H.draw(); else location.hash = H.cid(p); });
     }
 });
-return { roots, box, list, page, kids, edit: p => { edit(p); }, fit: () => { const t = $('.thb textarea', main); if (t) tall(t); } };
+return { roots, box, list, page, card: p => `<div class="thr">${set(p.up && post(p.up) || p, 1)}</div>`, kids, edit: p => { edit(p); }, fit: () => { const t = $('.thb textarea', main); if (t) tall(t); } };
 }
