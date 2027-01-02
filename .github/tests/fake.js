@@ -32,6 +32,7 @@ onmessage = e => { const d = JSON.parse(e.data); if (d.event === 'listening') { 
 let br; const errs = [], out = []; process.on('exit', c => { if (c) console.log(errs.slice(0, 5).join('\n')); });
     async function device(o) {
         br = br || await chromium.launch(); const c = await br.newContext({ viewport: { width: 390, height: 800 }, ...o }), pg = await c.newPage(); pg.setDefaultTimeout(8000);
+        if (!SHOT) await c.addInitScript(() => { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => f.name === 'tick' ? setTimeout(() => r(f), 400) : r(f); const g = () => { const c = new CSSStyleSheet(); c.replaceSync('*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'); document.adoptedStyleSheets = [c]; }; g(); });   // 꽃잎은 드문드문 그리고 유리 흐림은 끔 (스크린샷을 찍을 때는 그대로 · 시험과 상관없는데 여러 개를 같이 돌리면 이 그림 때문에 다 느려졌음)
         await c.route('**/*', rt => {
             const q = rt.request(), u = new URL(q.url()); if (u.hostname === 'api.github.com') return q.method() === 'OPTIONS' ? rt.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } }) : (async () => { if (F.slow && q.method() === 'POST' && u.pathname.endsWith('/git/blobs')) await new Promise(r => setTimeout(r, F.slow)); return rt.fulfill(gh(q, u)); })();
             const h = { 'access-control-allow-origin': '*' };
