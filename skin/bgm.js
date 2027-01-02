@@ -1,8 +1,8 @@
 /* 음악: 떠 있는 재생기 (목록 → 한 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 주인은 설정, 방문자는 노래 목록 + 숨기기 · 끄기)
    노래 = site.songs [{ t, by, f }] (f = 올린 파일 · 유튜브는 'yt:영상번호' = yt.js) · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off, rep, auto } · 이 기기 = ar_bgm { on, form, x, y, pl, hid(재생기만 안 보이게 · 소리는 그대로 · 메뉴의 음악 단추로 다시) } · 유튜브 영상은 안 보이게 (소리만)
    auto = 들어오면 바로 틀기: 브라우저가 막으면(아이폰은 늘) 화면을 처음 누를 때 · 이 기기에서 '끄기' 를 눌렀으면(S.on 0) 다음에도 안 틂 */
-import { esc, $, $$, ic, ib, mk, rise, pan, head, seg, sw, rng, fillR, touch, drag, keep, kept, pickFile, press, FLICK } from './kit.js?v=113';
-import { isY, ids, tube, look } from './yt.js?v=113';
+import { esc, $, $$, ic, ib, mk, rise, pan, head, seg, sw, rng, fillR, touch, drag, keep, kept, pickFile, press, FLICK } from './kit.js?v=115';
+import { isY, ids, tube, look } from './yt.js?v=115';
 export function music(H) {
 const D = H.X.D, FORMS = ['list', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
 let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, sig = '';

@@ -1,21 +1,21 @@
 /* 화면 (모양 원본은 잠긴 묶음 · 여기는 움직이는 것만)
    start(X) → { go 주소대로 그리기, sync 자료 새로 읽기, say 알림, last 보던 목록 } · X = app.js 가 주는 것 { D 자료, pack 묶음, view, parts, paint, mount, write, own, okBoard }
    글에서 온 것은 꼭 esc() · 사진 = data-pic (app.js paint 가 채움) · onclick 같은 속성은 막혀 있음 */
-import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=113';
-import { tools } from './post.js?v=113';
-import { setting, SEED } from './set.js?v=113';
-import { music } from './bgm.js?v=113';
-import { picker } from './pick.js?v=113';
-import { prof2, putBub } from './sample.js?v=113';
-import { rim } from '../engine/bub.js?v=113';
-import { duo, ID } from './duo.js?v=113';
-import { prm, PID } from './prm.js?v=113';
-import { banner } from './bnr.js?v=113';
-import { stickers } from './stk.js?v=113';
-import { popup } from './pop.js?v=113';
-import { threads } from './thr.js?v=113';
-import { talks } from './talk.js?v=113';
-import { face } from '../engine/card.js?v=113';
+import { esc, $, $$, mix, mk, ic, ib, phone, wide, EASE, FLICK, ymd, tagsOf, sending, pict, fade, rise, pushed, pickFile, pan, pans, head, sw, rng, hue, fillR } from './kit.js?v=115';
+import { tools } from './post.js?v=115';
+import { setting, SEED } from './set.js?v=115';
+import { music } from './bgm.js?v=115';
+import { picker } from './pick.js?v=115';
+import { prof2, putBub } from './sample.js?v=115';
+import { rim } from '../engine/bub.js?v=115';
+import { duo, ID } from './duo.js?v=115';
+import { prm, PID } from './prm.js?v=115';
+import { banner } from './bnr.js?v=115';
+import { stickers } from './stk.js?v=115';
+import { popup } from './pop.js?v=115';
+import { threads } from './thr.js?v=115';
+import { talks } from './talk.js?v=115';
+import { face } from '../engine/card.js?v=115';
 export const href = p => '#' + p.board + '/' + p.n;
 /* 화면이 열리기 전 (묶음 없이) */
 export const gate = () => `<form class="card" id="gate"><h1>비밀번호</h1><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호" required><p class="err" role="alert"></p><button>들어가기</button></form>`;

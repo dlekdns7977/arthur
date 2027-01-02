@@ -1,7 +1,7 @@
 /* 말풍선 메뉴 (board.k 'im'): 대화 하나 = 글 하나 · 목록은 여느 글 목록 그대로, 글을 열면 그 안이 채팅 · 여기 = 만드는 화면 (그리는 것은 engine/bub.js chat)
    본문 = { b 글로 바꾼 것, im 말풍선 묶음 } · 쓰던 것은 이 기기에 남음 (ar_imd) */
-import { esc, $, ib, kept, keep, mk, sw, pickFile, sending, ymd } from './kit.js?v=113';
-import { chat, faces, people, person, plain, split } from '../engine/bub.js?v=113';
+import { esc, $, ib, kept, keep, mk, sw, pickFile, sending, ymd } from './kit.js?v=115';
+import { chat, faces, people, person, plain, split } from '../engine/bub.js?v=115';
 export function talks(H) {
 const D = H.X.D, el = mk('div', 'tkp'); el.inert = true; document.body.append(el); let T = null, busy = 0;   // T = { id, board, sub, title, date, im, w 지금 말하는 사람, tx, ed 고치는 말풍선, was }
 const right = () => { const l = people(); return (l.find(p => p.b && !p.me) || l[1] || l[0] || { n: '' }).n; }, blank = () => ({ id: '', title: '', date: ymd(new Date()), im: { me: right(), ms: [] }, w: (people().find(p => p.me) || people()[0] || { n: '' }).n, tx: '', ed: -1 });
