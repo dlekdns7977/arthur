@@ -1,8 +1,8 @@
 /* 음악: 떠 있는 재생기 (목록 → 한 줄 → 동그라미 · 톡 = 다음 모양 · 두 번 톡 = 동그라미 · 끌기 = 자리 · 꾹 = 주인은 설정, 방문자는 노래 목록 + 숨기기 · 끄기)
    노래 = site.songs [{ t, by, f }] (f = 올린 파일 · 유튜브는 'yt:영상번호' = yt.js) · 목록 = site.lists [{ id, n, s: [f] }] · 주인이 정한 것 = site.bgm { form, off, rep, auto } · 이 기기 = ar_bgm { on, form, x, y, pl, hid(재생기만 안 보이게 · 소리는 그대로 · 메뉴의 음악 단추로 다시) } · 유튜브 영상은 안 보이게 (소리만)
    auto = 들어오면 바로 틀기: 브라우저가 막으면(아이폰은 늘) 화면을 처음 누를 때 · 이 기기에서 '끄기' 를 눌렀으면(S.on 0) 다음에도 안 틂 */
-import { esc, $, $$, ic, ib, mk, rise, pan, head, seg, sw, rng, fillR, touch, drag, keep, kept, pickFile, press, FLICK } from './kit.js?v=112';
-import { isY, ids, tube, look } from './yt.js?v=112';
+import { esc, $, $$, ic, ib, mk, rise, pan, head, seg, sw, rng, fillR, touch, drag, keep, kept, pickFile, press, FLICK } from './kit.js?v=113';
+import { isY, ids, tube, look } from './yt.js?v=113';
 export function music(H) {
 const D = H.X.D, FORMS = ['list', 'line', 'dot'], bb = $('#bb'), au = new Audio(); au.preload = 'auto';
 let S = kept('bgm') || {}, song = '', playing = false, quiet = '', turn = 0, sig = '';
@@ -84,7 +84,8 @@ if (!touch) for (const x of [E, bb]) x.addEventListener('contextmenu', e => { if
 W.el.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const { a, k, v, t } = b.dataset, o = listOf(pl);
     if (a === 'off') return quit(); if (a === 'hid') { S.hid = 1; save(); draw(); return W.close(); } if (!own()) { const { s } = b.dataset; if (s) { S.on = 1; save(); play(song1(s)); place(); return guest(); } if (b.dataset.pl != null) { S.pl = b.dataset.pl; save(); draw(); guest(); } return; }
-    if (a === 'ok') return D.waiting() ? D.flush() : H.say('저장했어요'); if (k === 'rep') return tune(g => { if (v) g.rep = v; else delete g.rep; });
+    if (a === 'ok') { if (!D.waiting()) return H.say('저장했어요'); H.say('저장하는 중이에요', 1); return D.flush(); }   // 끝나면 skin.js 의 'save' 가 '저장했어요'(안 되면 까닭)로 바꿈
+    if (k === 'rep') return tune(g => { if (v) g.rep = v; else delete g.rep; });
     if (k === 'form') { S.form = v; save(); return tune(g => { g.form = v; }); } if (t === 'auto') { if (!set().auto && S.on === 0) { delete S.on; save(); } return tune(g => { if (g.auto) delete g.auto; else g.auto = 1; }); } if (t) return tune(g => { if (g.off) delete g.off; else g.off = 1; }); if (b.dataset.pl != null) { pl = b.dataset.pl; return sheet(); }
     if (a === 'nl') { const r = await UI.ask({ title: '새 노래 목록', fields: [{ label: '이름' }], ok: '만들기' }), n = r && r[0].trim(); if (!n) return; const id = 'l' + Date.now().toString(36); pl = id; return redo((A, B) => { (B.site.lists = B.site.lists || []).push({ id, n, s: [] }); }); }
     if (a === 'ln') { const r = await UI.ask({ title: '목록 이름', fields: [{ value: o.n }], ok: '저장' }), n = r && r[0].trim(); if (n) redo(inL(x => { x.n = n; })); return; }
